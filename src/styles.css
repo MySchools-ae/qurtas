@@ -132,6 +132,21 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+:root {
+  --background: oklch(0.2 0.04 160);
+  --foreground: oklch(0.95 0.03 90);
+  --primary: oklch(0.78 0.12 85);
+  --primary-foreground: oklch(0.2 0.04 160);
+  --muted-foreground: oklch(0.78 0.04 100);
+  --border: oklch(0.78 0.12 85 / 30%);
+  --gradient-hero: linear-gradient(to top, oklch(0.2 0.04 160) 10%, oklch(0.2 0.04 160 / 60%) 60%, oklch(0.2 0.04 160 / 30%));
+}
+
+@theme inline {
+  --font-display: "Amiri", serif;
+  --font-sans: "Tajawal", sans-serif;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -140,5 +155,10 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
   }
+}
+
+@utility bg-hero-overlay {
+  background: var(--gradient-hero);
 }
