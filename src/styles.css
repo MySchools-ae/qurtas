@@ -88,18 +88,18 @@
 }
 .sidebar {
   position: fixed;
-  right: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   width: 248px;
   display: flex;
   flex-direction: column;
   background: var(--card);
-  border-left: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   z-index: 30;
 }
 .workspace {
-  margin-right: 248px;
+  margin-inline-start: 248px;
   min-height: 100vh;
 }
 .brand-mark {
@@ -123,7 +123,7 @@
 .nav-active {
   background: var(--accent);
   color: var(--primary);
-  border-right: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   font-weight: 700;
 }
 .stats-grid {
@@ -218,7 +218,7 @@
     width: 210px;
   }
   .workspace {
-    margin-right: 210px;
+    margin-inline-start: 210px;
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -244,7 +244,7 @@
     display: flex;
   }
   .workspace {
-    margin-right: 0;
+    margin-inline-start: 0;
   }
   .stats-grid {
     gap: 10px;

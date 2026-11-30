@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useLang } from "@/lib/i18n";
+import { LanguageToggle } from "@/components/geography/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/reset-password")({
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
 });
 function ResetPassword() {
+  const { dir, t } = useLang();
   const [valid, setValid] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -36,27 +39,37 @@ function ResetPassword() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setMessage("كلمتا المرور غير متطابقتين");
+      setMessage(t("كلمتا المرور غير متطابقتين", "Passwords do not match"));
       return;
     }
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) {
-      setMessage("تعذر تحديث كلمة المرور، افتح رابط استعادة جديداً.");
+      setMessage(
+        t(
+          "تعذر تحديث كلمة المرور، افتح رابط استعادة جديداً.",
+          "Could not update password. Open a new recovery link.",
+        ),
+      );
       return;
     }
     setDone(true);
-    setMessage("تم تعيين كلمة المرور الجديدة.");
+    setMessage(t("تم تعيين كلمة المرور الجديدة.", "Your new password has been set."));
   }
   return (
-    <main dir="rtl" className="flex min-h-screen items-center justify-center p-5">
+    <main dir={dir} className="relative flex min-h-screen items-center justify-center p-5">
+      <div className="absolute end-5 top-5">
+        <LanguageToggle />
+      </div>
       <div className="w-full max-w-md">
-        <h1 className="mb-6 font-display text-3xl text-gold">قرطاس · كلمة مرور جديدة</h1>
+        <h1 className="mb-6 font-display text-3xl text-gold">
+          {t("قرطاس · كلمة مرور جديدة", "Qurtas · New Password")}
+        </h1>
         {valid && !done ? (
           <form onSubmit={(e) => void save(e)} className="grid gap-4">
             <label>
-              كلمة المرور الجديدة
+              {t("كلمة المرور الجديدة", "New Password")}
               <Input
                 type="password"
                 required
@@ -66,7 +79,7 @@ function ResetPassword() {
               />
             </label>
             <label>
-              تأكيد كلمة المرور
+              {t("تأكيد كلمة المرور", "Confirm Password")}
               <Input
                 type="password"
                 required
@@ -75,10 +88,19 @@ function ResetPassword() {
                 onChange={(e) => setConfirm(e.target.value)}
               />
             </label>
-            <Button disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}</Button>
+            <Button disabled={busy}>
+              {busy ? t("جارٍ الحفظ…", "Saving…") : t("حفظ كلمة المرور", "Save Password")}
+            </Button>
           </form>
         ) : (
-          <p>{done ? message : "افتح رابط الاستعادة المرسل إلى بريدك لتعيين كلمة مرور جديدة."}</p>
+          <p>
+            {done
+              ? message
+              : t(
+                  "افتح رابط الاستعادة المرسل إلى بريدك لتعيين كلمة مرور جديدة.",
+                  "Open the recovery link sent to your email to set a new password.",
+                )}
+          </p>
         )}
         {!done && message && (
           <p role="status" className="mt-3">
@@ -86,7 +108,7 @@ function ResetPassword() {
           </p>
         )}
         <Button asChild variant="link" className="mt-5">
-          <Link to="/auth">العودة إلى تسجيل الدخول</Link>
+          <Link to="/auth">{t("العودة إلى تسجيل الدخول", "Back to Sign In")}</Link>
         </Button>
       </div>
     </main>

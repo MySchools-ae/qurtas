@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { pageItems, type Geography, type Country, type Continent } from "@/lib/geography";
+import { useLang } from "@/lib/i18n";
 import { Shell } from "./shell";
 import { CountryForm } from "./country-form";
 import { ContinentForm } from "./continent-form";
@@ -31,6 +32,7 @@ export function GeographyDashboard({
   data: Geography;
   view: "countries" | "continents";
 }) {
+  const { lang, dir, isAr, t, pick } = useLang();
   const isCountry = view === "countries";
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"ar" | "en">("ar");
@@ -89,9 +91,13 @@ export function GeographyDashboard({
         .single();
       if (error) throw error;
       await cache.invalidateQueries({ queryKey: ["geography"] });
-      toast.success(c.show_in_user_view ? "تم حجب البلد عن الموسوعة" : "تم عرض البلد في الموسوعة");
+      toast.success(
+        c.show_in_user_view
+          ? t("تم حجب البلد عن الموسوعة", "Country hidden from encyclopedia")
+          : t("تم عرض البلد في الموسوعة", "Country shown in encyclopedia"),
+      );
     } catch {
-      toast.error("تعذر تغيير العرض");
+      toast.error(t("تعذر تغيير العرض", "Could not update visibility"));
     } finally {
       setToggling(null);
     }
@@ -109,9 +115,11 @@ export function GeographyDashboard({
       if (error) throw error;
       await cache.invalidateQueries({ queryKey: ["geography"] });
       setDeletion(null);
-      toast.success("تم الحذف مع الاحتفاظ بالبيانات في الأرشيف");
+      toast.success(
+        t("تم الحذف مع الاحتفاظ بالبيانات في الأرشيف", "Archived successfully without data loss"),
+      );
     } catch {
-      toast.error("تعذر الحذف، حاول مجدداً");
+      toast.error(t("تعذر الحذف، حاول مجدداً", "Could not delete, please try again"));
     } finally {
       setBusy(false);
     }
@@ -122,27 +130,50 @@ export function GeographyDashboard({
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs text-gold">
             <span className="h-px w-6 bg-gold" />
-            تهيئة الموسوعة
+            {t("تهيئة الموسوعة", "Encyclopedia Setup")}
           </div>
-          <h1 className="text-3xl font-bold">{isCountry ? "البلدان" : "القارات والتجمعات"}</h1>
+          <h1 className="text-3xl font-bold">
+            {isCountry ? t("البلدان", "Countries") : t("القارات والتجمعات", "Continents & Groups")}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {isCountry
-              ? "بيانات البلدان وعملاتها وانتماءاتها الجغرافية"
-              : "القارات والتجمعات الجغرافية في موسوعة قرطاس"}
+              ? t(
+                  "بيانات البلدان وعملاتها وانتماءاتها الجغرافية",
+                  "Country records, currencies, and geographic affiliations",
+                )
+              : t(
+                  "القارات والتجمعات الجغرافية في موسوعة قرطاس",
+                  "Continents and geographic groups in Qurtas Encyclopedia",
+                )}
           </p>
         </div>
         <Button size="lg" onClick={() => (isCountry ? setCountry(null) : setContinent(null))}>
           <Plus />
-          {isCountry ? "إضافة بلد" : "إضافة قارة"}
+          {isCountry ? t("إضافة بلد", "Add Country") : t("إضافة قارة", "Add Continent")}
         </Button>
       </div>
       <div className="stats-grid mb-8">
         {[
-          { label: "البلدان المسجلة", value: data.countries.length, icon: Globe2, role: "gold" },
-          { label: "القارات والتجمعات", value: data.continents.length, icon: Map, role: "primary" },
-          { label: "البلدان المعروضة", value: visible, icon: Eye, role: "primary" },
           {
-            label: "البلدان المحجوبة",
+            label: t("البلدان المسجلة", "Registered Countries"),
+            value: data.countries.length,
+            icon: Globe2,
+            role: "gold",
+          },
+          {
+            label: t("القارات والتجمعات", "Continents & Groups"),
+            value: data.continents.length,
+            icon: Map,
+            role: "primary",
+          },
+          {
+            label: t("البلدان المعروضة", "Visible Countries"),
+            value: visible,
+            icon: Eye,
+            role: "primary",
+          },
+          {
+            label: t("البلدان المحجوبة", "Hidden Countries"),
             value: data.countries.length - visible,
             icon: EyeOff,
             role: "muted-foreground",
@@ -152,7 +183,7 @@ export function GeographyDashboard({
             <div>
               <span className="block text-sm text-muted-foreground">{s.label}</span>
               <strong className="mt-3 block text-3xl font-medium">
-                {s.value.toLocaleString("ar")}
+                {s.value.toLocaleString(lang)}
               </strong>
             </div>
             <span
@@ -166,26 +197,26 @@ export function GeographyDashboard({
       <section className="border-t">
         <div className="flex flex-wrap items-center justify-between gap-4 py-6">
           <h2 className="flex items-center gap-3 text-lg font-bold">
-            {isCountry ? "سجل البلدان" : "سجل القارات"}
+            {isCountry ? t("سجل البلدان", "Countries Directory") : t("سجل القارات", "Continents Directory")}
             <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
               {total}
             </span>
           </h2>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <SlidersHorizontal className="size-4" />{" "}
-            {isCountry ? "البلدان والعملات" : "الترتيب والتصنيفات"}
+            {isCountry ? t("البلدان والعملات", "Countries & Currencies") : t("الترتيب والتصنيفات", "Order & Categories")}
           </div>
         </div>
         <div className="flex flex-wrap gap-3 border-y bg-card py-4">
           <div className="relative min-w-52 flex-1">
-            <Search className="absolute right-3 top-3 size-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-3 size-4 text-muted-foreground" />
             <Input
-              className="h-10 pr-10"
-              aria-label="البحث"
+              className="h-10 ps-10"
+              aria-label={t("البحث", "Search")}
               placeholder={
                 isCountry
-                  ? "ابحث باسم البلد بالعربية أو الإنجليزية..."
-                  : "ابحث باسم القارة أو الرمز..."
+                  ? t("ابحث باسم البلد بالعربية أو الإنجليزية...", "Search by country name in Arabic or English...")
+                  : t("ابحث باسم القارة أو الرمز...", "Search by continent name or code...")
               }
               value={search}
               onChange={(e) => {
@@ -199,17 +230,17 @@ export function GeographyDashboard({
               <label className="filter-control">
                 <Map className="size-4 text-muted-foreground" />
                 <select
-                  aria-label="تصفية حسب القارة"
+                  aria-label={t("تصفية حسب القارة", "Filter by continent")}
                   value={group}
                   onChange={(e) => {
                     setGroup(e.target.value);
                     setPage(1);
                   }}
                 >
-                  <option value="all">جميع القارات</option>
+                  <option value="all">{t("جميع القارات", "All Continents")}</option>
                   {data.continents.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name_ar}
+                      {pick(c.name_ar, c.name_en)}
                     </option>
                   ))}
                 </select>
@@ -217,16 +248,16 @@ export function GeographyDashboard({
               <label className="filter-control">
                 <Eye className="size-4 text-muted-foreground" />
                 <select
-                  aria-label="تصفية العرض"
+                  aria-label={t("تصفية العرض", "Filter by visibility")}
                   value={visibility}
                   onChange={(e) => {
                     setVisibility(e.target.value);
                     setPage(1);
                   }}
                 >
-                  <option value="all">جميع الحالات</option>
-                  <option value="visible">معروض</option>
-                  <option value="hidden">محجوب</option>
+                  <option value="all">{t("جميع الحالات", "All Statuses")}</option>
+                  <option value="visible">{t("معروض", "Visible")}</option>
+                  <option value="hidden">{t("محجوب", "Hidden")}</option>
                 </select>
               </label>
               <div className="flex rounded-md border bg-background p-1">
@@ -239,7 +270,7 @@ export function GeographyDashboard({
                   }}
                 >
                   <ArrowUpDown />
-                  أبجدي عربي
+                  {t("أبجدي عربي", "Arabic A–Z")}
                 </Button>
                 <Button
                   size="sm"
@@ -249,7 +280,7 @@ export function GeographyDashboard({
                     setPage(1);
                   }}
                 >
-                  إنجليزي
+                  {t("إنجليزي", "English A–Z")}
                 </Button>
               </div>
             </>
@@ -257,20 +288,27 @@ export function GeographyDashboard({
         </div>
         <Pagination total={total} page={current} onChange={setPage} />
         <div className="overflow-x-auto border-y bg-card">
-          <table className="data-table w-full text-right text-sm">
+          <table className="data-table w-full text-start text-sm">
             <thead>
               <tr>
                 {(isCountry
                   ? [
-                      "البلد بالعربية",
-                      "الاسم بالإنجليزية",
-                      "الرمز",
-                      "العملة",
-                      "القارات والتجمعات",
-                      "عرض / حجب",
-                      "إجراءات",
+                      t("البلد بالعربية", "Arabic Name"),
+                      t("الاسم بالإنجليزية", "English Name"),
+                      t("الرمز", "Code"),
+                      t("العملة", "Currency"),
+                      t("القارات والتجمعات", "Continents & Groups"),
+                      t("عرض / حجب", "Visibility"),
+                      t("إجراءات", "Actions"),
                     ]
-                  : ["الترتيب", "الصورة", "الاسم بالعربية", "الاسم بالإنجليزية", "الرمز", "إجراءات"]
+                  : [
+                      t("الترتيب", "Order"),
+                      t("الصورة", "Image"),
+                      t("الاسم بالعربية", "Arabic Name"),
+                      t("الاسم بالإنجليزية", "English Name"),
+                      t("الرمز", "Code"),
+                      t("إجراءات", "Actions"),
+                    ]
                 ).map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -285,7 +323,7 @@ export function GeographyDashboard({
                           {c.flag_image ? (
                             <img
                               src={c.flag_image}
-                              alt={`علم ${c.name_ar}`}
+                              alt={t(`علم ${c.name_ar}`, `Flag of ${pick(c.name_ar, c.name_en)}`)}
                               className="h-7 w-10 rounded-sm border object-cover"
                             />
                           ) : (
@@ -312,7 +350,7 @@ export function GeographyDashboard({
                           {c.currency_icon ? (
                             <img
                               src={c.currency_icon}
-                              alt="أيقونة العملة"
+                              alt={t("أيقونة العملة", "Currency icon")}
                               className="h-[1.3em] w-auto object-contain"
                             />
                           ) : (
@@ -322,7 +360,7 @@ export function GeographyDashboard({
                           )}
                         </span>
                         <small className="mt-1 block text-muted-foreground">
-                          {c.currency_name_ar}
+                          {pick(c.currency_name_ar, c.currency_name_en)}
                         </small>
                       </td>
                       <td>
@@ -333,7 +371,7 @@ export function GeographyDashboard({
                               const ct = data.continents.find((x) => x.id === l.continent_id);
                               return ct ? (
                                 <span key={l.id} className="group-badge">
-                                  {ct.name_ar}
+                                  {pick(ct.name_ar, ct.name_en)}
                                 </span>
                               ) : null;
                             })}
@@ -343,13 +381,13 @@ export function GeographyDashboard({
                         <div className="flex items-center gap-2">
                           <Switch
                             dir="ltr"
-                            aria-label={`عرض ${c.name_ar}`}
+                            aria-label={t(`عرض ${c.name_ar}`, `Show ${pick(c.name_ar, c.name_en)}`)}
                             checked={c.show_in_user_view}
                             disabled={toggling === c.id}
                             onCheckedChange={() => void toggle(c)}
                           />
                           <span className="text-xs text-muted-foreground">
-                            {c.show_in_user_view ? "معروض" : "محجوب"}
+                            {c.show_in_user_view ? t("معروض", "Visible") : t("محجوب", "Hidden")}
                           </span>
                         </div>
                       </td>
@@ -358,8 +396,8 @@ export function GeographyDashboard({
                           <Button
                             variant="ghost"
                             size="icon"
-                            title="تعديل البلد"
-                            aria-label={`تعديل ${c.name_ar}`}
+                            title={t("تعديل البلد", "Edit country")}
+                            aria-label={t(`تعديل ${c.name_ar}`, `Edit ${pick(c.name_ar, c.name_en)}`)}
                             onClick={() => setCountry(c)}
                           >
                             <Pencil />
@@ -368,9 +406,9 @@ export function GeographyDashboard({
                             variant="ghost"
                             size="icon"
                             className="text-muted-foreground hover:text-destructive"
-                            title="حذف البلد"
-                            aria-label={`حذف ${c.name_ar}`}
-                            onClick={() => setDeletion({ id: c.id, name: c.name_ar })}
+                            title={t("حذف البلد", "Archive country")}
+                            aria-label={t(`حذف ${c.name_ar}`, `Archive ${pick(c.name_ar, c.name_en)}`)}
+                            onClick={() => setDeletion({ id: c.id, name: pick(c.name_ar, c.name_en) })}
                           >
                             <Trash2 />
                           </Button>
@@ -383,7 +421,11 @@ export function GeographyDashboard({
                       <td className="text-muted-foreground">{c.sort}</td>
                       <td>
                         {c.image ? (
-                          <img alt={c.name_ar} src={c.image} className="h-10 w-14 object-contain" />
+                          <img
+                            alt={pick(c.name_ar, c.name_en)}
+                            src={c.image}
+                            className="h-10 w-14 object-contain"
+                          />
                         ) : (
                           <span className="flex h-10 w-14 items-center justify-center rounded bg-muted text-muted-foreground">
                             <Map className="size-5" />
@@ -393,7 +435,7 @@ export function GeographyDashboard({
                       <td className="font-medium">
                         {c.name_ar}
                         <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                          {c.show_as_continent ? "قارة" : "تجمع"}
+                          {c.show_as_continent ? t("قارة", "Continent") : t("تجمع", "Group")}
                         </span>
                       </td>
                       <td dir="ltr" className="text-left text-muted-foreground">
@@ -406,8 +448,8 @@ export function GeographyDashboard({
                         <Button
                           variant="ghost"
                           size="icon"
-                          title="تعديل القارة"
-                          aria-label={`تعديل ${c.name_ar}`}
+                          title={t("تعديل القارة", "Edit continent")}
+                          aria-label={t(`تعديل ${c.name_ar}`, `Edit ${pick(c.name_ar, c.name_en)}`)}
                           onClick={() => setContinent(c)}
                         >
                           <Pencil />
@@ -415,9 +457,9 @@ export function GeographyDashboard({
                         <Button
                           variant="ghost"
                           size="icon"
-                          title="حذف القارة"
-                          aria-label={`حذف ${c.name_ar}`}
-                          onClick={() => setDeletion({ id: c.id, name: c.name_ar })}
+                          title={t("حذف القارة", "Archive continent")}
+                          aria-label={t(`حذف ${c.name_ar}`, `Archive ${pick(c.name_ar, c.name_en)}`)}
+                          onClick={() => setDeletion({ id: c.id, name: pick(c.name_ar, c.name_en) })}
                         >
                           <Trash2 />
                         </Button>
@@ -431,8 +473,8 @@ export function GeographyDashboard({
               <ImageIcon className="mb-4 size-10 text-muted-foreground" />
               <h3 className="font-medium">
                 {search || group !== "all" || visibility !== "all"
-                  ? "لا توجد نتائج مطابقة"
-                  : "لا توجد بلدان مسجلة بعد"}
+                  ? t("لا توجد نتائج مطابقة", "No matching results")
+                  : t("لا توجد بلدان مسجلة بعد", "No records added yet")}
               </h3>
               <Button
                 variant="link"
@@ -446,10 +488,10 @@ export function GeographyDashboard({
                 }}
               >
                 {search || group !== "all" || visibility !== "all"
-                  ? "مسح التصفية"
+                  ? t("مسح التصفية", "Clear filters")
                   : isCountry
-                    ? "إضافة بلد"
-                    : "إضافة قارة"}
+                    ? t("إضافة بلد", "Add Country")
+                    : t("إضافة قارة", "Add Continent")}
               </Button>
             </div>
           )}
@@ -468,19 +510,26 @@ export function GeographyDashboard({
           if (!v && !busy) setDeletion(null);
         }}
       >
-        <DialogContent dir="rtl">
-          <DialogTitle className="text-right">حذف {deletion?.name}؟</DialogTitle>
-          <DialogDescription className="text-right">
-            سيُزال السجل من القائمة مع الاحتفاظ ببياناته وروابطه في الأرشيف.
-            {!isCountry ? " لن تُحذف البلدان المرتبطة به." : ""}
+        <DialogContent dir={dir}>
+          <DialogTitle className="text-start">
+            {isAr ? `حذف ${deletion?.name}؟` : `Archive ${deletion?.name}?`}
+          </DialogTitle>
+          <DialogDescription className="text-start">
+            {t(
+              "سيُزال السجل من القائمة مع الاحتفاظ ببياناته وروابطه في الأرشيف.",
+              "This record will be removed from the list while keeping its data and links archived.",
+            )}
+            {!isCountry
+              ? t(" لن تُحذف البلدان المرتبطة به.", " Linked countries will not be deleted.")
+              : ""}
           </DialogDescription>
           <div className="flex justify-end gap-3">
             <Button variant="outline" disabled={busy} onClick={() => setDeletion(null)}>
-              إلغاء
+              {t("إلغاء", "Cancel")}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={() => void remove()}>
               <Trash2 />
-              {busy ? "جارٍ الحذف…" : "تأكيد الحذف"}
+              {busy ? t("جارٍ الحذف…", "Archiving…") : t("تأكيد الحذف", "Confirm Archive")}
             </Button>
           </div>
         </DialogContent>

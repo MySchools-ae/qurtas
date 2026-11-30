@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, Json } from "@/integrations/supabase/types";
 import { sortSuggestion, validCountryCode, type Country, type Geography } from "@/lib/geography";
+import { useLang } from "@/lib/i18n";
 import { MediaField } from "./media-field";
 type Values = TablesInsert<"countries">;
 const blank: Values = {
@@ -31,6 +32,7 @@ export function CountryForm({
   data: Geography;
   onClose: () => void;
 }) {
+  const { dir, t, pick } = useLang();
   const [values, setValues] = useState<Values>(country ? { ...country } : blank);
   const [selected, setSelected] = useState<number[]>(
     data.links.filter((l) => l.country_id === country?.id).map((l) => l.continent_id),
@@ -81,7 +83,12 @@ export function CountryForm({
   async function save() {
     if (!values.name_ar.trim() || !validCountryCode(values.code)) {
       setTab("basic");
-      toast.error("أدخل الاسم بالعربية ورمز البلد بثلاثة أحرف إنجليزية");
+      toast.error(
+        t(
+          "أدخل الاسم بالعربية ورمز البلد بثلاثة أحرف إنجليزية",
+          "Enter the Arabic name and a 3-letter English country code",
+        ),
+      );
       return;
     }
     for (const k of ["banknote_website_url", "government_website_url"] as const) {
@@ -92,7 +99,12 @@ export function CountryForm({
           if (!["https:", "http:"].includes(url.protocol)) throw new Error();
         } catch {
           setTab("media");
-          toast.error("أدخل رابطاً صحيحاً يبدأ بـ https:// أو http://");
+          toast.error(
+            t(
+              "أدخل رابطاً صحيحاً يبدأ بـ https:// أو http://",
+              "Enter a valid URL starting with https:// or http://",
+            ),
+          );
           return;
         }
       }
@@ -113,13 +125,18 @@ export function CountryForm({
       });
       if (error) throw error;
       await cache.invalidateQueries({ queryKey: ["geography"] });
-      toast.success(country ? "تم تحديث البلد" : "تمت إضافة البلد");
+      toast.success(
+        country ? t("تم تحديث البلد", "Country updated") : t("تمت إضافة البلد", "Country added"),
+      );
       onClose();
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "تعذر الحفظ؛ تحقق من عدم تكرار رمز البلد وحاول مجدداً",
+          : t(
+              "تعذر الحفظ؛ تحقق من عدم تكرار رمز البلد وحاول مجدداً",
+              "Could not save; verify the country code is unique and try again",
+            ),
       );
     } finally {
       setBusy(false);
@@ -132,26 +149,28 @@ export function CountryForm({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogContent dir="rtl" className="max-h-[90dvh] max-w-3xl overflow-y-auto p-0">
+      <DialogContent dir={dir} className="max-h-[90dvh] max-w-3xl overflow-y-auto p-0">
         <div className="border-b p-6">
-          <DialogTitle className="pl-6 text-right">
-            {country ? "تعديل البلد" : "إضافة بلد"}
+          <DialogTitle className="pe-6 text-start">
+            {country ? t("تعديل البلد", "Edit Country") : t("إضافة بلد", "Add Country")}
           </DialogTitle>
-          <DialogDescription className="mt-2 text-right">
-            {country?.name_ar || "بيانات البلد والعملة والوسائط"}
+          <DialogDescription className="mt-2 text-start">
+            {country
+              ? pick(country.name_ar, country.name_en)
+              : t("بيانات البلد والعملة والوسائط", "Country details, currency, and media")}
           </DialogDescription>
         </div>
-        <Tabs value={tab} onValueChange={setTab} dir="rtl" className="px-5">
+        <Tabs value={tab} onValueChange={setTab} dir={dir} className="px-5">
           <TabsList className="grid h-auto w-full grid-cols-2 gap-1 md:grid-cols-4">
-            <TabsTrigger value="basic">البيانات الأساسية</TabsTrigger>
-            <TabsTrigger value="currency">العملة والفئات</TabsTrigger>
-            <TabsTrigger value="groups">القارات والتصنيفات</TabsTrigger>
-            <TabsTrigger value="media">الوسائط والروابط</TabsTrigger>
+            <TabsTrigger value="basic">{t("البيانات الأساسية", "Basic Info")}</TabsTrigger>
+            <TabsTrigger value="currency">{t("العملة والفئات", "Currency")}</TabsTrigger>
+            <TabsTrigger value="groups">{t("القارات والتصنيفات", "Continents")}</TabsTrigger>
+            <TabsTrigger value="media">{t("الوسائط والروابط", "Media & Links")}</TabsTrigger>
           </TabsList>
           <TabsContent value="basic" className="space-y-5 py-5">
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="grid gap-2 text-sm">
-                الاسم بالعربية *
+                {t("الاسم بالعربية *", "Arabic Name *")}
                 <Input
                   value={values.name_ar}
                   placeholder="الإمارات العربية المتحدة"
@@ -159,7 +178,7 @@ export function CountryForm({
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                الاسم بالإنجليزية
+                {t("الاسم بالإنجليزية", "English Name")}
                 <Input
                   dir="ltr"
                   value={field("name_en")}
@@ -168,7 +187,7 @@ export function CountryForm({
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                اسم البلد للبحث والترتيب (عربي)
+                {t("اسم البلد للبحث والترتيب (عربي)", "Search & Sort Name (Arabic)")}
                 <Input
                   value={field("search_sort_name_ar")}
                   onChange={(e) => {
@@ -178,7 +197,7 @@ export function CountryForm({
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                اسم البلد للبحث والترتيب (إنجليزي)
+                {t("اسم البلد للبحث والترتيب (إنجليزي)", "Search & Sort Name (English)")}
                 <Input
                   dir="ltr"
                   value={field("search_sort_name_en")}
@@ -188,13 +207,13 @@ export function CountryForm({
                   }}
                 />
               </label>
-              {text("political_name_ar", "الاسم السياسي (عربي)")}
+              {text("political_name_ar", t("الاسم السياسي (عربي)", "Political Name (Arabic)"))}
               {text("political_name_en", "Political Name (English)")}
-              {text("capital_ar", "اسم العاصمة (عربي)")}
+              {text("capital_ar", t("اسم العاصمة (عربي)", "Capital Name (Arabic)"))}
               {text("capital_en", "Capital Name (English)")}
-              {text("code", "رمز البلد *", "ARE")}
+              {text("code", t("رمز البلد *", "Country Code *"), "ARE")}
               <label className="grid gap-2 text-sm">
-                اليوم الوطني
+                {t("اليوم الوطني", "National Day")}
                 <Input
                   type="date"
                   value={field("national_day")}
@@ -202,7 +221,7 @@ export function CountryForm({
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                نبذة (عربي)
+                {t("نبذة (عربي)", "About (Arabic)")}
                 <Textarea
                   value={field("about_ar")}
                   onChange={(e) => change("about_ar", e.target.value)}
@@ -220,14 +239,14 @@ export function CountryForm({
           </TabsContent>
           <TabsContent value="currency" className="space-y-5 py-5">
             <div className="grid gap-5 sm:grid-cols-2">
-              {text("currency_name_ar", "اسم العملة (عربي)")}
+              {text("currency_name_ar", t("اسم العملة (عربي)", "Currency Name (Arabic)"))}
               {text("currency_name_en", "Currency Name (English)")}
-              {text("currency_breaks_ar", "فئات / أجزاء العملة (عربي)")}
+              {text("currency_breaks_ar", t("فئات / أجزاء العملة (عربي)", "Currency Breaks (Arabic)"))}
               {text("currency_breaks_en", "Currency Breaks (English)")}
-              {text("currency_code", "رمز العملة", "AED")}
+              {text("currency_code", t("رمز العملة", "Currency Code"), "AED")}
             </div>
             <MediaField
-              label="أيقونة العملة"
+              label={t("أيقونة العملة", "Currency Icon")}
               compact
               value={field("currency_icon")}
               onChange={(v) => change("currency_icon", v)}
@@ -236,7 +255,7 @@ export function CountryForm({
               <span>100</span>
               {field("currency_icon") ? (
                 <img
-                  alt="أيقونة العملة"
+                  alt={t("أيقونة العملة", "Currency icon")}
                   src={field("currency_icon")}
                   className="h-[1.3em] w-auto object-contain"
                 />
@@ -256,14 +275,16 @@ export function CountryForm({
                     }
                   />
                   <span>
-                    {c.name_ar}
-                    <small className="block text-muted-foreground">{c.name_en}</small>
+                    {pick(c.name_ar, c.name_en)}
+                    <small className="block text-muted-foreground">
+                      {dir === "rtl" ? c.name_en : c.name_ar}
+                    </small>
                   </span>
                 </label>
               ))}
             </div>
             <div className="flex items-center justify-between border-t py-4">
-              <span>عرض البلد في صفحة المستخدم</span>
+              <span>{t("عرض البلد في صفحة المستخدم", "Show country on public view")}</span>
               <Switch
                 dir="ltr"
                 checked={!!values.show_in_user_view}
@@ -271,7 +292,7 @@ export function CountryForm({
               />
             </div>
             <div className="flex items-center justify-between">
-              <span>البلد نشط</span>
+              <span>{t("البلد نشط", "Country active")}</span>
               <Switch
                 dir="ltr"
                 checked={values.status === 1}
@@ -279,7 +300,7 @@ export function CountryForm({
               />
             </div>
             <div className="flex items-center justify-between">
-              <span>الشحن متاح</span>
+              <span>{t("الشحن متاح", "Shipping available")}</span>
               <Switch
                 dir="ltr"
                 checked={values.shipping_status === 1}
@@ -289,19 +310,26 @@ export function CountryForm({
           </TabsContent>
           <TabsContent value="media" className="space-y-5 py-5">
             <div className="grid gap-5 sm:grid-cols-2">
-              {text("banknote_website_url", "موقع العملات الورقية", "https://", "url")}
-              {text("government_website_url", "الموقع الحكومي", "https://", "url")}
+              {text("banknote_website_url", t("موقع العملات الورقية", "Banknotes Website"), "https://", "url")}
+              {text("government_website_url", t("الموقع الحكومي", "Government Website"), "https://", "url")}
               {(["flag_image", "animated_flag", "emblem", "map_image"] as const).map((k, i) => (
                 <MediaField
                   key={k}
-                  label={["صورة العلم", "العلم المتحرك", "الشعار الرسمي", "صورة الخريطة"][i] || k}
+                  label={
+                    [
+                      t("صورة العلم", "Flag Image"),
+                      t("العلم المتحرك", "Animated Flag"),
+                      t("الشعار الرسمي", "Official Emblem"),
+                      t("صورة الخريطة", "Map Image"),
+                    ][i] || k
+                  }
                   value={field(k)}
                   onChange={(v) => change(k, v)}
                 />
               ))}
             </div>
             <MediaField
-              label="النشيد الوطني الصوتي"
+              label={t("النشيد الوطني الصوتي", "National Anthem Audio")}
               audio
               value={field("national_anthem_audio")}
               onChange={(v) => change("national_anthem_audio", v)}
@@ -310,11 +338,11 @@ export function CountryForm({
         </Tabs>
         <div className="sticky bottom-0 flex justify-end gap-3 border-t bg-background p-5">
           <Button variant="outline" disabled={busy} onClick={onClose}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             <Save />
-            {busy ? "جارٍ الحفظ…" : "حفظ البلد"}
+            {busy ? t("جارٍ الحفظ…", "Saving…") : t("حفظ البلد", "Save Country")}
           </Button>
         </div>
       </DialogContent>

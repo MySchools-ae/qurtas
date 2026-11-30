@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { Continent } from "@/lib/geography";
 import { supabase } from "@/integrations/supabase/client";
+import { useLang } from "@/lib/i18n";
 import { MediaField } from "./media-field";
 export function ContinentForm({
   continent,
@@ -16,6 +17,7 @@ export function ContinentForm({
   continent: Continent | null;
   onClose: () => void;
 }) {
+  const { dir, t, pick } = useLang();
   const [values, setValues] = useState(
     continent
       ? {
@@ -32,7 +34,7 @@ export function ContinentForm({
   const cache = useQueryClient();
   async function save() {
     if (!values.name_ar.trim()) {
-      toast.error("أدخل اسم القارة بالعربية");
+      toast.error(t("أدخل اسم القارة بالعربية", "Enter the continent name in Arabic"));
       return;
     }
     setBusy(true);
@@ -48,10 +50,14 @@ export function ContinentForm({
         : await supabase.from("continents").insert(payload).select("id").single();
       if (result.error) throw result.error;
       await cache.invalidateQueries({ queryKey: ["geography"] });
-      toast.success(continent ? "تم تحديث القارة" : "تمت إضافة القارة");
+      toast.success(
+        continent
+          ? t("تم تحديث القارة", "Continent updated")
+          : t("تمت إضافة القارة", "Continent added"),
+      );
       onClose();
     } catch {
-      toast.error("تعذر حفظ القارة، حاول مجدداً");
+      toast.error(t("تعذر حفظ القارة، حاول مجدداً", "Could not save continent, please try again"));
     } finally {
       setBusy(false);
     }
@@ -63,17 +69,19 @@ export function ContinentForm({
         if (!v && !busy) onClose();
       }}
     >
-      <DialogContent dir="rtl" className="max-h-[90dvh] overflow-y-auto">
-        <DialogTitle className="text-right">
-          {continent ? "تعديل القارة" : "إضافة قارة"}
+      <DialogContent dir={dir} className="max-h-[90dvh] overflow-y-auto">
+        <DialogTitle className="text-start">
+          {continent ? t("تعديل القارة", "Edit Continent") : t("إضافة قارة", "Add Continent")}
         </DialogTitle>
-        <DialogDescription className="text-right">
-          {continent?.name_ar || "بيانات القارة أو التجمع"}
+        <DialogDescription className="text-start">
+          {continent
+            ? pick(continent.name_ar, continent.name_en)
+            : t("بيانات القارة أو التجمع", "Continent or group details")}
         </DialogDescription>
         <div className="grid gap-4 sm:grid-cols-2">
           {(["name_ar", "name_en", "code"] as const).map((k, i) => (
             <label key={k} className="grid gap-2 text-sm">
-              {["الاسم بالعربية *", "الاسم بالإنجليزية", "الرمز"][i]}
+              {[t("الاسم بالعربية *", "Arabic Name *"), t("الاسم بالإنجليزية", "English Name"), t("الرمز", "Code")][i]}
               <Input
                 dir={k === "name_ar" ? "rtl" : "ltr"}
                 value={values[k]}
@@ -83,7 +91,7 @@ export function ContinentForm({
             </label>
           ))}
           <label className="grid gap-2 text-sm">
-            ترتيب العرض
+            {t("ترتيب العرض", "Display Order")}
             <Input
               type="number"
               min="0"
@@ -96,12 +104,12 @@ export function ContinentForm({
           </label>
         </div>
         <MediaField
-          label="صورة القارة"
+          label={t("صورة القارة", "Continent Image")}
           value={values.image}
           onChange={(image) => setValues((v) => ({ ...v, image }))}
         />
         <label className="flex justify-between border-t py-3">
-          عرض كقارة
+          {t("عرض كقارة", "Show as Continent")}
           <Switch
             dir="ltr"
             checked={values.show_as_continent}
@@ -110,11 +118,11 @@ export function ContinentForm({
         </label>
         <div className="flex justify-end gap-3">
           <Button variant="outline" disabled={busy} onClick={onClose}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             <Save />
-            {busy ? "جارٍ الحفظ…" : "حفظ القارة"}
+            {busy ? t("جارٍ الحفظ…", "Saving…") : t("حفظ القارة", "Save Continent")}
           </Button>
         </div>
       </DialogContent>

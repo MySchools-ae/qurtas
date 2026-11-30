@@ -1,9 +1,11 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Feather, ArrowLeft } from "lucide-react";
+import { Feather, ArrowLeft, ArrowRight } from "lucide-react";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { useLang } from "@/lib/i18n";
+import { LanguageToggle } from "@/components/geography/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/auth")({
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/auth")({
   component: Auth,
 });
 function Auth() {
+  const { dir, isAr, t } = useLang();
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,7 +39,12 @@ function Auth() {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
-        setMessage("إذا كان البريد مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور.");
+        setMessage(
+          t(
+            "إذا كان البريد مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور.",
+            "If this email is registered, you will receive a password reset link.",
+          ),
+        );
       } else if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email,
@@ -45,7 +53,10 @@ function Auth() {
         });
         if (error) throw error;
         setMessage(
-          "تحقق من بريدك لتأكيد الحساب، ثم سجل الدخول. صلاحية الإدارة متاحة لبريد المسؤول المحدد فقط.",
+          t(
+            "تحقق من بريدك لتأكيد الحساب، ثم سجل الدخول. صلاحية الإدارة متاحة لبريد المسؤول المحدد فقط.",
+            "Check your email to confirm your account, then sign in. Admin access is restricted to the designated admin email.",
+          ),
         );
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -53,7 +64,12 @@ function Auth() {
         await router.navigate({ to: "/countries" });
       }
     } catch {
-      setMessage("تعذر إتمام الطلب. تحقق من البيانات وتأكيد البريد ثم حاول مجدداً.");
+      setMessage(
+        t(
+          "تعذر إتمام الطلب. تحقق من البيانات وتأكيد البريد ثم حاول مجدداً.",
+          "Could not complete the request. Check your details and email confirmation, then try again.",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -68,31 +84,38 @@ function Auth() {
       if (result.error) throw result.error;
       if (!result.redirected) await router.navigate({ to: "/countries" });
     } catch {
-      setMessage("تعذر تسجيل الدخول، حاول مجدداً.");
+      setMessage(t("تعذر تسجيل الدخول، حاول مجدداً.", "Could not sign in, please try again."));
     } finally {
       setBusy(false);
     }
   }
+  const BackArrow = isAr ? ArrowLeft : ArrowRight;
   return (
-    <main dir="rtl" className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
+    <main
+      dir={dir}
+      className="relative flex min-h-screen flex-col items-center justify-center px-5 py-10"
+    >
+      <div className="absolute end-5 top-5">
+        <LanguageToggle />
+      </div>
       <Link to="/" className="mb-10 flex items-center gap-3 font-display text-5xl text-gold">
         <Feather className="size-9" />
-        قرطاس
+        {t("قرطاس", "Qurtas")}
       </Link>
       <div className="w-full max-w-md">
         <h1 className="text-center text-2xl font-bold">
           {mode === "login"
-            ? "دخول المسؤول"
+            ? t("دخول المسؤول", "Admin Sign In")
             : mode === "signup"
-              ? "إنشاء حساب"
-              : "استعادة كلمة المرور"}
+              ? t("إنشاء حساب", "Create Account")
+              : t("استعادة كلمة المرور", "Reset Password")}
         </h1>
         <p className="mt-3 text-center text-sm text-muted-foreground">
-          إدارة موسوعة العملات الورقية العالمية
+          {t("إدارة موسوعة العملات الورقية العالمية", "Manage the World Banknotes Encyclopedia")}
         </p>
         <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
           <label className="grid gap-2 text-sm">
-            البريد الإلكتروني
+            {t("البريد الإلكتروني", "Email")}
             <Input
               dir="ltr"
               type="email"
@@ -104,7 +127,7 @@ function Auth() {
           </label>
           {mode !== "forgot" && (
             <label className="grid gap-2 text-sm">
-              كلمة المرور
+              {t("كلمة المرور", "Password")}
               <Input
                 dir="ltr"
                 type="password"
@@ -123,19 +146,19 @@ function Auth() {
           )}
           <Button className="w-full" size="lg" disabled={busy}>
             {busy
-              ? "جارٍ الإرسال…"
+              ? t("جارٍ الإرسال…", "Sending…")
               : mode === "login"
-                ? "تسجيل الدخول"
+                ? t("تسجيل الدخول", "Sign In")
                 : mode === "signup"
-                  ? "إنشاء الحساب"
-                  : "إرسال رابط الاستعادة"}
+                  ? t("إنشاء الحساب", "Create Account")
+                  : t("إرسال رابط الاستعادة", "Send Reset Link")}
           </Button>
         </form>
         {mode !== "forgot" && (
           <>
             <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
-              أو
+              {t("أو", "or")}
               <span className="h-px flex-1 bg-border" />
             </div>
             <div className="grid gap-3">
@@ -158,11 +181,11 @@ function Auth() {
                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
                   />
                 </svg>
-                المتابعة باستخدام Google
+                {t("المتابعة باستخدام Google", "Continue with Google")}
               </Button>
               <Button variant="outline" disabled={busy} onClick={() => void social("lovable")}>
                 <LovableMark />
-                المتابعة باستخدام Lovable
+                {t("المتابعة باستخدام Lovable", "Continue with Lovable")}
               </Button>
             </div>
           </>
@@ -175,7 +198,7 @@ function Auth() {
               setMessage("");
             }}
           >
-            {mode === "signup" ? "لدي حساب" : "إنشاء حساب"}
+            {mode === "signup" ? t("لدي حساب", "I have an account") : t("إنشاء حساب", "Create account")}
           </Button>
           <Button
             variant="link"
@@ -184,13 +207,13 @@ function Auth() {
               setMessage("");
             }}
           >
-            {mode === "forgot" ? "العودة للدخول" : "نسيت كلمة المرور؟"}
+            {mode === "forgot" ? t("العودة للدخول", "Back to sign in") : t("نسيت كلمة المرور؟", "Forgot password?")}
           </Button>
         </div>
         <Button asChild variant="ghost" className="mt-7 w-full">
           <Link to="/">
-            العودة إلى الموسوعة
-            <ArrowLeft />
+            {t("العودة إلى الموسوعة", "Back to Encyclopedia")}
+            <BackArrow />
           </Link>
         </Button>
       </div>

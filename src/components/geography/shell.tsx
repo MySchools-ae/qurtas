@@ -1,9 +1,21 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { Feather, Globe2, Map, Compass, ArrowUpLeft, LogOut, Menu, X } from "lucide-react";
+import {
+  Feather,
+  Globe2,
+  Map,
+  Compass,
+  ArrowUpLeft,
+  ArrowUpRight,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useLang } from "@/lib/i18n";
+import { LanguageToggle } from "./language-toggle";
 export function Shell({
   children,
   active = "countries",
@@ -15,30 +27,35 @@ export function Shell({
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { dir, isAr, t } = useLang();
+  const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) {
-      toast.error("تعذر تسجيل الخروج");
+      toast.error(t("تعذر تسجيل الخروج", "Could not sign out"));
       return;
     }
     await router.navigate({ to: "/auth" });
   }
   return (
-    <div dir="rtl" className="min-h-screen bg-background">
+    <div dir={dir} className="min-h-screen bg-background">
       <header className="mobile-header border-b bg-card p-4">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 font-display text-3xl text-gold">
             <Feather />
-            قرطاس
+            {t("قرطاس", "Qurtas")}
           </Link>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="قائمة التنقل"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </Button>
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t("قائمة التنقل", "Navigation menu")}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X /> : <Menu />}
+            </Button>
+          </div>
         </div>
       </header>
       <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
@@ -47,13 +64,15 @@ export function Shell({
             <Feather className="size-7" />
           </span>
           <div>
-            <span className="block font-display text-4xl text-gold">قرطاس</span>
-            <span className="text-[11px] text-muted-foreground">QURTAS · عالم المقتنيات</span>
+            <span className="block font-display text-4xl text-gold">{t("قرطاس", "Qurtas")}</span>
+            <span className="text-[11px] text-muted-foreground">
+              {t("QURTAS · عالم المقتنيات", "QURTAS · Collectibles World")}
+            </span>
           </div>
         </Link>
         <div className="mx-5 border-t border-border" />
         <div className="px-6 pb-3 pt-7 text-xs text-muted-foreground">
-          {publicView ? "موسوعة قرطاس" : "لوحة الإدارة"}
+          {publicView ? t("موسوعة قرطاس", "Qurtas Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}
         </div>
         <nav className="space-y-2 px-3">
           <Button
@@ -63,8 +82,8 @@ export function Shell({
           >
             <Link to="/countries" onClick={() => setOpen(false)}>
               <Globe2 />
-              البلدان
-              <ArrowUpLeft className="mr-auto size-4" />
+              {t("البلدان", "Countries")}
+              <NavArrow className="ms-auto size-4" />
             </Link>
           </Button>
           <Button
@@ -74,7 +93,7 @@ export function Shell({
           >
             <Link to="/continents" onClick={() => setOpen(false)}>
               <Map />
-              القارات والتجمعات
+              {t("القارات والتجمعات", "Continents & Groups")}
             </Link>
           </Button>
           <Button
@@ -84,7 +103,7 @@ export function Shell({
           >
             <Link to="/" onClick={() => setOpen(false)}>
               <Compass />
-              الموسوعة
+              {t("الموسوعة", "Encyclopedia")}
             </Link>
           </Button>
         </nav>
@@ -92,19 +111,21 @@ export function Shell({
           {publicView ? (
             <Button asChild variant="outline" className="w-full">
               <Link to="/auth">
-                دخول المسؤول
-                <ArrowUpLeft />
+                {t("دخول المسؤول", "Admin Sign In")}
+                <NavArrow />
               </Link>
             </Button>
           ) : (
             <>
               <div className="mb-3 flex items-center gap-3">
                 <span className="flex size-9 items-center justify-center rounded-full bg-accent text-primary">
-                  ق
+                  {t("ق", "Q")}
                 </span>
                 <div className="text-sm">
-                  مسؤول قرطاس
-                  <span className="block text-xs text-muted-foreground">إدارة الموسوعة</span>
+                  {t("مسؤول قرطاس", "Qurtas Admin")}
+                  <span className="block text-xs text-muted-foreground">
+                    {t("إدارة الموسوعة", "Encyclopedia Management")}
+                  </span>
                 </div>
               </div>
               <Button
@@ -113,7 +134,7 @@ export function Shell({
                 onClick={() => void signOut()}
               >
                 <LogOut />
-                تسجيل الخروج
+                {t("تسجيل الخروج", "Sign Out")}
               </Button>
             </>
           )}
@@ -122,27 +143,32 @@ export function Shell({
       <div className="workspace">
         <header className="desktop-header flex h-20 items-center justify-between border-b bg-card px-8">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>قرطاس</span>
+            <span>{t("قرطاس", "Qurtas")}</span>
             <span>/</span>
-            <span>{publicView ? "الموسوعة" : "لوحة الإدارة"}</span>
+            <span>{publicView ? t("الموسوعة", "Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}</span>
             <span>/</span>
             <span className="text-foreground">
               {active === "countries"
-                ? "البلدان"
+                ? t("البلدان", "Countries")
                 : active === "continents"
-                  ? "القارات والتجمعات"
-                  : "العملات الورقية"}
+                  ? t("القارات والتجمعات", "Continents & Groups")
+                  : t("العملات الورقية", "Banknotes")}
             </span>
           </div>
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="size-2 rounded-full bg-primary" />{" "}
-            {publicView ? "موسوعة العملات الورقية" : "إدارة البيانات"}
-          </span>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="size-2 rounded-full bg-primary" />{" "}
+              {publicView
+                ? t("موسوعة العملات الورقية", "World Banknotes Encyclopedia")
+                : t("إدارة البيانات", "Data Management")}
+            </span>
+            <LanguageToggle />
+          </div>
         </header>
         <main className="mx-auto max-w-[1500px] px-5 py-7 md:px-8 md:py-9">{children}</main>
         <footer className="mx-5 mt-8 flex flex-wrap items-center justify-between gap-2 border-t py-5 text-xs text-muted-foreground md:mx-8">
-          <span>قرطاس · موسوعة العملات الورقية العالمية</span>
-          <span>القسم الأول — القارات والبلدان</span>
+          <span>{t("قرطاس · موسوعة العملات الورقية العالمية", "Qurtas · World Banknotes Encyclopedia")}</span>
+          <span>{t("القسم الأول — القارات والبلدان", "Part 1 — Continents & Countries")}</span>
         </footer>
       </div>
     </div>

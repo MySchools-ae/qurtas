@@ -3,6 +3,7 @@ import { Upload, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useLang } from "@/lib/i18n";
 export function MediaField({
   label,
   value,
@@ -16,15 +17,16 @@ export function MediaField({
   audio?: boolean;
   compact?: boolean;
 }) {
+  const { t } = useLang();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function upload(file: File) {
     if (file.size > 20 * 1024 * 1024) {
-      toast.error("الحد الأقصى للملف 20 ميجابايت");
+      toast.error(t("الحد الأقصى للملف 20 ميجابايت", "Maximum file size is 20 MB"));
       return;
     }
     if (!(audio ? file.type.startsWith("audio/") : file.type.startsWith("image/"))) {
-      toast.error("نوع الملف غير مناسب");
+      toast.error(t("نوع الملف غير مناسب", "Unsupported file type"));
       return;
     }
     setBusy(true);
@@ -35,7 +37,12 @@ export function MediaField({
       const { data } = supabase.storage.from("geography-media").getPublicUrl(path);
       onChange(data.publicUrl);
     } catch {
-      toast.error("تعذر رفع الملف، تحقق من صلاحية المسؤول وحاول مجدداً");
+      toast.error(
+        t(
+          "تعذر رفع الملف، تحقق من صلاحية المسؤول وحاول مجدداً",
+          "Could not upload file; check admin access and try again",
+        ),
+      );
     } finally {
       setBusy(false);
     }
@@ -76,15 +83,19 @@ export function MediaField({
           onClick={() => input.current?.click()}
         >
           <Upload />
-          {busy ? "جارٍ الرفع…" : value ? "تغيير الملف" : "رفع ملف"}
+          {busy
+            ? t("جارٍ الرفع…", "Uploading…")
+            : value
+              ? t("تغيير الملف", "Change File")
+              : t("رفع ملف", "Upload File")}
         </Button>
         {value && (
           <Button
             type="button"
             size="icon"
             variant="ghost"
-            title="إزالة الملف"
-            aria-label={`إزالة ${label}`}
+            title={t("إزالة الملف", "Remove file")}
+            aria-label={t(`إزالة ${label}`, `Remove ${label}`)}
             onClick={() => onChange("")}
           >
             <X />
