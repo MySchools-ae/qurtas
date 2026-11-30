@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -7,4 +8,12 @@
 >
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
+
 <!-- LOVABLE:END -->
+
+## Geography architecture
+
+- Use TanStack protected routes for administration, public SSR queries for the encyclopedia, and RLS-enforced admin roles for writes; this keeps hidden records and edits private.
+- Save countries and continent links through the transactional save_country RPC; partial saves must not lose relationships.
+- Keep geography forms, media controls, and tables in reusable components; country and continent routes share the same shell.
+- Retain country and continent records with deleted_at instead of destructive deletion; references survive archival.

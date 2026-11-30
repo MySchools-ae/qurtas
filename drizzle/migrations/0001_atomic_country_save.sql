@@ -1,0 +1,13 @@
+CREATE FUNCTION public.save_country(p_country jsonb,p_continents integer[],p_id integer DEFAULT NULL) RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$
+DECLARE r public.countries; v_id integer; BEGIN
+IF NOT public.has_role(auth.uid(),'admin') THEN RAISE EXCEPTION 'غير مصرح'; END IF;
+IF p_id IS NOT NULL THEN SELECT * INTO r FROM public.countries WHERE id=p_id AND deleted_at IS NULL FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'البلد غير موجود'; END IF; ELSE r.id:=nextval(pg_get_serial_sequence('public.countries','id')); r.created_at:=now(); r.status:=1; r.shipping_status:=1; r.show_in_user_view:=true; END IF;
+v_id:=r.id;
+r:=jsonb_populate_record(r,p_country-'id'-'created_at'-'updated_at'-'deleted_at'); r.updated_at:=now();
+r."Banknote_website_url":=r.banknote_website_url; r.official_government_website_url:=r.government_website_url;
+IF EXISTS(SELECT 1 FROM unnest(p_continents) x WHERE NOT EXISTS(SELECT 1 FROM public.continents c WHERE c.id=x AND c.deleted_at IS NULL)) THEN RAISE EXCEPTION 'قارة غير متاحة'; END IF;
+INSERT INTO public.countries SELECT r.* ON CONFLICT(id) DO UPDATE SET name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,search_sort_name_ar=EXCLUDED.search_sort_name_ar,search_sort_name_en=EXCLUDED.search_sort_name_en,about_ar=EXCLUDED.about_ar,about_en=EXCLUDED.about_en,political_name_ar=EXCLUDED.political_name_ar,political_name_en=EXCLUDED.political_name_en,capital_ar=EXCLUDED.capital_ar,capital_en=EXCLUDED.capital_en,code=EXCLUDED.code,national_day=EXCLUDED.national_day,banknote_website_url=EXCLUDED.banknote_website_url,government_website_url=EXCLUDED.government_website_url,"Banknote_website_url"=EXCLUDED."Banknote_website_url",official_government_website_url=EXCLUDED.official_government_website_url,national_anthem_audio=EXCLUDED.national_anthem_audio,animated_flag=EXCLUDED.animated_flag,flag_image=EXCLUDED.flag_image,emblem=EXCLUDED.emblem,map_image=EXCLUDED.map_image,currency_name_ar=EXCLUDED.currency_name_ar,currency_name_en=EXCLUDED.currency_name_en,currency_breaks_ar=EXCLUDED.currency_breaks_ar,currency_breaks_en=EXCLUDED.currency_breaks_en,currency_code=EXCLUDED.currency_code,currency_icon=EXCLUDED.currency_icon,show_in_user_view=EXCLUDED.show_in_user_view,status=EXCLUDED.status,shipping_status=EXCLUDED.shipping_status;
+DELETE FROM public.continent_countries WHERE country_id=v_id;
+INSERT INTO public.continent_countries(country_id,continent_id) SELECT v_id,x FROM (SELECT DISTINCT unnest(p_continents) x) s;
+RETURN v_id; END $$;
+REVOKE ALL ON FUNCTION public.save_country(jsonb,integer[],integer) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.save_country(jsonb,integer[],integer) TO authenticated;

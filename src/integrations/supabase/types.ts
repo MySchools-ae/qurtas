@@ -14,16 +14,232 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      continent_countries: {
+        Row: {
+          continent_id: number
+          country_id: number
+          created_at: string | null
+          id: number
+          updated_at: string | null
+        }
+        Insert: {
+          continent_id: number
+          country_id: number
+          created_at?: string | null
+          id?: number
+          updated_at?: string | null
+        }
+        Update: {
+          continent_id?: number
+          country_id?: number
+          created_at?: string | null
+          id?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "continent_countries_continent_id_fkey"
+            columns: ["continent_id"]
+            isOneToOne: false
+            referencedRelation: "continents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "continent_countries_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      continents: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          deleted_at: string | null
+          id: number
+          image: string | null
+          name_ar: string
+          name_en: string | null
+          show_as_continent: boolean
+          sort: number
+          updated_at: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string | null
+          deleted_at?: string | null
+          id?: number
+          image?: string | null
+          name_ar: string
+          name_en?: string | null
+          show_as_continent?: boolean
+          sort?: number
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string | null
+          deleted_at?: string | null
+          id?: number
+          image?: string | null
+          name_ar?: string
+          name_en?: string | null
+          show_as_continent?: boolean
+          sort?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      countries: {
+        Row: {
+          about_ar: string | null
+          about_en: string | null
+          animated_flag: string | null
+          banknote_website_url: string | null
+          Banknote_website_url: string | null
+          capital_ar: string | null
+          capital_en: string | null
+          code: string
+          created_at: string | null
+          currency_breaks_ar: string | null
+          currency_breaks_en: string | null
+          currency_code: string | null
+          currency_icon: string | null
+          currency_name_ar: string | null
+          currency_name_en: string | null
+          deleted_at: string | null
+          emblem: string | null
+          flag_image: string | null
+          government_website_url: string | null
+          id: number
+          map_image: string | null
+          name_ar: string
+          name_en: string | null
+          national_anthem_audio: string | null
+          national_day: string | null
+          official_government_website_url: string | null
+          political_name_ar: string | null
+          political_name_en: string | null
+          search_sort_name_ar: string | null
+          search_sort_name_en: string | null
+          shipping_status: number
+          show_in_user_view: boolean
+          status: number
+          updated_at: string | null
+        }
+        Insert: {
+          about_ar?: string | null
+          about_en?: string | null
+          animated_flag?: string | null
+          banknote_website_url?: string | null
+          Banknote_website_url?: string | null
+          capital_ar?: string | null
+          capital_en?: string | null
+          code: string
+          created_at?: string | null
+          currency_breaks_ar?: string | null
+          currency_breaks_en?: string | null
+          currency_code?: string | null
+          currency_icon?: string | null
+          currency_name_ar?: string | null
+          currency_name_en?: string | null
+          deleted_at?: string | null
+          emblem?: string | null
+          flag_image?: string | null
+          government_website_url?: string | null
+          id?: number
+          map_image?: string | null
+          name_ar: string
+          name_en?: string | null
+          national_anthem_audio?: string | null
+          national_day?: string | null
+          official_government_website_url?: string | null
+          political_name_ar?: string | null
+          political_name_en?: string | null
+          search_sort_name_ar?: string | null
+          search_sort_name_en?: string | null
+          shipping_status?: number
+          show_in_user_view?: boolean
+          status?: number
+          updated_at?: string | null
+        }
+        Update: {
+          about_ar?: string | null
+          about_en?: string | null
+          animated_flag?: string | null
+          banknote_website_url?: string | null
+          Banknote_website_url?: string | null
+          capital_ar?: string | null
+          capital_en?: string | null
+          code?: string
+          created_at?: string | null
+          currency_breaks_ar?: string | null
+          currency_breaks_en?: string | null
+          currency_code?: string | null
+          currency_icon?: string | null
+          currency_name_ar?: string | null
+          currency_name_en?: string | null
+          deleted_at?: string | null
+          emblem?: string | null
+          flag_image?: string | null
+          government_website_url?: string | null
+          id?: number
+          map_image?: string | null
+          name_ar?: string
+          name_en?: string | null
+          national_anthem_audio?: string | null
+          national_day?: string | null
+          official_government_website_url?: string | null
+          political_name_ar?: string | null
+          political_name_en?: string | null
+          search_sort_name_ar?: string | null
+          search_sort_name_en?: string | null
+          shipping_status?: number
+          show_in_user_view?: boolean
+          status?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      save_country: {
+        Args: { p_continents: number[]; p_country: Json; p_id?: number }
+        Returns: number
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +366,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

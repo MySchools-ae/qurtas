@@ -1,0 +1,4 @@
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid,_role public.app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT _user_id=auth.uid() AND EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=_user_id AND role=_role) $$;
+REVOKE ALL ON FUNCTION public.has_role(uuid,public.app_role) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.has_role(uuid,public.app_role) TO authenticated;
+REVOKE ALL ON FUNCTION public.assign_qurtas_owner() FROM PUBLIC,anon,authenticated;
+COMMENT ON FUNCTION public.has_role(uuid,public.app_role) IS 'Authenticated callers can check only their own role; security definer avoids recursive RLS.';
