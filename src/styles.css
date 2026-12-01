@@ -48,6 +48,7 @@
   --pagination: oklch(0.72 0.17 54);
   --scrim: oklch(0.2 0.02 165 / 55%);
   --shadow: 0 8px 24px oklch(0.2 0.02 165 / 5%);
+  --nav-w: 248px;
 }
 .dark {
   --background: oklch(0.2 0.016 165);
@@ -91,16 +92,35 @@
   inset-inline-start: 0;
   top: 0;
   bottom: 0;
-  width: 248px;
+  width: var(--nav-w);
   display: flex;
   flex-direction: column;
   background: var(--card);
   border-inline-end: 1px solid var(--border);
   z-index: 30;
+  transition:
+    margin-inline-start 0.25s ease,
+    opacity 0.2s ease,
+    visibility 0s;
 }
 .workspace {
-  margin-inline-start: 248px;
+  margin-inline-start: var(--nav-w);
   min-height: 100vh;
+  transition: margin-inline-start 0.25s ease;
+}
+@media (min-width: 768px) {
+  .nav-hidden .sidebar {
+    margin-inline-start: calc(var(--nav-w) * -1);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      margin-inline-start 0.25s ease,
+      opacity 0.2s ease,
+      visibility 0s linear 0.25s;
+  }
+  .nav-hidden .workspace {
+    margin-inline-start: 0;
+  }
 }
 .brand-mark {
   display: grid;
@@ -214,11 +234,8 @@
   display: none;
 }
 @media (max-width: 1100px) {
-  .sidebar {
-    width: 210px;
-  }
-  .workspace {
-    margin-inline-start: 210px;
+  :root {
+    --nav-w: 210px;
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

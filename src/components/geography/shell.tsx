@@ -10,7 +10,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -26,7 +26,18 @@ export function Shell({
   publicView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const router = useRouter();
+  useEffect(() => {
+    setHidden(localStorage.getItem("qurtas-nav") === "hidden");
+  }, []);
+  function toggleNav() {
+    setHidden((prev) => {
+      const next = !prev;
+      localStorage.setItem("qurtas-nav", next ? "hidden" : "visible");
+      return next;
+    });
+  }
   const { dir, isAr, t } = useLang();
   const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
   async function signOut() {
@@ -38,7 +49,7 @@ export function Shell({
     await router.navigate({ to: "/auth" });
   }
   return (
-    <div dir={dir} className="min-h-screen bg-background">
+    <div dir={dir} className={`min-h-screen bg-background ${hidden ? "nav-hidden" : ""}`}>
       <header className="mobile-header border-b bg-card p-4">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 font-display text-3xl text-gold">
@@ -141,19 +152,36 @@ export function Shell({
         </div>
       </aside>
       <div className="workspace">
-        <header className="desktop-header flex h-20 items-center justify-between border-b bg-card px-8">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>{t("قرطاس", "Qurtas")}</span>
-            <span>/</span>
-            <span>{publicView ? t("الموسوعة", "Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}</span>
-            <span>/</span>
-            <span className="text-foreground">
-              {active === "countries"
-                ? t("البلدان", "Countries")
-                : active === "continents"
-                  ? t("القارات والتجمعات", "Continents & Groups")
-                  : t("العملات الورقية", "Banknotes")}
-            </span>
+        <header className="desktop-header flex h-20 items-center justify-between gap-3 border-b bg-card px-8">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={
+                hidden
+                  ? t("إظهار شريط التنقل", "Show navigation")
+                  : t("إخفاء شريط التنقل", "Hide navigation")
+              }
+              aria-expanded={!hidden}
+              onClick={toggleNav}
+            >
+              {hidden ? <Menu /> : <X />}
+            </Button>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>{t("قرطاس", "Qurtas")}</span>
+              <span>/</span>
+              <span>
+                {publicView ? t("الموسوعة", "Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}
+              </span>
+              <span>/</span>
+              <span className="text-foreground">
+                {active === "countries"
+                  ? t("البلدان", "Countries")
+                  : active === "continents"
+                    ? t("القارات والتجمعات", "Continents & Groups")
+                    : t("العملات الورقية", "Banknotes")}
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-2 text-xs text-muted-foreground">
