@@ -29,6 +29,13 @@
       "when": 1796058248313,
       "tag": "0003_restrict_role_helpers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796106531052,
+      "tag": "0004_cascade_delete_continent_countries",
+      "breakpoints": true
     }
   ]
 }
