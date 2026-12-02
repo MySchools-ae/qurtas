@@ -1,7 +1,22 @@
 import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
+import { formatIsoToDmy, isValidIsoDate, isYearOnly, parseDmyToIso } from "./date";
 export type Banknote = Tables<"qurtapedias">;
 export type NoteImage = { url: string; thumbnail: string; label_ar: string; label_en: string };
+export const DEFAULT_MATERIAL_AR = "ورقية";
+export const DEFAULT_MATERIAL_EN = "Paper";
+export const DEFAULT_ISSUE_TYPE = "Circulating";
+export const ISSUE_TYPE_OPTIONS = [
+  { value: "Circulating", ar: "للتداول", en: "Circulating" },
+  { value: "Commemorative", ar: "تذكاري", en: "Commemorative" },
+  { value: "Specimen", ar: "نموذج", en: "Specimen" },
+  { value: "Proof", ar: "تجريبي", en: "Proof" },
+] as const;
+export function issueTypeLabel(value: string | null | undefined, isAr: boolean): string {
+  if (!value) return "";
+  const found = ISSUE_TYPE_OPTIONS.find((item) => item.value === value);
+  return found ? (isAr ? found.ar : found.en) : value;
+}
 export function buildQId(code: string, year: string, value: string, pick: string) {
   return [code.trim().toUpperCase(), year.trim(), value.trim(), pick.trim()].join("-");
 }
@@ -68,13 +83,15 @@ export const noteSchema = z
     unit_en: optionalText,
     date_released: z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .refine(isValidIsoDate, "تاريخ الإصدار غير صالح / Invalid issue date")
       .nullable()
       .default(null),
+    date_released_text: z.string().trim().max(20).nullable().default(null),
     material_ar: optionalText,
     material_en: optionalText,
     dimensions: optionalText,
     printer: optionalText,
+    printer_en: optionalText,
     issue_type: optionalText,
     signatures_ar: optionalText,
     signatures_en: optionalText,
@@ -113,5 +130,27 @@ export const noteSchema = z
         path: ["video_link"],
         message: "رابط الفيديو غير صالح / Invalid video link",
       });
+    if (
+      !v.date_released &&
+      v.date_released_text &&
+      !isYearOnly(v.date_released_text) &&
+      !parseDmyToIso(v.date_released_text)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["date_released_text"],
+        message: "تاريخ الإصدار يجب أن يكون بصيغة dd/mm/yyyy / Issue date must be dd/mm/yyyy",
+      });
+  })
+  .transform((v) => {
+    if (v.date_released) {
+      return { ...v, date_released_text: formatIsoToDmy(v.date_released) };
+    }
+    if (v.date_released_text) {
+      const iso = parseDmyToIso(v.date_released_text);
+      if (iso) return { ...v, date_released: iso, date_released_text: formatIsoToDmy(iso) };
+      return { ...v, date_released: null, date_released_text: v.date_released_text };
+    }
+    return { ...v, date_released: null, date_released_text: String(v.year_released) };
   });
 export type NoteInput = z.infer<typeof noteSchema>;

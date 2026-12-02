@@ -1,5 +1,21 @@
 import { describe, it, expect } from "vitest";
-import { buildQId, noteImages, noteSchema, videoEmbed } from "@/lib/qurtapedia";
+import {
+  buildQId,
+  DEFAULT_ISSUE_TYPE,
+  DEFAULT_MATERIAL_AR,
+  DEFAULT_MATERIAL_EN,
+  issueTypeLabel,
+  noteImages,
+  noteSchema,
+  videoEmbed,
+} from "@/lib/qurtapedia";
+import {
+  displayBanknoteIssueDate,
+  formatIsoToDmy,
+  normalizeDmy,
+  parseDmyToIso,
+  resolveBanknoteIssueDate,
+} from "@/lib/date";
 import { redactPixels, normalizedRect } from "@/lib/banknote-image";
 const valid = {
   q_id: "ARE-1973-1-1a",
@@ -82,5 +98,53 @@ describe("QurtaPedia rules", () => {
       redactPixels({ data, width: 12, height: 8 }, { x, y: 2, width: 1, height: 2 }, "fill");
     expect(data[(2 * 12 + 2) * 4]).toBe(200);
     expect(data[(2 * 12 + 8) * 4]).toBe(200);
+  });
+  it("parses, normalizes, and formats dates in dd/mm/yyyy", () => {
+    expect(parseDmyToIso("02/12/1971")).toBe("1971-12-02");
+    expect(normalizeDmy("2/5/1973")).toBe("02/05/1973");
+    expect(formatIsoToDmy("1971-12-02")).toBe("02/12/1971");
+    expect(parseDmyToIso("31/02/2024")).toBe(null);
+    expect(parseDmyToIso("1971-12-02")).toBe(null);
+  });
+  it("copies issue year into issue date when issue date is left empty", () => {
+    const resolved = resolveBanknoteIssueDate("", 1973);
+    expect(resolved).toEqual({ date_released: null, date_released_text: "1973" });
+    const parsed = noteSchema.parse({ ...valid, year_released: 1973, date_released: null });
+    expect(parsed.date_released).toBe(null);
+    expect(parsed.date_released_text).toBe("1973");
+    expect(
+      displayBanknoteIssueDate({
+        date_released: parsed.date_released,
+        date_released_text: parsed.date_released_text,
+        year_released: parsed.year_released,
+      }),
+    ).toBe("1973");
+  });
+  it("keeps full dd/mm/yyyy issue dates when entered", () => {
+    const resolved = resolveBanknoteIssueDate("19/05/1973", 1973);
+    expect(resolved).toEqual({ date_released: "1973-05-19", date_released_text: "19/05/1973" });
+    expect(
+      displayBanknoteIssueDate({
+        date_released: "1973-05-19",
+        date_released_text: "19/05/1973",
+        year_released: 1973,
+      }),
+    ).toBe("19/05/1973");
+  });
+  it("defaults material to ورقية / Paper and issue type to للتداول", () => {
+    expect(DEFAULT_MATERIAL_AR).toBe("ورقية");
+    expect(DEFAULT_MATERIAL_EN).toBe("Paper");
+    expect(DEFAULT_ISSUE_TYPE).toBe("Circulating");
+    expect(issueTypeLabel("Circulating", true)).toBe("للتداول");
+    expect(issueTypeLabel("Circulating", false)).toBe("Circulating");
+  });
+  it("preserves bilingual Arabic and English printer fields", () => {
+    const parsed = noteSchema.parse({
+      ...valid,
+      printer: "شركة توماس دي لا رو",
+      printer_en: "Thomas De La Rue",
+    });
+    expect(parsed.printer).toBe("شركة توماس دي لا رو");
+    expect(parsed.printer_en).toBe("Thomas De La Rue");
   });
 });

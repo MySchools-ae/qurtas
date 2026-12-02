@@ -217,6 +217,7 @@ export type Database = {
           country_id: number
           created_at: string
           date_released: string | null
+          date_released_text: string | null
           deleted_at: string | null
           denomination: string
           description_ar: string | null
@@ -238,6 +239,7 @@ export type Database = {
           pdf_specification: string | null
           pick_id: string
           printer: string | null
+          printer_en: string | null
           published: boolean
           q_id: string
           signatures_ar: string | null
@@ -265,6 +267,7 @@ export type Database = {
           country_id: number
           created_at?: string
           date_released?: string | null
+          date_released_text?: string | null
           deleted_at?: string | null
           denomination: string
           description_ar?: string | null
@@ -286,6 +289,7 @@ export type Database = {
           pdf_specification?: string | null
           pick_id: string
           printer?: string | null
+          printer_en?: string | null
           published?: boolean
           q_id: string
           signatures_ar?: string | null
@@ -312,6 +316,7 @@ export type Database = {
           country_id?: number
           created_at?: string
           date_released?: string | null
+          date_released_text?: string | null
           deleted_at?: string | null
           denomination?: string
           description_ar?: string | null
@@ -333,6 +338,7 @@ export type Database = {
           pdf_specification?: string | null
           pick_id?: string
           printer?: string | null
+          printer_en?: string | null
           published?: boolean
           q_id?: string
           signatures_ar?: string | null

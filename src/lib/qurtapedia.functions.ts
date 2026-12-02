@@ -94,7 +94,7 @@ export const getPublicNotes = createServerFn({ method: "GET" }).handler(async ()
     const result = await client
       .from("qurtapedias")
       .select(
-        "id,q_id,pick_id,country_id,country_code,name_ar,name_en,denomination,unit_ar,unit_en,date_released,year_released,material_ar,material_en,dimensions,printer,issue_type,signatures_ar,signatures_en,front_info_ar,front_info_en,back_info_ar,back_info_en,watermark_ar,watermark_en,description_ar,description_en,front_face,back_face,additional_images,video_provider,video_link,pdf_specification,tags,slug,meta_title,meta_description,meta_img,featured",
+        "id,q_id,pick_id,country_id,country_code,name_ar,name_en,denomination,unit_ar,unit_en,date_released,date_released_text,year_released,material_ar,material_en,dimensions,printer,printer_en,issue_type,signatures_ar,signatures_en,front_info_ar,front_info_en,back_info_ar,back_info_en,watermark_ar,watermark_en,description_ar,description_en,front_face,back_face,additional_images,video_provider,video_link,pdf_specification,tags,slug,meta_title,meta_description,meta_img,featured",
       )
       .eq("published", true)
       .is("deleted_at", null)

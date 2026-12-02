@@ -1,7 +1,8 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
-import { noteImages, videoEmbed } from "@/lib/qurtapedia";
+import { issueTypeLabel, noteImages, videoEmbed } from "@/lib/qurtapedia";
+import { displayBanknoteIssueDate } from "@/lib/date";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/banknotes/$slug")({
 });
 function Page() {
   const n = Route.useLoaderData(),
-    { t, pick } = useLang();
+    { isAr, t, pick } = useLang();
   const [selected, setSelected] = useState<{ url: string; label: string } | null>(null);
   const images = [
     ...(n.front_face ? [{ url: n.front_face, label: t("الوجه الأمامي", "Front Face") }] : []),
@@ -92,17 +93,29 @@ function Page() {
         {[
           ["Pick ID", n.pick_id],
           [t("سنة الإصدار", "Issue Year"), n.year_released],
-          [t("تاريخ الإصدار", "Issue Date"), n.date_released],
+          [t("تاريخ الإصدار", "Issue Date"), displayBanknoteIssueDate(n), true],
           [t("الفئة", "Denomination"), `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`],
           [t("الخامة", "Material"), pick(n.material_ar, n.material_en)],
           [t("الأبعاد", "Dimensions"), n.dimensions],
-          [t("دار الطباعة", "Printer"), n.printer],
-          [t("نوع الإصدار", "Issue Type"), n.issue_type],
+          [t("دار الطباعة", "Printer"), pick(n.printer, n.printer_en)],
+          [t("نوع الإصدار", "Issue Type"), issueTypeLabel(n.issue_type, isAr)],
           [t("التواقيع", "Signatures"), pick(n.signatures_ar, n.signatures_en)],
-        ].map(([label, value]) => (
-          <div key={label}>
+        ].map(([label, value, ltr]) => (
+          <div key={String(label)}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 font-medium">{value || "—"}</dd>
+            <dd className="mt-1 font-medium">
+              {value ? (
+                ltr ? (
+                  <span dir="ltr" className="inline-block">
+                    {value}
+                  </span>
+                ) : (
+                  value
+                )
+              ) : (
+                "—"
+              )}
+            </dd>
           </div>
         ))}
       </dl>

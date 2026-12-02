@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Globe2, Search, ArrowUpLeft, ArrowUpRight, Map } from "lucide-react";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { pageItems, visibleCountry } from "@/lib/geography";
+import { formatIsoToDmy } from "@/lib/date";
 import { useLang } from "@/lib/i18n";
 import { Shell } from "@/components/geography/shell";
 import { Pagination } from "@/components/geography/pagination";
@@ -168,7 +169,15 @@ function Index() {
               </div>
               <div>
                 <dt className="text-muted-foreground">{t("اليوم الوطني", "National Day")}</dt>
-                <dd>{selected.national_day || "—"}</dd>
+                <dd>
+                  {selected.national_day ? (
+                    <span dir="ltr" className="inline-block">
+                      {formatIsoToDmy(selected.national_day)}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
             </dl>
             {selected.map_image && (

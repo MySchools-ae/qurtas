@@ -2,13 +2,25 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Save, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useLang } from "@/lib/i18n";
+import { displayBanknoteIssueDate, resolveBanknoteIssueDate } from "@/lib/date";
 import type { Country } from "@/lib/geography";
-import { buildQId, noteImages, noteSchema, videoEmbed, type Banknote } from "@/lib/qurtapedia";
+import {
+  buildQId,
+  DEFAULT_ISSUE_TYPE,
+  DEFAULT_MATERIAL_AR,
+  DEFAULT_MATERIAL_EN,
+  ISSUE_TYPE_OPTIONS,
+  noteImages,
+  noteSchema,
+  videoEmbed,
+  type Banknote,
+} from "@/lib/qurtapedia";
 import { saveNote } from "@/lib/qurtapedia.functions";
 import { toast } from "sonner";
 import { BilingualField } from "./bilingual-field";
@@ -27,10 +39,18 @@ export function NoteForm({
   const { dir, t, pick } = useLang();
   const save = useServerFn(saveNote);
   const [values, setValues] = useState<Record<string, string>>(() => {
-    const result: Record<string, string> = {};
-    if (note)
+    const result: Record<string, string> = note
+      ? {}
+      : {
+          material_ar: DEFAULT_MATERIAL_AR,
+          material_en: DEFAULT_MATERIAL_EN,
+          issue_type: DEFAULT_ISSUE_TYPE,
+        };
+    if (note) {
       for (const [key, value] of Object.entries(note))
         if (typeof value === "string" || typeof value === "number") result[key] = String(value);
+      result["date_released_input"] = displayBanknoteIssueDate(note);
+    }
     return result;
   });
   const [manual, setManual] = useState(
@@ -53,6 +73,7 @@ export function NoteForm({
   );
   const qid = manual ? get("q_id") : generated;
   const embed = videoEmbed(get("video_provider"), get("video_link"));
+  const parsedYear = Number(get("year_released"));
   function field(key: string, label: string, type = "text", required = false, dir?: "rtl" | "ltr") {
     return (
       <div className="min-w-0 space-y-2">
@@ -76,22 +97,40 @@ export function NoteForm({
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const yearReleased = Number(get("year_released"));
+    const dateInput = get("date_released_input");
+    const resolvedDate = resolveBanknoteIssueDate(dateInput, yearReleased);
+    if (dateInput.trim() && !resolvedDate) {
+      toast.error(
+        t(
+          "أدخل تاريخ الإصدار بصيغة dd/mm/yyyy أو اتركه فارغاً لنسخ سنة الإصدار",
+          "Enter Issue Date in dd/mm/yyyy format or leave empty to copy Issue Year",
+        ),
+      );
+      setTab("basic");
+      return;
+    }
+    if (!dateInput.trim() && resolvedDate) {
+      set("date_released_input", resolvedDate.date_released_text);
+    }
+    const { date_released_input: _ignored, ...restValues } = values;
     const raw: Record<string, unknown> = {
-      ...values,
+      ...restValues,
       country_id: Number(get("country_id")),
-      year_released: Number(get("year_released")),
+      year_released: yearReleased,
       q_id: qid,
       pick_id: get("pick_id"),
       country_code: get("country_code"),
       denomination: get("denomination"),
       slug: get("slug") || qid.toLowerCase(),
+      date_released: resolvedDate?.date_released ?? null,
+      date_released_text: resolvedDate?.date_released_text ?? null,
       published,
       featured,
       additional_images: images,
       tags: get("tags"),
     };
     if (note) raw["id"] = note.id;
-    if (!raw["date_released"]) raw["date_released"] = null;
     const parsed = noteSchema.safeParse(raw);
     if (!parsed.success) {
       toast.error(
@@ -204,7 +243,17 @@ export function NoteForm({
             {field("year_released", t("سنة الإصدار", "Issue Year"), "number", true, "ltr")}
             {field("denomination", t("الفئة / القيمة", "Denomination"), "text", true, "ltr")}
             {field("pick_id", "Pick ID", "text", true, "ltr")}
-            {field("date_released", t("تاريخ الإصدار", "Issue Date"), "date", false, "ltr")}
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="note-date_released" className="text-sm font-medium">
+                {t("تاريخ الإصدار", "Issue Date")}
+              </label>
+              <DateInput
+                id="note-date_released"
+                value={get("date_released_input")}
+                onChange={(v) => set("date_released_input", v)}
+                {...(parsedYear ? { defaultYear: parsedYear } : {})}
+              />
+            </div>
             {field("name_ar", t("اسم العملة بالعربية", "Arabic Name"), "text", false, "rtl")}
             {field("name_en", t("اسم العملة بالإنجليزية", "English Name"), "text", false, "ltr")}
             {field(
@@ -230,7 +279,14 @@ export function NoteForm({
               "ltr",
             )}
             {field("dimensions", t("الأبعاد بالملليمتر", "Dimensions (mm)"), "text", false, "ltr")}
-            {field("printer", t("دار الطباعة", "Printer"))}
+            {field("printer", t("دار الطباعة بالعربية", "Arabic Printer"), "text", false, "rtl")}
+            {field(
+              "printer_en",
+              t("دار الطباعة بالإنجليزية", "English Printer"),
+              "text",
+              false,
+              "ltr",
+            )}
             <div className="space-y-2">
               <label className="text-sm" htmlFor="note-issue-type">
                 {t("نوع الإصدار", "Issue Type")}
@@ -241,15 +297,10 @@ export function NoteForm({
                 value={get("issue_type")}
                 onChange={(e) => set("issue_type", e.target.value)}
               >
-                {[
-                  ["", "—"],
-                  ["Circulating", t("متداول", "Circulating")],
-                  ["Commemorative", t("تذكاري", "Commemorative")],
-                  ["Specimen", t("نموذج", "Specimen")],
-                  ["Proof", t("تجريبي", "Proof")],
-                ].map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {label}
+                <option value="">—</option>
+                {ISSUE_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.ar, opt.en)}
                   </option>
                 ))}
               </select>

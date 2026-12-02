@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, Json } from "@/integrations/supabase/types";
 import { sortSuggestion, validCountryCode, type Country, type Geography } from "@/lib/geography";
+import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
 import { useLang } from "@/lib/i18n";
 import { MediaField } from "./media-field";
 type Values = TablesInsert<"countries">;
@@ -34,6 +36,7 @@ export function CountryForm({
 }) {
   const { dir, t, pick } = useLang();
   const [values, setValues] = useState<Values>(country ? { ...country } : blank);
+  const [nationalDay, setNationalDay] = useState(() => formatIsoToDmy(country?.national_day));
   const [selected, setSelected] = useState<number[]>(
     data.links.filter((l) => l.country_id === country?.id).map((l) => l.continent_id),
   );
@@ -109,6 +112,20 @@ export function CountryForm({
         }
       }
     }
+    let nationalDayIso: string | null = null;
+    if (nationalDay.trim()) {
+      nationalDayIso = parseDmyToIso(nationalDay);
+      if (!nationalDayIso) {
+        setTab("basic");
+        toast.error(
+          t(
+            "أدخل اليوم الوطني بصيغة dd/mm/yyyy",
+            "Enter National Day in dd/mm/yyyy format",
+          ),
+        );
+        return;
+      }
+    }
     setBusy(true);
     try {
       const payload: Record<string, Json> = {};
@@ -118,6 +135,7 @@ export function CountryForm({
       }
       payload["name_ar"] = values.name_ar.trim();
       payload["code"] = values.code;
+      payload["national_day"] = nationalDayIso;
       const { error } = await supabase.rpc("save_country", {
         p_country: payload,
         p_continents: selected,
@@ -212,14 +230,14 @@ export function CountryForm({
               {text("capital_ar", t("اسم العاصمة (عربي)", "Capital Name (Arabic)"))}
               {text("capital_en", "Capital Name (English)")}
               {text("code", t("رمز البلد *", "Country Code *"), "ARE")}
-              <label className="grid gap-2 text-sm">
-                {t("اليوم الوطني", "National Day")}
-                <Input
-                  type="date"
-                  value={field("national_day")}
-                  onChange={(e) => change("national_day", e.target.value)}
+              <div className="grid gap-2 text-sm">
+                <label htmlFor="country-national-day">{t("اليوم الوطني", "National Day")}</label>
+                <DateInput
+                  id="country-national-day"
+                  value={nationalDay}
+                  onChange={setNationalDay}
                 />
-              </label>
+              </div>
               <label className="grid gap-2 text-sm">
                 {t("نبذة (عربي)", "About (Arabic)")}
                 <Textarea
