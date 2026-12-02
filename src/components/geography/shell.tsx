@@ -4,6 +4,7 @@ import {
   Globe2,
   Map,
   Compass,
+  BookOpen,
   ArrowUpLeft,
   ArrowUpRight,
   LogOut,
@@ -22,7 +23,7 @@ export function Shell({
   publicView = false,
 }: {
   children: ReactNode;
-  active?: "countries" | "continents" | "atlas";
+  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "banknotes";
   publicView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -86,6 +87,28 @@ export function Shell({
           {publicView ? t("موسوعة قرطاس", "Qurtas Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}
         </div>
         <nav className="space-y-2 px-3">
+          {!publicView && (
+            <Button
+              asChild
+              variant="ghost"
+              className={`nav-item ${active === "qurtapedia" ? "nav-active" : ""}`}
+            >
+              <Link to="/qurtapedia" onClick={() => setOpen(false)}>
+                <BookOpen />
+                {t("إدارة الموسوعة", "Manage Banknotes")}
+              </Link>
+            </Button>
+          )}
+          <Button
+            asChild
+            variant="ghost"
+            className={`nav-item ${active === "banknotes" ? "nav-active" : ""}`}
+          >
+            <Link to="/banknotes" onClick={() => setOpen(false)}>
+              <BookOpen />
+              {t("العملات الورقية", "Banknotes")}
+            </Link>
+          </Button>
           <Button
             asChild
             variant="ghost"
@@ -195,8 +218,12 @@ export function Shell({
         </header>
         <main className="mx-auto max-w-[1500px] px-5 py-7 md:px-8 md:py-9">{children}</main>
         <footer className="mx-5 mt-8 flex flex-wrap items-center justify-between gap-2 border-t py-5 text-xs text-muted-foreground md:mx-8">
-          <span>{t("قرطاس · موسوعة العملات الورقية العالمية", "Qurtas · World Banknotes Encyclopedia")}</span>
-          <span>{t("القسم الأول — القارات والبلدان", "Part 1 — Continents & Countries")}</span>
+          <span>
+            {t("قرطاس · موسوعة العملات الورقية العالمية", "Qurtas · World Banknotes Encyclopedia")}
+          </span>
+          <span>
+            {t("القارات · البلدان · العملات الورقية", "Continents · Countries · Banknotes")}
+          </span>
         </footer>
       </div>
     </div>

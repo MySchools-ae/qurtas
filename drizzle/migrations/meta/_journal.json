@@ -36,6 +36,20 @@
       "when": 1796106531052,
       "tag": "0004_cascade_delete_continent_countries",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796192729731,
+      "tag": "0005_create_qurtapedias",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796192771875,
+      "tag": "0006_qurtapedia_media_policies",
+      "breakpoints": true
     }
   ]
 }

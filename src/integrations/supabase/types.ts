@@ -22,6 +22,7 @@ export type Database = {
           id: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           continent_id: number
           country_id: number
@@ -66,6 +67,7 @@ export type Database = {
           sort: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string | null
@@ -129,6 +131,7 @@ export type Database = {
           status: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           about_ar?: string | null
           about_en?: string | null
@@ -203,12 +206,166 @@ export type Database = {
         }
         Relationships: []
       }
+      qurtapedias: {
+        Row: {
+          added_by: string
+          additional_images: NonNullable<Json>
+          back_face: string | null
+          back_info_ar: string | null
+          back_info_en: string | null
+          country_code: string
+          country_id: number
+          created_at: string
+          date_released: string | null
+          deleted_at: string | null
+          denomination: string
+          description_ar: string | null
+          description_en: string | null
+          dimensions: string | null
+          featured: boolean
+          front_face: string | null
+          front_info_ar: string | null
+          front_info_en: string | null
+          id: number
+          issue_type: string | null
+          material_ar: string | null
+          material_en: string | null
+          meta_description: string | null
+          meta_img: string | null
+          meta_title: string | null
+          name_ar: string | null
+          name_en: string | null
+          pdf_specification: string | null
+          pick_id: string
+          printer: string | null
+          published: boolean
+          q_id: string
+          signatures_ar: string | null
+          signatures_en: string | null
+          slug: string
+          tags: string
+          unit_ar: string | null
+          unit_en: string | null
+          updated_at: string
+          user_id: string
+          video_link: string | null
+          video_provider: string | null
+          watermark_ar: string | null
+          watermark_en: string | null
+          year_released: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string
+          additional_images?: NonNullable<Json>
+          back_face?: string | null
+          back_info_ar?: string | null
+          back_info_en?: string | null
+          country_code: string
+          country_id: number
+          created_at?: string
+          date_released?: string | null
+          deleted_at?: string | null
+          denomination: string
+          description_ar?: string | null
+          description_en?: string | null
+          dimensions?: string | null
+          featured?: boolean
+          front_face?: string | null
+          front_info_ar?: string | null
+          front_info_en?: string | null
+          id?: number
+          issue_type?: string | null
+          material_ar?: string | null
+          material_en?: string | null
+          meta_description?: string | null
+          meta_img?: string | null
+          meta_title?: string | null
+          name_ar?: string | null
+          name_en?: string | null
+          pdf_specification?: string | null
+          pick_id: string
+          printer?: string | null
+          published?: boolean
+          q_id: string
+          signatures_ar?: string | null
+          signatures_en?: string | null
+          slug: string
+          tags?: string
+          unit_ar?: string | null
+          unit_en?: string | null
+          updated_at?: string
+          user_id?: string
+          video_link?: string | null
+          video_provider?: string | null
+          watermark_ar?: string | null
+          watermark_en?: string | null
+          year_released: number
+        }
+        Update: {
+          added_by?: string
+          additional_images?: NonNullable<Json>
+          back_face?: string | null
+          back_info_ar?: string | null
+          back_info_en?: string | null
+          country_code?: string
+          country_id?: number
+          created_at?: string
+          date_released?: string | null
+          deleted_at?: string | null
+          denomination?: string
+          description_ar?: string | null
+          description_en?: string | null
+          dimensions?: string | null
+          featured?: boolean
+          front_face?: string | null
+          front_info_ar?: string | null
+          front_info_en?: string | null
+          id?: number
+          issue_type?: string | null
+          material_ar?: string | null
+          material_en?: string | null
+          meta_description?: string | null
+          meta_img?: string | null
+          meta_title?: string | null
+          name_ar?: string | null
+          name_en?: string | null
+          pdf_specification?: string | null
+          pick_id?: string
+          printer?: string | null
+          published?: boolean
+          q_id?: string
+          signatures_ar?: string | null
+          signatures_en?: string | null
+          slug?: string
+          tags?: string
+          unit_ar?: string | null
+          unit_en?: string | null
+          updated_at?: string
+          user_id?: string
+          video_link?: string | null
+          video_provider?: string | null
+          watermark_ar?: string | null
+          watermark_en?: string | null
+          year_released?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qurtapedias_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

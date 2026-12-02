@@ -303,3 +303,27 @@
     transition: none !important;
   }
 }
+.prose-qurtas {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.prose-qurtas p {
+  margin-block: 0.5rem;
+}
+.prose-qurtas h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-block: 1rem;
+}
+.prose-qurtas ul {
+  list-style: disc;
+  padding-inline-start: 1.5rem;
+}
+.prose-qurtas ol {
+  list-style: decimal;
+  padding-inline-start: 1.5rem;
+}
+.prose-qurtas blockquote {
+  border-inline-start: 3px solid var(--gold);
+  padding-inline-start: 1rem;
+}

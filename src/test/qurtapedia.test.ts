@@ -1,0 +1,86 @@
+import { describe, it, expect } from "vitest";
+import { buildQId, noteImages, noteSchema, videoEmbed } from "@/lib/qurtapedia";
+import { redactPixels, normalizedRect } from "@/lib/banknote-image";
+const valid = {
+  q_id: "ARE-1973-1-1a",
+  pick_id: "1a",
+  country_id: 4,
+  country_code: "ARE",
+  year_released: 1973,
+  denomination: "1",
+  slug: "are-1973-1-1a",
+  published: true,
+  featured: false,
+  tags: "",
+  additional_images: [],
+};
+describe("QurtaPedia rules", () => {
+  it("generates ARE-1973-1-1a and progressive empty segments", () => {
+    expect(buildQId("ARE", "1973", "", "")).toBe("ARE-1973--");
+    expect(buildQId("ARE", "1973", "1", "")).toBe("ARE-1973-1-");
+    expect(buildQId("ARE", "1973", "1", "1a")).toBe("ARE-1973-1-1a");
+  });
+  it("uses an edited country code in the generated ID", () => {
+    expect(buildQId("SAU", "1973", "1", "1a")).toBe("SAU-1973-1-1a");
+  });
+  it("permits manual Q-ID instead of forcing the generated value", () => {
+    expect(noteSchema.parse({ ...valid, q_id: "ARE-SPECIAL-1a" }).q_id).toBe("ARE-SPECIAL-1a");
+  });
+  it("retains more than two banknote images and bilingual captions", () => {
+    const images = Array.from({ length: 5 }, (_, i) => ({
+      url: `https://example.org/${i}.png`,
+      thumbnail: "",
+      label_ar: `صورة ${i}`,
+      label_en: `Image ${i}`,
+    }));
+    expect(
+      noteSchema.parse({ ...valid, additional_images: images }).additional_images,
+    ).toHaveLength(5);
+    expect(noteImages(images)[4]?.label_ar).toBe("صورة 4");
+  });
+  it("does not create a separate TBB field", () => {
+    expect(Object.keys(noteSchema.parse({ ...valid, tbb_id: "B101a" }))).not.toContain("tbb_id");
+  });
+  it("requires a country, denomination and Pick code", () => {
+    expect(noteSchema.safeParse({ ...valid, country_id: 0 }).success).toBe(false);
+    expect(noteSchema.safeParse({ ...valid, denomination: "" }).success).toBe(false);
+    expect(noteSchema.safeParse({ ...valid, pick_id: "" }).success).toBe(false);
+  });
+  it("only embeds trusted YouTube or Vimeo URLs", () => {
+    expect(videoEmbed("YouTube", "https://youtu.be/dQw4w9WgXcQ")).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    );
+    expect(videoEmbed("Vimeo", "https://vimeo.com/123456")).toBe(
+      "https://player.vimeo.com/video/123456",
+    );
+    expect(videoEmbed("YouTube", "https://evil.example/watch?v=dQw4w9WgXcQ")).toBe(null);
+  });
+  it("normalizes rectangles drawn in reverse", () => {
+    expect(normalizedRect({ x: 8, y: 9 }, { x: 2, y: 3 })).toEqual({
+      x: 2,
+      y: 3,
+      width: 6,
+      height: 6,
+    });
+  });
+  it.each(["fill", "blur"] as const)(
+    "removes original serial pixels in %s mode and preserves outside pixels",
+    (mode) => {
+      const data = new Uint8ClampedArray(8 * 8 * 4).fill(220);
+      for (let i = 3; i < data.length; i += 4) data[i] = 255;
+      for (let y = 2; y < 6; y++)
+        for (let x = 2; x < 6; x++) for (let c = 0; c < 3; c++) data[(y * 8 + x) * 4 + c] = 0;
+      redactPixels({ data, width: 8, height: 8 }, { x: 2, y: 2, width: 4, height: 4 }, mode);
+      expect(data[(3 * 8 + 3) * 4]).toBe(220);
+      expect(data[0]).toBe(220);
+    },
+  );
+  it("masks multiple independent serial rectangles", () => {
+    const data = new Uint8ClampedArray(12 * 8 * 4).fill(200);
+    for (const x of [2, 8]) for (let y = 2; y < 4; y++) data[(y * 12 + x) * 4] = 0;
+    for (const x of [2, 8])
+      redactPixels({ data, width: 12, height: 8 }, { x, y: 2, width: 1, height: 2 }, "fill");
+    expect(data[(2 * 12 + 2) * 4]).toBe(200);
+    expect(data[(2 * 12 + 8) * 4]).toBe(200);
+  });
+});

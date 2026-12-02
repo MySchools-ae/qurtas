@@ -140,7 +140,10 @@ function RootComponent() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
-      if (event === "SIGNED_OUT") queryClient.removeQueries({ queryKey: ["geography", "admin"] });
+      if (event === "SIGNED_OUT") {
+        queryClient.removeQueries({ queryKey: ["geography", "admin"] });
+        queryClient.removeQueries({ queryKey: ["qurtapedia", "admin"] });
+      }
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });

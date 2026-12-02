@@ -51,6 +51,12 @@ function Index() {
             <h2 className="mt-3 text-2xl font-bold">
               {t("موسوعة العملات الورقية العالمية", "World Banknotes Encyclopedia")}
             </h2>
+            <Button asChild variant="outline" className="mt-5">
+              <Link to="/banknotes">
+                {t("تصفح العملات الورقية", "Browse Banknotes")}
+                <NavArrow />
+              </Link>
+            </Button>
           </div>
           <Globe2 className="size-20 text-primary/40" />
         </div>
@@ -82,12 +88,9 @@ function Index() {
               <Map className="size-7 text-primary" />
             )}
             <span className="text-base font-bold">{pick(c.name_ar, c.name_en)}</span>
-            <span className="text-xs text-muted-foreground">
-              {isAr ? c.name_en : c.name_ar}
-            </span>
+            <span className="text-xs text-muted-foreground">{isAr ? c.name_en : c.name_ar}</span>
             <span className="mt-2 text-xs text-gold">
-              {data.links.filter((l) => l.continent_id === c.id).length}{" "}
-              {t("بلد", "countries")}
+              {data.links.filter((l) => l.continent_id === c.id).length} {t("بلد", "countries")}
             </span>
           </Button>
         ))}
@@ -171,7 +174,10 @@ function Index() {
             {selected.map_image && (
               <img
                 src={selected.map_image}
-                alt={t(`خريطة ${selected.name_ar}`, `Map of ${pick(selected.name_ar, selected.name_en)}`)}
+                alt={t(
+                  `خريطة ${selected.name_ar}`,
+                  `Map of ${pick(selected.name_ar, selected.name_en)}`,
+                )}
                 className="max-h-80 object-contain"
               />
             )}

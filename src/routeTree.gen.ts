@@ -12,9 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BanknotesRouteImport } from './routes/banknotes'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
+import { Route as AuthenticatedQurtapediaRouteImport } from './routes/_authenticated/qurtapedia'
+import { Route as BanknotesIndexRouteImport } from './routes/banknotes/index'
+import { Route as BanknotesSlugRouteImport } from './routes/banknotes/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,6 +32,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BanknotesRoute = BanknotesRouteImport.update({
+  id: '/banknotes',
+  path: '/banknotes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -45,13 +54,32 @@ const AuthenticatedCountriesRoute = AuthenticatedCountriesRouteImport.update({
   path: '/countries',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedQurtapediaRoute = AuthenticatedQurtapediaRouteImport.update({
+  id: '/qurtapedia',
+  path: '/qurtapedia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const BanknotesIndexRoute = BanknotesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BanknotesRoute,
+} as any)
+const BanknotesSlugRoute = BanknotesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BanknotesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/banknotes': typeof BanknotesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
+  '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/banknotes/$slug': typeof BanknotesSlugRoute
+  '/banknotes/': typeof BanknotesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -59,35 +87,64 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
+  '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/banknotes/$slug': typeof BanknotesSlugRoute
+  '/banknotes': typeof BanknotesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/banknotes': typeof BanknotesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
+  '/_authenticated/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/banknotes/$slug': typeof BanknotesSlugRoute
+  '/banknotes/': typeof BanknotesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/reset-password' | '/continents' | '/countries'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/banknotes'
+    | '/reset-password'
+    | '/continents'
+    | '/countries'
+    | '/qurtapedia'
+    | '/banknotes/$slug'
+    | '/banknotes/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/reset-password' | '/continents' | '/countries'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/continents'
+    | '/countries'
+    | '/qurtapedia'
+    | '/banknotes/$slug'
+    | '/banknotes'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/banknotes'
     | '/reset-password'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
+    | '/_authenticated/qurtapedia'
+    | '/banknotes/$slug'
+    | '/banknotes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  BanknotesRoute: typeof BanknotesRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
@@ -114,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/banknotes': {
+      id: '/banknotes'
+      path: '/banknotes'
+      fullPath: '/banknotes'
+      preLoaderRoute: typeof BanknotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -135,26 +199,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCountriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/qurtapedia': {
+      id: '/_authenticated/qurtapedia'
+      path: '/qurtapedia'
+      fullPath: '/qurtapedia'
+      preLoaderRoute: typeof AuthenticatedQurtapediaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/banknotes/': {
+      id: '/banknotes/'
+      path: '/'
+      fullPath: '/banknotes/'
+      preLoaderRoute: typeof BanknotesIndexRouteImport
+      parentRoute: typeof BanknotesRoute
+    }
+    '/banknotes/$slug': {
+      id: '/banknotes/$slug'
+      path: '/$slug'
+      fullPath: '/banknotes/$slug'
+      preLoaderRoute: typeof BanknotesSlugRouteImport
+      parentRoute: typeof BanknotesRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedContinentsRoute: typeof AuthenticatedContinentsRoute
   AuthenticatedCountriesRoute: typeof AuthenticatedCountriesRoute
+  AuthenticatedQurtapediaRoute: typeof AuthenticatedQurtapediaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContinentsRoute: AuthenticatedContinentsRoute,
   AuthenticatedCountriesRoute: AuthenticatedCountriesRoute,
+  AuthenticatedQurtapediaRoute: AuthenticatedQurtapediaRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface BanknotesRouteChildren {
+  BanknotesSlugRoute: typeof BanknotesSlugRoute
+  BanknotesIndexRoute: typeof BanknotesIndexRoute
+}
+
+const BanknotesRouteChildren: BanknotesRouteChildren = {
+  BanknotesSlugRoute: BanknotesSlugRoute,
+  BanknotesIndexRoute: BanknotesIndexRoute,
+}
+
+const BanknotesRouteWithChildren = BanknotesRoute._addFileChildren(
+  BanknotesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  BanknotesRoute: BanknotesRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport

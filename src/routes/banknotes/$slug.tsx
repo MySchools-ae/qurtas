@@ -1,0 +1,143 @@
+import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { publicNotesOptions } from "@/lib/qurtapedia.queries";
+import { noteImages, videoEmbed } from "@/lib/qurtapedia";
+import { Shell } from "@/components/geography/shell";
+import { Button } from "@/components/ui/button";
+import { useLang } from "@/lib/i18n";
+import { ImageViewer } from "@/components/qurtapedia/image-viewer";
+import { SafeArticle } from "@/components/qurtapedia/safe-article";
+export const Route = createFileRoute("/banknotes/$slug")({
+  loader: async ({ context, params }) => {
+    const notes = await context.queryClient.ensureQueryData(publicNotesOptions);
+    const note = notes.find((n) => n.slug === params.slug);
+    if (!note) throw notFound();
+    return note;
+  },
+  head: ({ loaderData: n }) => {
+    const title = n?.meta_title || `${n?.q_id || "عملة ورقية"} | موسوعة قرطاس`;
+    const description =
+      n?.meta_description ||
+      `مواصفات عملة ${n?.q_id || ""} وصورها وتفاصيل التصميم وعناصر الأمان في قرطاس.`;
+    const image = n?.front_face;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...(image?.startsWith("https://")
+          ? [
+              { property: "og:image", content: image },
+              { name: "twitter:image", content: image },
+            ]
+          : []),
+      ],
+    };
+  },
+  component: Page,
+});
+function Page() {
+  const n = Route.useLoaderData(),
+    { t, pick } = useLang();
+  const [selected, setSelected] = useState<{ url: string; label: string } | null>(null);
+  const images = [
+    ...(n.front_face ? [{ url: n.front_face, label: t("الوجه الأمامي", "Front Face") }] : []),
+    ...(n.back_face ? [{ url: n.back_face, label: t("الوجه الخلفي", "Back Face") }] : []),
+    ...noteImages(n.additional_images).map((i) => ({
+      url: i.url,
+      label: pick(i.label_ar, i.label_en) || t("صورة إضافية", "Additional image"),
+    })),
+  ];
+  const embed = videoEmbed(n.video_provider || "", n.video_link || "");
+  return (
+    <Shell active="banknotes" publicView>
+      <Button asChild variant="ghost">
+        <Link to="/banknotes">{t("العودة للعملات", "Back to Banknotes")}</Link>
+      </Button>
+      <header className="mb-7 mt-4 border-b pb-5">
+        <h1 className="text-3xl font-bold">
+          {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
+        </h1>
+        <p dir="ltr" className="mt-3 break-all text-gold">
+          {n.q_id}
+        </p>
+      </header>
+      <div className="grid gap-5 md:grid-cols-2">
+        {images.map((image, i) => (
+          <figure key={`${image.url}-${i}`}>
+            <Button
+              variant="outline"
+              className="h-auto w-full p-3"
+              aria-label={t(`تكبير ${image.label}`, `Enlarge ${image.label}`)}
+              onClick={() => setSelected(image)}
+            >
+              <img
+                src={image.url}
+                alt={image.label}
+                className="aspect-[2/1] w-full object-contain"
+              />
+            </Button>
+            <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+              {image.label}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <dl className="my-8 grid gap-5 border-y py-6 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          ["Pick ID", n.pick_id],
+          [t("سنة الإصدار", "Issue Year"), n.year_released],
+          [t("تاريخ الإصدار", "Issue Date"), n.date_released],
+          [t("الفئة", "Denomination"), `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`],
+          [t("الخامة", "Material"), pick(n.material_ar, n.material_en)],
+          [t("الأبعاد", "Dimensions"), n.dimensions],
+          [t("دار الطباعة", "Printer"), n.printer],
+          [t("نوع الإصدار", "Issue Type"), n.issue_type],
+          [t("التواقيع", "Signatures"), pick(n.signatures_ar, n.signatures_en)],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 font-medium">{value || "—"}</dd>
+          </div>
+        ))}
+      </dl>
+      {[
+        [t("تفاصيل الوجه الأمامي", "Front Info"), pick(n.front_info_ar, n.front_info_en)],
+        [t("تفاصيل الوجه الخلفي", "Back Info"), pick(n.back_info_ar, n.back_info_en)],
+        [
+          t("العلامة المائية والأمان", "Watermark & Security"),
+          pick(n.watermark_ar, n.watermark_en),
+        ],
+        [t("الوصف التاريخي", "Historical Article"), pick(n.description_ar, n.description_en)],
+      ].map(([label, content]) =>
+        content ? (
+          <section key={label} className="border-b py-6">
+            <h2 className="mb-4 text-xl font-bold">{label}</h2>
+            <SafeArticle html={content} />
+          </section>
+        ) : null,
+      )}
+      {embed && (
+        <iframe
+          src={embed}
+          title={t("فيديو العملة", "Banknote video")}
+          className="my-7 aspect-video w-full max-w-4xl"
+          allowFullScreen
+        />
+      )}
+      {n.pdf_specification && (
+        <Button asChild variant="outline" className="mt-6">
+          <a href={n.pdf_specification} target="_blank" rel="noreferrer">
+            {t("مواصفات العملة PDF", "Banknote Specification PDF")}
+          </a>
+        </Button>
+      )}
+      {selected && (
+        <ImageViewer url={selected.url} label={selected.label} onClose={() => setSelected(null)} />
+      )}
+    </Shell>
+  );
+}
