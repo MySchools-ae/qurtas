@@ -61,8 +61,10 @@ function Page() {
         <h1 className="text-3xl font-bold">
           {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
         </h1>
-        <p dir="ltr" className="mt-3 break-all text-gold">
-          {n.q_id}
+        <p className="mt-3 break-all text-gold">
+          <span dir="ltr" className="inline-block">
+            {n.q_id}
+          </span>
         </p>
       </header>
       <div className="grid gap-5 md:grid-cols-2">

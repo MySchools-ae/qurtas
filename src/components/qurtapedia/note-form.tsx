@@ -24,7 +24,7 @@ export function NoteForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { t, pick } = useLang();
+  const { dir, t, pick } = useLang();
   const save = useServerFn(saveNote);
   const [values, setValues] = useState<Record<string, string>>(() => {
     const result: Record<string, string> = {};
@@ -158,7 +158,7 @@ export function NoteForm({
           <RotateCcw />
         </Button>
       </div>
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs dir={dir} value={tab} onValueChange={setTab}>
         <TabsList className="mb-6 flex h-auto flex-wrap justify-start gap-1 bg-muted p-1">
           {[
             ["basic", t("المواصفات", "Specifications")],

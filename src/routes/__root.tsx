@@ -18,8 +18,9 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  const { dir } = useLang();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div dir={dir} className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -42,12 +43,13 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const { dir } = useLang();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div dir={dir} className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
@@ -128,8 +130,8 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function AppToaster() {
-  const { isAr } = useLang();
-  return <Toaster position={isAr ? "bottom-left" : "bottom-right"} richColors />;
+  const { dir, isAr } = useLang();
+  return <Toaster dir={dir} position={isAr ? "bottom-left" : "bottom-right"} richColors />;
 }
 
 function RootComponent() {

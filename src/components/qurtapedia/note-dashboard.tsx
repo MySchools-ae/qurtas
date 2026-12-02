@@ -209,8 +209,10 @@ export function NoteDashboard({ notes, countries }: { notes: Banknote[]; countri
                           <Image className="size-8 text-muted-foreground" />
                         )}
                       </td>
-                      <td dir="ltr" className="whitespace-nowrap">
-                        {note.q_id}
+                      <td className="whitespace-nowrap">
+                        <span dir="ltr" className="inline-block">
+                          {note.q_id}
+                        </span>
                       </td>
                       <td>
                         {pick(

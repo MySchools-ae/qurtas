@@ -20,7 +20,7 @@ export function BilingualField({
   onChange: (lang: "ar" | "en", text: string) => void;
   rich?: boolean;
 }) {
-  const { t } = useLang();
+  const { isAr, t } = useLang();
   const translate = useServerFn(translateNote);
   const [busy, setBusy] = useState(false);
   async function run(target: "ar" | "en") {
@@ -67,7 +67,8 @@ export function BilingualField({
                 onClick={() => void run(lang === "ar" ? "en" : "ar")}
               >
                 {busy ? <Loader2 className="animate-spin" /> : <Languages />}
-                {t("ترجمة ذكية", "Smart Translate")} {lang === "ar" ? "→ EN" : "→ AR"}
+                {t("ترجمة ذكية", "Smart Translate")}{" "}
+                {isAr ? (lang === "ar" ? "← EN" : "← AR") : lang === "ar" ? "→ EN" : "→ AR"}
               </Button>
             </div>
             {rich ? (

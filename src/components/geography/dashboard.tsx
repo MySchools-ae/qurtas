@@ -339,8 +339,10 @@ export function GeographyDashboard({
                           </div>
                         </div>
                       </td>
-                      <td dir="ltr" className="text-left text-muted-foreground">
-                        {c.name_en || "—"}
+                      <td className="text-muted-foreground">
+                        <span dir="ltr" className="inline-block">
+                          {c.name_en || "—"}
+                        </span>
                       </td>
                       <td>
                         <span className="code-badge">{c.code}</span>
@@ -438,8 +440,10 @@ export function GeographyDashboard({
                           {c.show_as_continent ? t("قارة", "Continent") : t("تجمع", "Group")}
                         </span>
                       </td>
-                      <td dir="ltr" className="text-left text-muted-foreground">
-                        {c.name_en || "—"}
+                      <td className="text-muted-foreground">
+                        <span dir="ltr" className="inline-block">
+                          {c.name_en || "—"}
+                        </span>
                       </td>
                       <td>
                         <span className="code-badge">{c.code || "—"}</span>

@@ -119,8 +119,10 @@ function Page() {
                   )}{" "}
                   · {n.year_released}
                 </p>
-                <p dir="ltr" className="break-all text-sm text-gold">
-                  {n.q_id}
+                <p className="break-all text-sm text-gold">
+                  <span dir="ltr" className="inline-block">
+                    {n.q_id}
+                  </span>
                 </p>
               </div>
             </Link>
