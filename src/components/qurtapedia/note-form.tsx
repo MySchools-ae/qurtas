@@ -25,6 +25,7 @@ import { saveNote } from "@/lib/qurtapedia.functions";
 import { toast } from "sonner";
 import { BilingualField } from "./bilingual-field";
 import { StudioUpload, ExtraImages, PdfUpload } from "./media";
+import { CountryPicker } from "./country-picker";
 export function NoteForm({
   note,
   countries,
@@ -36,7 +37,7 @@ export function NoteForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { dir, t, pick } = useLang();
+  const { dir, t } = useLang();
   const save = useServerFn(saveNote);
   const [values, setValues] = useState<Record<string, string>>(() => {
     const result: Record<string, string> = note
@@ -218,26 +219,17 @@ export function NoteForm({
               <label className="text-sm font-medium" htmlFor="note-country">
                 {t("البلد", "Country")} *
               </label>
-              <select
-                id="note-country"
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              <CountryPicker
+                countries={countries}
                 value={get("country_id")}
-                onChange={(e) => {
-                  const country = countries.find((c) => c.id === Number(e.target.value));
+                onChange={(country) => {
                   setValues((v) => ({
                     ...v,
-                    country_id: e.target.value,
-                    country_code: country?.code || "",
+                    country_id: String(country.id),
+                    country_code: country.code,
                   }));
                 }}
-              >
-                <option value="">{t("اختر البلد", "Select country")}</option>
-                {countries.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {pick(c.name_ar, c.name_en)}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
             {field("country_code", t("رمز الدولة ISO-3", "Country ISO-3"), "text", true, "ltr")}
             {field("year_released", t("سنة الإصدار", "Issue Year"), "number", true, "ltr")}

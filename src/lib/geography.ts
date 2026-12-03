@@ -1,6 +1,15 @@
 import type { Tables } from "@/integrations/supabase/types";
 export type Continent = Tables<"continents">;
 export type Country = Tables<"countries">;
+export function countryMatchesPrefix(
+  country: Pick<Country, "name_ar" | "name_en">,
+  search: string,
+) {
+  const prefix = search.trim().normalize("NFKC").toLowerCase();
+  return [country.name_ar, country.name_en].some((name) =>
+    name?.trim().normalize("NFKC").toLowerCase().startsWith(prefix),
+  );
+}
 export type Geography = {
   continents: Continent[];
   countries: Country[];
