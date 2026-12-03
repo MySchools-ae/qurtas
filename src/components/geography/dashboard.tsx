@@ -324,7 +324,7 @@ export function GeographyDashboard({
                             <img
                               src={c.flag_image}
                               alt={t(`علم ${c.name_ar}`, `Flag of ${pick(c.name_ar, c.name_en)}`)}
-                              className="h-7 w-10 rounded-sm border object-cover"
+                              className="h-7 w-10 rounded-sm border object-contain"
                             />
                           ) : (
                             <span className="flex h-8 w-10 items-center justify-center rounded-sm bg-muted text-muted-foreground">

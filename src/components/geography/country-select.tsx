@@ -34,7 +34,7 @@ export function CountryFlag({
       alt=""
       loading="lazy"
       className={cn(
-        "size-4 shrink-0 rounded-[2px] bg-muted object-cover ring-1 ring-black/10",
+        "h-5 w-8 shrink-0 rounded-[2px] bg-muted object-contain ring-1 ring-black/10",
         className,
       )}
     />
@@ -42,11 +42,11 @@ export function CountryFlag({
     <span
       aria-hidden
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-muted text-muted-foreground",
+        "flex h-5 w-8 shrink-0 items-center justify-center rounded-[2px] bg-muted text-muted-foreground",
         className,
       )}
     >
-      <Globe className="size-3" />
+      <Globe className="size-4" />
     </span>
   );
 }
