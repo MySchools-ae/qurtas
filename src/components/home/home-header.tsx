@@ -6,6 +6,7 @@ import { visibleCountry } from "@/lib/geography";
 import { countriesForContinent } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { CountrySelect } from "@/components/geography/country-select";
 import { LanguageToggle } from "@/components/geography/language-toggle";
 import { CurrencySelect } from "@/components/storefront/currency-select";
 
@@ -44,7 +45,6 @@ export function HomeHeader({ geography }: { geography: Geography }) {
       countriesForContinent(geography.countries.filter(visibleCountry), geography.links, continent),
     [geography, continent],
   );
-  const selectedCountry = geography.countries.find((item) => item.id === country);
 
   function browse() {
     void navigate({
@@ -160,27 +160,17 @@ export function HomeHeader({ geography }: { geography: Geography }) {
               </select>
               <ChevronDown className="pointer-events-none absolute end-4 size-4 text-muted-foreground" />
             </label>
-            <label className="home-filter">
-              {selectedCountry?.flag_image && (
-                <img src={selectedCountry.flag_image} alt="" className="h-5 w-8 object-contain" />
-              )}
-              <span className="sr-only">{t("اختر البلد", "Choose country")}</span>
-              <select
-                aria-label={t("اختر البلد", "Choose country")}
-                value={country ?? ""}
-                onChange={(event) =>
-                  setCountry(event.target.value ? Number(event.target.value) : null)
-                }
-              >
-                <option value="">{t("كل البلدان", "All countries")}</option>
-                {countries.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {pick(item.name_ar, item.name_en)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute end-4 size-4 text-muted-foreground" />
-            </label>
+            <CountrySelect
+              variant="home"
+              ariaLabel={t("اختر البلد", "Choose country")}
+              allLabel={t("كل البلدان", "All countries")}
+              placeholder={t("كل البلدان", "All countries")}
+              searchPlaceholder={t("ابحث عن البلد…", "Search country…")}
+              emptyLabel={t("لا توجد بلدان مطابقة", "No matching countries")}
+              countries={countries}
+              value={country ? String(country) : ""}
+              onChange={(next) => setCountry(next ? Number(next) : null)}
+            />
             <Button
               onClick={browse}
               className="h-12 rounded-md bg-gold px-8 text-primary-foreground hover:bg-gold/90"

@@ -7,6 +7,7 @@ import { publicGeographyOptions } from "@/lib/geography.queries";
 import { pageItems } from "@/lib/geography";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
+import { CountrySelect } from "@/components/geography/country-select";
 import { Pagination } from "@/components/geography/pagination";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -104,22 +105,21 @@ function Page() {
             </option>
           ))}
         </select>
-        <select
-          className="filter-control"
-          aria-label={t("تصفية البلد", "Filter country")}
+        <CountrySelect
+          variant="filter"
+          className="min-w-48"
+          ariaLabel={t("تصفية البلد", "Filter country")}
+          allLabel={t("جميع البلدان", "All countries")}
+          placeholder={t("جميع البلدان", "All countries")}
+          searchPlaceholder={t("ابحث عن البلد…", "Search country…")}
+          emptyLabel={t("لا توجد بلدان مطابقة", "No matching countries")}
+          countries={filteredCountries}
           value={country}
-          onChange={(e) => {
-            setCountry(e.target.value);
+          onChange={(next) => {
+            setCountry(next);
             setPage(1);
           }}
-        >
-          <option value="">{t("جميع البلدان", "All countries")}</option>
-          {filteredCountries.map((c) => (
-            <option key={c.id} value={c.id}>
-              {pick(c.name_ar, c.name_en)}
-            </option>
-          ))}
-        </select>
+        />
         <Input
           className="w-32"
           type="number"

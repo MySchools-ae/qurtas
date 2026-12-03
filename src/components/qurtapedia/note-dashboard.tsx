@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Shell } from "@/components/geography/shell";
+import { CountrySelect } from "@/components/geography/country-select";
 import { Pagination } from "@/components/geography/pagination";
 import { pageItems, type Country } from "@/lib/geography";
 import type { Banknote } from "@/lib/qurtapedia";
@@ -127,22 +128,21 @@ export function NoteDashboard({ notes, countries }: { notes: Banknote[]; countri
                   }}
                 />
               </div>
-              <select
-                className="filter-control"
-                aria-label={t("تصفية البلد", "Filter country")}
+              <CountrySelect
+                variant="filter"
+                className="min-w-48"
+                ariaLabel={t("تصفية البلد", "Filter country")}
+                allLabel={t("جميع البلدان", "All Countries")}
+                placeholder={t("جميع البلدان", "All Countries")}
+                searchPlaceholder={t("ابحث عن البلد…", "Search country…")}
+                emptyLabel={t("لا توجد بلدان مطابقة", "No matching countries")}
+                countries={countries}
                 value={country}
-                onChange={(e) => {
-                  setCountry(e.target.value);
+                onChange={(next) => {
+                  setCountry(next);
                   setPage(1);
                 }}
-              >
-                <option value="">{t("جميع البلدان", "All Countries")}</option>
-                {countries.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {pick(c.name_ar, c.name_en)}
-                  </option>
-                ))}
-              </select>
+              />
               <Input
                 type="number"
                 className="w-32"

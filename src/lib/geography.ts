@@ -1,13 +1,49 @@
 import type { Tables } from "@/integrations/supabase/types";
 export type Continent = Tables<"continents">;
 export type Country = Tables<"countries">;
-export function countryMatchesPrefix(
-  country: Pick<Country, "name_ar" | "name_en">,
-  search: string,
-) {
+export type CountrySearchName = Pick<Country, "name_ar" | "name_en"> &
+  Partial<Pick<Country, "search_sort_name_ar" | "search_sort_name_en">>;
+function firstFilled(...values: (string | null | undefined)[]) {
+  for (const value of values) {
+    const text = value?.trim();
+    if (text) return text;
+  }
+  return "";
+}
+export function countryMatchesPrefix(country: CountrySearchName, search: string) {
   const prefix = search.trim().normalize("NFKC").toLowerCase();
-  return [country.name_ar, country.name_en].some((name) =>
-    name?.trim().normalize("NFKC").toLowerCase().startsWith(prefix),
+  return [
+    country.search_sort_name_ar,
+    country.search_sort_name_en,
+    country.name_ar,
+    country.name_en,
+  ].some((name) => name?.trim().normalize("NFKC").toLowerCase().startsWith(prefix));
+}
+export function countryDisplayName(country: CountrySearchName, language: "ar" | "en") {
+  return language === "ar"
+    ? firstFilled(
+        country.search_sort_name_ar,
+        country.name_ar,
+        country.search_sort_name_en,
+        country.name_en,
+      )
+    : firstFilled(
+        country.search_sort_name_en,
+        country.name_en,
+        country.search_sort_name_ar,
+        country.name_ar,
+      );
+}
+export function sortCountriesByDisplayName<T extends CountrySearchName>(
+  countries: T[],
+  language: "ar" | "en",
+) {
+  const collator = new Intl.Collator(language === "ar" ? "ar" : "en", {
+    sensitivity: "base",
+    numeric: true,
+  });
+  return [...countries].sort((a, b) =>
+    collator.compare(countryDisplayName(a, language), countryDisplayName(b, language)),
   );
 }
 export type Geography = {

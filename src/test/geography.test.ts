@@ -7,6 +7,8 @@ import {
   sortSuggestion,
   currencyDisplay,
   countryMatchesPrefix,
+  countryDisplayName,
+  sortCountriesByDisplayName,
 } from "@/lib/geography";
 import { langDir, localizedValue, parseStoredLang } from "@/lib/i18n";
 describe("Qurtas geography rules", () => {
@@ -38,6 +40,83 @@ describe("Qurtas geography rules", () => {
     expect(
       searchCountries.filter((c) => countryMatchesPrefix(c, "الك")).map((c) => c.name_en),
     ).toEqual(["Cameroon"]);
+  });
+  it("lists countries by their search and sort name, alphabetically", () => {
+    const uae = {
+      id: 1,
+      name_ar: "الإمارات العربية المتحدة",
+      name_en: "United Arab Emirates",
+      search_sort_name_ar: "إمارات العربية المتحدة - ال",
+      search_sort_name_en: "United Arab Emirates",
+    };
+    const qatar = {
+      id: 2,
+      name_ar: "قطر",
+      name_en: "Qatar",
+      search_sort_name_ar: null,
+      search_sort_name_en: null,
+    };
+    const bahrain = {
+      id: 3,
+      name_ar: "البحرين",
+      name_en: "Bahrain",
+      search_sort_name_ar: "بحرين - ال",
+      search_sort_name_en: "Bahrain",
+    };
+    const saudi = {
+      id: 4,
+      name_ar: "السعودية",
+      name_en: "Saudi Arabia",
+      search_sort_name_ar: "سعودية - ال",
+      search_sort_name_en: "Saudi Arabia",
+    };
+    const oman = {
+      id: 5,
+      name_ar: "عُمان",
+      name_en: "Oman",
+      search_sort_name_ar: null,
+      search_sort_name_en: null,
+    };
+    const kuwait = {
+      id: 6,
+      name_ar: "الكويت",
+      name_en: "Kuwait",
+      search_sort_name_ar: "كويت - ال",
+      search_sort_name_en: "Kuwait",
+    };
+    const gulf = [uae, qatar, bahrain, saudi, oman, kuwait];
+    expect(countryDisplayName(uae, "ar")).toBe("إمارات العربية المتحدة - ال");
+    expect(countryDisplayName(qatar, "ar")).toBe("قطر");
+    expect(countryDisplayName(qatar, "en")).toBe("Qatar");
+    expect(sortCountriesByDisplayName(gulf, "ar").map((c) => countryDisplayName(c, "ar"))).toEqual([
+      "إمارات العربية المتحدة - ال",
+      "بحرين - ال",
+      "سعودية - ال",
+      "عُمان",
+      "قطر",
+      "كويت - ال",
+    ]);
+    expect(sortCountriesByDisplayName(gulf, "en").map((c) => countryDisplayName(c, "en"))).toEqual([
+      "Bahrain",
+      "Kuwait",
+      "Oman",
+      "Qatar",
+      "Saudi Arabia",
+      "United Arab Emirates",
+    ]);
+  });
+  it("finds a country through its search and sort name", () => {
+    const uae = {
+      name_ar: "الإمارات العربية المتحدة",
+      name_en: "United Arab Emirates",
+      search_sort_name_ar: "إمارات العربية المتحدة - ال",
+      search_sort_name_en: "United Arab Emirates",
+    };
+    expect(countryMatchesPrefix(uae, "إما")).toBe(true);
+    expect(countryMatchesPrefix(uae, "United")).toBe(true);
+    expect(countryMatchesPrefix(uae, "إمارات العربية")).toBe(true);
+    expect(countryMatchesPrefix(uae, "الإم")).toBe(true);
+    expect(countryMatchesPrefix(uae, "الإمارة")).toBe(false);
   });
   it("shows 25 records per page", () => {
     const list = Array.from({ length: 51 }, (_, i) => i + 1);

@@ -20,7 +20,7 @@
 
 ## Encyclopedia architecture
 
-- Use the country picker with shared bilingual prefix matching for banknote country selection; filtering must search both names without changing the displayed language or country-code derivation.
+- Use the shared country select for every country dropdown: it shows the country flag beside the search-and-sort name, lists countries alphabetically by that name, and filters with shared bilingual prefix matching, so the displayed language and country-code derivation never change.
 - Validate banknotes through the shared Zod schema and authenticated server functions with RLS; public reads project only encyclopedia fields so admin identity stays private.
 - Store additional banknote images as ordered JSON with bilingual captions and derived thumbnails; variable image counts need no new columns.
 - Keep originals in the browser and upload only explicitly approved full-resolution PNGs and WebP thumbnails; serial numbers must not leak through a retained original upload.
