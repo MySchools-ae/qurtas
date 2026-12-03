@@ -57,6 +57,13 @@
       "when": 1796195600634,
       "tag": "0007_qurtapedia_bilingual_printer_and_date_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796276517066,
+      "tag": "0008_create_newsletter_subscribers",
+      "breakpoints": true
     }
   ]
 }

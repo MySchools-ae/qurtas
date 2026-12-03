@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "./language-toggle";
+import { CurrencySelect } from "@/components/storefront/currency-select";
 export function Shell({
   children,
   active = "countries",
@@ -58,6 +59,7 @@ export function Shell({
             {t("قرطاس", "Qurtas")}
           </Link>
           <div className="flex items-center gap-2">
+            <CurrencySelect compact />
             <LanguageToggle />
             <Button
               size="icon"
@@ -213,6 +215,7 @@ export function Shell({
                 ? t("موسوعة العملات الورقية", "World Banknotes Encyclopedia")
                 : t("إدارة البيانات", "Data Management")}
             </span>
+            <CurrencySelect compact />
             <LanguageToggle />
           </div>
         </header>

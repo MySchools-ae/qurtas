@@ -5,12 +5,23 @@ import { Search, Image } from "lucide-react";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { pageItems } from "@/lib/geography";
+import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
 import { Pagination } from "@/components/geography/pagination";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
+function optionalPositiveInteger(value: unknown): number | undefined {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 export const Route = createFileRoute("/banknotes/")({
+  validateSearch: (search) => {
+    const country = optionalPositiveInteger(search["country"]);
+    const continent = optionalPositiveInteger(search["continent"]);
+    return { ...(country ? { country } : {}), ...(continent ? { continent } : {}) };
+  },
   head: () => ({
     meta: [
       { title: "العملات الورقية | موسوعة قرطاس" },
@@ -33,19 +44,32 @@ function Page() {
   const { data: notes } = useSuspenseQuery(publicNotesOptions),
     { data: geography } = useSuspenseQuery(publicGeographyOptions);
   const { t, pick } = useLang();
+  const initialSearch = Route.useSearch();
   const [search, setSearch] = useState(""),
-    [country, setCountry] = useState(""),
+    [country, setCountry] = useState(initialSearch.country ? String(initialSearch.country) : ""),
+    [continent, setContinent] = useState(
+      initialSearch.continent ? String(initialSearch.continent) : "",
+    ),
     [year, setYear] = useState(""),
     [page, setPage] = useState(1);
   const rows = notes.filter(
     (n) =>
       (!country || n.country_id === Number(country)) &&
+      (!continent ||
+        geography.links.some(
+          (link) => link.country_id === n.country_id && link.continent_id === Number(continent),
+        )) &&
       (!year || n.year_released === Number(year)) &&
       [n.q_id, n.name_ar, n.name_en, n.pick_id, n.tags].some((v) =>
         v?.toLowerCase().includes(search.toLowerCase()),
       ),
   );
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
+  const filteredCountries = countriesForContinent(
+    geography.countries,
+    geography.links,
+    continent ? Number(continent) : null,
+  );
   return (
     <Shell active="banknotes" publicView>
       <h1 className="text-3xl font-bold">{t("العملات الورقية", "Banknotes")}</h1>
@@ -65,6 +89,23 @@ function Page() {
         </div>
         <select
           className="filter-control"
+          aria-label={t("تصفية القارة", "Filter continent")}
+          value={continent}
+          onChange={(e) => {
+            setContinent(e.target.value);
+            setCountry("");
+            setPage(1);
+          }}
+        >
+          <option value="">{t("جميع القارات والتجمعات", "All continents & groups")}</option>
+          {geography.continents.map((c) => (
+            <option key={c.id} value={c.id}>
+              {pick(c.name_ar, c.name_en)}
+            </option>
+          ))}
+        </select>
+        <select
+          className="filter-control"
           aria-label={t("تصفية البلد", "Filter country")}
           value={country}
           onChange={(e) => {
@@ -73,7 +114,7 @@ function Page() {
           }}
         >
           <option value="">{t("جميع البلدان", "All countries")}</option>
-          {geography.countries.map((c) => (
+          {filteredCountries.map((c) => (
             <option key={c.id} value={c.id}>
               {pick(c.name_ar, c.name_en)}
             </option>
