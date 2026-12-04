@@ -6,7 +6,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CountryFlag } from "@/components/geography/country-select";
 import { MarketImage } from "./market-image";
 import { useLang } from "@/lib/i18n";
-import { formatMoney, useCurrency } from "@/lib/currency";
+import { formatAmount, useCurrency } from "@/lib/currency";
+import { CurrencyMark } from "@/components/storefront/currency-mark";
 import {
   canPurchase,
   salePrice,
@@ -142,10 +143,12 @@ export function MarketCard({
         <div className="mt-auto border-t pt-3 text-center">
           {price < item.unit_price && (
             <del className="block text-xs text-muted-foreground">
-              {formatMoney(item.unit_price, currency, lang)}
+              {formatAmount(item.unit_price, currency, lang)} <CurrencyMark className="size-3.5" />
             </del>
           )}
-          <strong className="text-xl text-primary">{formatMoney(price, currency, lang)}</strong>
+          <strong className="text-xl text-primary">
+            {formatAmount(price, currency, lang)} <CurrencyMark className="size-5" />
+          </strong>
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <Button disabled={!canPurchase(item)} onClick={onAdd}>

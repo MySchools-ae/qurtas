@@ -2,7 +2,8 @@ import { Minus, Plus, Trash2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useLang } from "@/lib/i18n";
-import { formatMoney, useCurrency } from "@/lib/currency";
+import { formatAmount, formatMoney, useCurrency } from "@/lib/currency";
+import { CurrencyMark } from "@/components/storefront/currency-mark";
 import { salePrice, cartQuantity, type SouqItem } from "@/lib/souq";
 export type CartEntry = { id: number; quantity: number };
 export function MarketCart({
@@ -92,7 +93,8 @@ export function MarketCart({
                     {item.order_code}
                   </p>
                   <p className="text-primary">
-                    {formatMoney(salePrice(item) * quantity, currency, lang)}
+                    {formatAmount(salePrice(item) * quantity, currency, lang)}{" "}
+                    <CurrencyMark className="size-4" />
                   </p>
                 </div>
               </div>
@@ -135,7 +137,10 @@ export function MarketCart({
         <div className="space-y-4 border-t pt-4">
           <div className="flex justify-between gap-3 font-bold">
             <span>{t("الإجمالي", "Total")}</span>
-            <span>{formatMoney(total, currency, lang)}</span>
+            <span className="flex items-center gap-1.5">
+              {formatAmount(total, currency, lang)}
+              <CurrencyMark className="size-4" />
+            </span>
           </div>
           {rows.length > 0 && (
             <Button asChild className="w-full">

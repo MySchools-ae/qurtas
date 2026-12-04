@@ -1,25 +1,27 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { Lang } from "./i18n";
+import { publicCurrencyMarksOptions } from "./geography.queries";
 
 export type DisplayCurrency = "AED" | "SAR";
 export const CURRENCY_STORAGE_KEY = "qurtas_currency";
 
+export type CurrencyMarkInfo = { code: string; icon: string | null };
+
 export const DISPLAY_CURRENCIES: Record<
   DisplayCurrency,
-  { ar: string; en: string; symbolAr: string; symbolEn: string; unitsPerAed: number }
+  { ar: string; en: string; code: string; unitsPerAed: number }
 > = {
   AED: {
     ar: "الدرهم الإماراتي",
     en: "UAE Dirham",
-    symbolAr: "د.إ",
-    symbolEn: "AED",
+    code: "AED",
     unitsPerAed: 1,
   },
   SAR: {
     ar: "الريال السعودي",
     en: "Saudi Riyal",
-    symbolAr: "ر.س",
-    symbolEn: "SAR",
+    code: "SAR",
     unitsPerAed: 3.6725 / 3.75,
   },
 };
@@ -32,28 +34,42 @@ export function convertFromAed(amountAed: number, currency: DisplayCurrency): nu
   return amountAed * DISPLAY_CURRENCIES[currency].unitsPerAed;
 }
 
-export function formatMoney(amountAed: number, currency: DisplayCurrency, lang: Lang): string {
+export function currencyMark(
+  marks: Record<string, string | null | undefined>,
+  currency: DisplayCurrency,
+): CurrencyMarkInfo {
+  const code = DISPLAY_CURRENCIES[currency].code;
+  const icon = marks[code]?.trim();
+  return { code, icon: icon || null };
+}
+
+export function formatAmount(amountAed: number, currency: DisplayCurrency, lang: Lang): string {
   const converted = convertFromAed(amountAed, currency);
-  const formatted = new Intl.NumberFormat(lang === "ar" ? "ar-AE" : "en-US", {
+  return new Intl.NumberFormat(lang === "ar" ? "ar-AE" : "en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(converted);
-  const definition = DISPLAY_CURRENCIES[currency];
-  return `${formatted} ${lang === "ar" ? definition.symbolAr : definition.symbolEn}`;
+}
+
+export function formatMoney(amountAed: number, currency: DisplayCurrency, lang: Lang): string {
+  return `${formatAmount(amountAed, currency, lang)} ${DISPLAY_CURRENCIES[currency].code}`;
 }
 
 interface CurrencyContextValue {
   currency: DisplayCurrency;
   setCurrency: (currency: DisplayCurrency) => void;
+  mark: CurrencyMarkInfo;
 }
 
 const CurrencyContext = createContext<CurrencyContextValue>({
   currency: "AED",
   setCurrency: () => {},
+  mark: { code: "AED", icon: null },
 });
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [currency, setCurrencyState] = useState<DisplayCurrency>("AED");
+  const { data } = useQuery(publicCurrencyMarksOptions);
 
   useEffect(() => {
     try {
@@ -72,8 +88,10 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const mark = currencyMark(data ?? {}, currency);
+
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrency }}>
+    <CurrencyContext.Provider value={{ currency, setCurrency, mark }}>
       {children}
     </CurrencyContext.Provider>
   );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { convertFromAed, parseStoredCurrency } from "@/lib/currency";
+import {
+  convertFromAed,
+  currencyMark,
+  formatMoney,
+  parseStoredCurrency,
+} from "@/lib/currency";
 import { continentNoteCount, countriesForContinent } from "@/lib/home";
 import type { Country, Geography } from "@/lib/geography";
 
@@ -26,5 +31,21 @@ describe("Display currency", () => {
     expect(parseStoredCurrency("SAR")).toBe("SAR");
     expect(convertFromAed(100, "AED")).toBe(100);
     expect(convertFromAed(100, "SAR")).toBeCloseTo(97.933333, 5);
+  });
+
+  it("shows the currency icon when it exists and the currency code when it is empty", () => {
+    expect(currencyMark({ AED: "https://cdn.example/ae.png" }, "AED")).toEqual({
+      code: "AED",
+      icon: "https://cdn.example/ae.png",
+    });
+    expect(currencyMark({ AED: "   " }, "AED")).toEqual({ code: "AED", icon: null });
+    expect(currencyMark({}, "SAR")).toEqual({ code: "SAR", icon: null });
+    expect(currencyMark({ SAR: null }, "SAR")).toEqual({ code: "SAR", icon: null });
+  });
+
+  it("writes prices with the currency code instead of the dirham abbreviation", () => {
+    expect(formatMoney(150, "AED", "en")).toBe("150.00 AED");
+    expect(formatMoney(150, "AED", "ar")).toContain("AED");
+    expect(formatMoney(150, "SAR", "en")).toContain("SAR");
   });
 });

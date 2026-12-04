@@ -17,7 +17,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Country } from "@/lib/geography";
-import { formatMoney, useCurrency } from "@/lib/currency";
+import { formatAmount, useCurrency } from "@/lib/currency";
+import { CurrencyMark } from "@/components/storefront/currency-mark";
 import { noteDisplayName, notePriceAed, type HomeNote } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
 
@@ -141,9 +142,14 @@ export function BanknoteCarousel({
                         {t("سعر استرشادي", "Guide price")}
                       </span>
                       <strong className="mt-1 block text-lg text-gold">
-                        {price === null
-                          ? t("يُضاف قريباً", "Coming soon")
-                          : formatMoney(price, currency, isAr ? "ar" : "en")}
+                        {price === null ? (
+                          t("يُضاف قريباً", "Coming soon")
+                        ) : (
+                          <>
+                            {formatAmount(price, currency, isAr ? "ar" : "en")}{" "}
+                            <CurrencyMark className="size-4" />
+                          </>
+                        )}
                       </strong>
                     </div>
                     {country && (
