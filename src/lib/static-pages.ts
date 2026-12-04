@@ -219,9 +219,9 @@ export const guidePages: Record<string, StaticPage> = {
         titleAr: "هل الأسعار الحالية أسعار بيع؟",
         titleEn: "Are current prices sale prices?",
         bodyAr:
-          "لا، الأسعار الظاهرة حالياً استرشادية للعرض فقط، والسوق والطلبات غير مفعّلة. يمكنك تغيير عرض السعر بين الدرهم الإماراتي والريال السعودي من أعلى الصفحة.",
+          "أسعار الصفحة الرئيسية استرشادية، أما قطع سوق قرطاس غير التجريبية فتحمل أسعار عرض للبيع. العربة ترسل طلب شراء لتأكيد التوفر والشحن قبل الدفع، ولا تحجز القطعة تلقائياً. يمكنك اختيار الدرهم الإماراتي أو الريال السعودي من أعلى الصفحة.",
         bodyEn:
-          "No. Current prices are indicative only; the market and ordering are not active. You can switch prices between UAE Dirhams and Saudi Riyals at the top of the page.",
+          "Home page prices are indicative; non-demo market items carry asking prices. The cart sends a purchase request to confirm availability and shipping before payment; it does not reserve items. You can select AED or SAR at the top of the page.",
       },
       {
         titleAr: "هل يمكن استخدام الموقع بالإنجليزية؟",

@@ -384,6 +384,242 @@ export type Database = {
           },
         ]
       }
+      souq_conditions: {
+        Row: {
+          deleted_at: string | null
+          icon: string
+          id: number
+          name_ar: string
+          name_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string | null
+          icon?: string
+          id?: number
+          name_ar: string
+          name_en: string
+        }
+        Update: {
+          deleted_at?: string | null
+          icon?: string
+          id?: number
+          name_ar?: string
+          name_en?: string
+        }
+        Relationships: []
+      }
+      souq_grades: {
+        Row: {
+          code: string
+          deleted_at: string | null
+          id: number
+          name_ar: string
+          name_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          deleted_at?: string | null
+          id?: number
+          name_ar: string
+          name_en: string
+        }
+        Update: {
+          code?: string
+          deleted_at?: string | null
+          id?: number
+          name_ar?: string
+          name_en?: string
+        }
+        Relationships: []
+      }
+      souq_headlines: {
+        Row: {
+          deleted_at: string | null
+          id: number
+          name_ar: string
+          name_en: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string | null
+          id?: number
+          name_ar: string
+          name_en: string
+        }
+        Update: {
+          deleted_at?: string | null
+          id?: number
+          name_ar?: string
+          name_en?: string
+        }
+        Relationships: []
+      }
+      souq_items: {
+        Row: {
+          additional_images: NonNullable<Json>
+          back_face: string
+          condition_ids: number[]
+          created_at: string
+          deleted_at: string | null
+          description_ar: string
+          description_en: string
+          discount: number
+          discount_end: string | null
+          discount_start: string | null
+          discount_type: string
+          featured: boolean
+          front_face: string
+          grade_id: number | null
+          headline_id: number | null
+          id: number
+          is_demo: boolean
+          order_code: string
+          published: boolean
+          qurtapedia_id: number
+          serial: string
+          serial_color: string
+          sold: boolean
+          stock: number
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_images?: NonNullable<Json>
+          back_face?: string
+          condition_ids?: number[]
+          created_at?: string
+          deleted_at?: string | null
+          description_ar?: string
+          description_en?: string
+          discount?: number
+          discount_end?: string | null
+          discount_start?: string | null
+          discount_type?: string
+          featured?: boolean
+          front_face?: string
+          grade_id?: number | null
+          headline_id?: number | null
+          id?: number
+          is_demo?: boolean
+          order_code: string
+          published?: boolean
+          qurtapedia_id: number
+          serial?: string
+          serial_color?: string
+          sold?: boolean
+          stock?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          additional_images?: NonNullable<Json>
+          back_face?: string
+          condition_ids?: number[]
+          created_at?: string
+          deleted_at?: string | null
+          description_ar?: string
+          description_en?: string
+          discount?: number
+          discount_end?: string | null
+          discount_start?: string | null
+          discount_type?: string
+          featured?: boolean
+          front_face?: string
+          grade_id?: number | null
+          headline_id?: number | null
+          id?: number
+          is_demo?: boolean
+          order_code?: string
+          published?: boolean
+          qurtapedia_id?: number
+          serial?: string
+          serial_color?: string
+          sold?: boolean
+          stock?: number
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souq_items_grade_id_fkey"
+            columns: ["grade_id"]
+            isOneToOne: false
+            referencedRelation: "souq_grades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souq_items_headline_id_fkey"
+            columns: ["headline_id"]
+            isOneToOne: false
+            referencedRelation: "souq_headlines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "souq_items_qurtapedia_id_fkey"
+            columns: ["qurtapedia_id"]
+            isOneToOne: false
+            referencedRelation: "qurtapedias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      souq_private: {
+        Row: {
+          item_id: number
+          purchase_price: number | null
+          views_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: number
+          purchase_price?: number | null
+          views_count?: number
+        }
+        Update: {
+          item_id?: number
+          purchase_price?: number | null
+          views_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souq_private_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "souq_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      souq_visits: {
+        Row: {
+          item_id: number
+          visit_day: string
+          visitor: string
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: number
+          visit_day?: string
+          visitor: string
+        }
+        Update: {
+          item_id?: number
+          visit_day?: string
+          visitor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "souq_visits_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "souq_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -415,8 +651,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_souq_visit: {
+        Args: { p_item: number; p_visitor: string }
+        Returns: undefined
+      }
       save_country: {
         Args: { p_continents: number[]; p_country: Json; p_id?: number }
+        Returns: number
+      }
+      save_souq_item: {
+        Args: { p_cost?: number; p_data: Json }
         Returns: number
       }
     }

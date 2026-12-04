@@ -15,9 +15,14 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BanknotesRouteImport } from './routes/banknotes'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SouqRouteImport } from './routes/souq'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
 import { Route as AuthenticatedQurtapediaRouteImport } from './routes/_authenticated/qurtapedia'
+import { Route as AuthenticatedSouqAdminRouteImport } from './routes/_authenticated/souq-admin'
+import { Route as AuthenticatedSouqConditionsRouteImport } from './routes/_authenticated/souq-conditions'
+import { Route as AuthenticatedSouqGradesRouteImport } from './routes/_authenticated/souq-grades'
+import { Route as AuthenticatedSouqHeadlinesRouteImport } from './routes/_authenticated/souq-headlines'
 import { Route as BanknotesIndexRouteImport } from './routes/banknotes/index'
 import { Route as BanknotesSlugRouteImport } from './routes/banknotes/$slug'
 import { Route as GuideSlugRouteImport } from './routes/guide.$slug'
@@ -52,6 +57,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SouqRoute = SouqRouteImport.update({
+  id: '/souq',
+  path: '/souq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedContinentsRoute = AuthenticatedContinentsRouteImport.update({
   id: '/continents',
   path: '/continents',
@@ -67,6 +77,28 @@ const AuthenticatedQurtapediaRoute = AuthenticatedQurtapediaRouteImport.update({
   path: '/qurtapedia',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSouqAdminRoute = AuthenticatedSouqAdminRouteImport.update({
+  id: '/souq-admin',
+  path: '/souq-admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSouqConditionsRoute =
+  AuthenticatedSouqConditionsRouteImport.update({
+    id: '/souq-conditions',
+    path: '/souq-conditions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSouqGradesRoute = AuthenticatedSouqGradesRouteImport.update({
+  id: '/souq-grades',
+  path: '/souq-grades',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSouqHeadlinesRoute =
+  AuthenticatedSouqHeadlinesRouteImport.update({
+    id: '/souq-headlines',
+    path: '/souq-headlines',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const BanknotesIndexRoute = BanknotesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -94,9 +126,14 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
   '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/souq-admin': typeof AuthenticatedSouqAdminRoute
+  '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
+  '/souq-grades': typeof AuthenticatedSouqGradesRoute
+  '/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -107,9 +144,14 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
   '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/souq-admin': typeof AuthenticatedSouqAdminRoute
+  '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
+  '/souq-grades': typeof AuthenticatedSouqGradesRoute
+  '/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -123,9 +165,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/souq': typeof SouqRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
   '/_authenticated/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/_authenticated/souq-admin': typeof AuthenticatedSouqAdminRoute
+  '/_authenticated/souq-conditions': typeof AuthenticatedSouqConditionsRoute
+  '/_authenticated/souq-grades': typeof AuthenticatedSouqGradesRoute
+  '/_authenticated/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
@@ -139,9 +186,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/banknotes'
     | '/reset-password'
+    | '/souq'
     | '/continents'
     | '/countries'
     | '/qurtapedia'
+    | '/souq-admin'
+    | '/souq-conditions'
+    | '/souq-grades'
+    | '/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
@@ -152,9 +204,14 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/reset-password'
+    | '/souq'
     | '/continents'
     | '/countries'
     | '/qurtapedia'
+    | '/souq-admin'
+    | '/souq-conditions'
+    | '/souq-grades'
+    | '/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
@@ -167,9 +224,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/banknotes'
     | '/reset-password'
+    | '/souq'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
     | '/_authenticated/qurtapedia'
+    | '/_authenticated/souq-admin'
+    | '/_authenticated/souq-conditions'
+    | '/_authenticated/souq-grades'
+    | '/_authenticated/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
@@ -183,6 +245,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BanknotesRoute: typeof BanknotesRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
 }
@@ -231,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/souq': {
+      id: '/souq'
+      path: '/souq'
+      fullPath: '/souq'
+      preLoaderRoute: typeof SouqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/continents': {
       id: '/_authenticated/continents'
       path: '/continents'
@@ -250,6 +320,34 @@ declare module '@tanstack/react-router' {
       path: '/qurtapedia'
       fullPath: '/qurtapedia'
       preLoaderRoute: typeof AuthenticatedQurtapediaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/souq-admin': {
+      id: '/_authenticated/souq-admin'
+      path: '/souq-admin'
+      fullPath: '/souq-admin'
+      preLoaderRoute: typeof AuthenticatedSouqAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/souq-conditions': {
+      id: '/_authenticated/souq-conditions'
+      path: '/souq-conditions'
+      fullPath: '/souq-conditions'
+      preLoaderRoute: typeof AuthenticatedSouqConditionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/souq-grades': {
+      id: '/_authenticated/souq-grades'
+      path: '/souq-grades'
+      fullPath: '/souq-grades'
+      preLoaderRoute: typeof AuthenticatedSouqGradesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/souq-headlines': {
+      id: '/_authenticated/souq-headlines'
+      path: '/souq-headlines'
+      fullPath: '/souq-headlines'
+      preLoaderRoute: typeof AuthenticatedSouqHeadlinesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/banknotes/': {
@@ -287,12 +385,20 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContinentsRoute: typeof AuthenticatedContinentsRoute
   AuthenticatedCountriesRoute: typeof AuthenticatedCountriesRoute
   AuthenticatedQurtapediaRoute: typeof AuthenticatedQurtapediaRoute
+  AuthenticatedSouqAdminRoute: typeof AuthenticatedSouqAdminRoute
+  AuthenticatedSouqConditionsRoute: typeof AuthenticatedSouqConditionsRoute
+  AuthenticatedSouqGradesRoute: typeof AuthenticatedSouqGradesRoute
+  AuthenticatedSouqHeadlinesRoute: typeof AuthenticatedSouqHeadlinesRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContinentsRoute: AuthenticatedContinentsRoute,
   AuthenticatedCountriesRoute: AuthenticatedCountriesRoute,
   AuthenticatedQurtapediaRoute: AuthenticatedQurtapediaRoute,
+  AuthenticatedSouqAdminRoute: AuthenticatedSouqAdminRoute,
+  AuthenticatedSouqConditionsRoute: AuthenticatedSouqConditionsRoute,
+  AuthenticatedSouqGradesRoute: AuthenticatedSouqGradesRoute,
+  AuthenticatedSouqHeadlinesRoute: AuthenticatedSouqHeadlinesRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -319,6 +425,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BanknotesRoute: BanknotesRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
 }

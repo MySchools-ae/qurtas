@@ -33,7 +33,13 @@ export function QurtasLogo() {
   );
 }
 
-export function HomeHeader({ geography }: { geography: Geography }) {
+export function HomeHeader({
+  geography,
+  showSearch = true,
+}: {
+  geography: Geography;
+  showSearch?: boolean;
+}) {
   const { t, pick, dir } = useLang();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -63,6 +69,9 @@ export function HomeHeader({ geography }: { geography: Geography }) {
       </Link>
       <Link to="/banknotes" className="home-nav-link" onClick={() => setMenuOpen(false)}>
         {t("موسوعة قرطاس", "Qurtas Encyclopedia")}
+      </Link>
+      <Link to="/souq" className="home-nav-link" onClick={() => setMenuOpen(false)}>
+        {t("سوق قرطاس", "Souq Qurtas")}
       </Link>
       <Link
         to="/guide/$slug"
@@ -136,51 +145,53 @@ export function HomeHeader({ geography }: { geography: Geography }) {
         )}
       </div>
 
-      <div className="border-b bg-card shadow-sm">
-        <div className="home-container py-4">
-          <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-            <label className="home-filter">
-              <span className="sr-only">
-                {t("اختر القارة أو التجمع", "Choose continent or group")}
-              </span>
-              <select
-                aria-label={t("اختر القارة أو التجمع", "Choose continent or group")}
-                value={continent ?? ""}
-                onChange={(event) => {
-                  setContinent(event.target.value ? Number(event.target.value) : null);
-                  setCountry(null);
-                }}
+      {showSearch && (
+        <div className="border-b bg-card shadow-sm">
+          <div className="home-container py-4">
+            <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+              <label className="home-filter">
+                <span className="sr-only">
+                  {t("اختر القارة أو التجمع", "Choose continent or group")}
+                </span>
+                <select
+                  aria-label={t("اختر القارة أو التجمع", "Choose continent or group")}
+                  value={continent ?? ""}
+                  onChange={(event) => {
+                    setContinent(event.target.value ? Number(event.target.value) : null);
+                    setCountry(null);
+                  }}
+                >
+                  <option value="">{t("كل القارات والتجمعات", "All continents & groups")}</option>
+                  {geography.continents.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {pick(item.name_ar, item.name_en)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute end-4 size-4 text-muted-foreground" />
+              </label>
+              <CountrySelect
+                variant="home"
+                ariaLabel={t("اختر البلد", "Choose country")}
+                allLabel={t("كل البلدان", "All countries")}
+                placeholder={t("كل البلدان", "All countries")}
+                searchPlaceholder={t("ابحث عن البلد…", "Search country…")}
+                emptyLabel={t("لا توجد بلدان مطابقة", "No matching countries")}
+                countries={countries}
+                value={country ? String(country) : ""}
+                onChange={(next) => setCountry(next ? Number(next) : null)}
+              />
+              <Button
+                onClick={browse}
+                className="h-12 rounded-md bg-gold px-8 text-primary-foreground hover:bg-gold/90"
               >
-                <option value="">{t("كل القارات والتجمعات", "All continents & groups")}</option>
-                {geography.continents.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {pick(item.name_ar, item.name_en)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute end-4 size-4 text-muted-foreground" />
-            </label>
-            <CountrySelect
-              variant="home"
-              ariaLabel={t("اختر البلد", "Choose country")}
-              allLabel={t("كل البلدان", "All countries")}
-              placeholder={t("كل البلدان", "All countries")}
-              searchPlaceholder={t("ابحث عن البلد…", "Search country…")}
-              emptyLabel={t("لا توجد بلدان مطابقة", "No matching countries")}
-              countries={countries}
-              value={country ? String(country) : ""}
-              onChange={(next) => setCountry(next ? Number(next) : null)}
-            />
-            <Button
-              onClick={browse}
-              className="h-12 rounded-md bg-gold px-8 text-primary-foreground hover:bg-gold/90"
-            >
-              <Search className="size-4" />
-              {t("اعرض", "Explore")}
-            </Button>
+                <Search className="size-4" />
+                {t("اعرض", "Explore")}
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }

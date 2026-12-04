@@ -31,3 +31,7 @@
 ## Storefront architecture
 
 - Store display prices in AED and format them through the shared currency provider; selectable currencies convert presentation only so future managed exchange rates have one integration point.
+- Keep market inventory linked to encyclopedia records; save items and private purchase costs through the transactional save_souq_item RPC so edits remain atomic.
+- Keep market lookup editors, forms, protected image previews and cards reusable; public SSR reads exclude purchase costs and visit counters, which have separate admin-only storage.
+- Count one item inspection per visitor per UTC day through the role-aware visit RPC; admin inspections never increment counters.
+- Cart entries are local purchase requests, not inventory reservations or paid orders; revalidate availability against current published inventory before displaying quantities.

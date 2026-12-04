@@ -64,6 +64,13 @@
       "when": 1796276517066,
       "tag": "0008_create_newsletter_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796367170891,
+      "tag": "0009_souq_market",
+      "breakpoints": true
     }
   ]
 }

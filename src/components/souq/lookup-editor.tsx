@@ -1,0 +1,224 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Pencil, Archive, Save, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Shell } from "@/components/geography/shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useLang } from "@/lib/i18n";
+import { adminSouqOptions } from "@/lib/souq.queries";
+import { saveSouqLookup, archiveSouqLookup } from "@/lib/souq.functions";
+import { ConditionIcon, conditionIcons } from "./market-card";
+export type LookupTable = "souq_headlines" | "souq_grades" | "souq_conditions";
+export function LookupEditor({ table }: { table: LookupTable }) {
+  const { data: market } = useSuspenseQuery(adminSouqOptions);
+  const { t, pick } = useLang();
+  const cache = useQueryClient();
+  const save = useServerFn(saveSouqLookup),
+    archive = useServerFn(archiveSouqLookup);
+  const [value, setValue] = useState({
+      name_ar: "",
+      name_en: "",
+      code: "",
+      icon: "fold" as keyof typeof conditionIcons,
+    }),
+    [id, setId] = useState<number | undefined>(),
+    [busy, setBusy] = useState(false),
+    [deleting, setDeleting] = useState<number | null>(null);
+  const rows =
+    table === "souq_headlines"
+      ? market.headlines.map((r) => ({ ...r, code: "", icon: "" }))
+      : table === "souq_grades"
+        ? market.grades.map((r) => ({ ...r, icon: "" }))
+        : market.conditions.map((r) => ({ ...r, code: "" }));
+  const title =
+    table === "souq_headlines"
+      ? t("عناوين البطاقات", "Card headlines")
+      : table === "souq_grades"
+        ? t("درجات الكفاءة", "Grades")
+        : t("رموز حالة العملة", "Condition tags");
+  async function refresh() {
+    await cache.invalidateQueries({ queryKey: ["souq"] });
+  }
+  function clear() {
+    setId(undefined);
+    setValue({ name_ar: "", name_en: "", code: "", icon: "fold" });
+  }
+  return (
+    <Shell active="souq">
+      <div className="mb-7 flex flex-wrap justify-between gap-3">
+        <h1 className="text-3xl font-bold">{title}</h1>
+        <Button asChild variant="outline">
+          <Link to="/souq-admin">{t("إدارة السوق", "Manage market")}</Link>
+        </Button>
+      </div>
+      <form
+        className="grid gap-4 border-y py-6 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          try {
+            await save({ data: { table, ...value, ...(id ? { id } : {}) } });
+            clear();
+            await refresh();
+            toast.success(t("تم الحفظ", "Saved"));
+          } catch {
+            toast.error(t("تعذر الحفظ", "Could not save"));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <label className="space-y-2 text-sm">
+          {t("الاسم بالعربية", "Arabic name")}
+          <Input
+            required
+            maxLength={150}
+            aria-label={t("الاسم بالعربية", "Arabic name")}
+            dir="rtl"
+            value={value.name_ar}
+            onChange={(e) => setValue((v) => ({ ...v, name_ar: e.target.value }))}
+          />
+        </label>
+        <label className="space-y-2 text-sm">
+          {t("الاسم بالإنجليزية", "English name")}
+          <Input
+            required
+            maxLength={150}
+            aria-label={t("الاسم بالإنجليزية", "English name")}
+            dir="ltr"
+            value={value.name_en}
+            onChange={(e) => setValue((v) => ({ ...v, name_en: e.target.value }))}
+          />
+        </label>
+        {table === "souq_grades" && (
+          <label className="space-y-2 text-sm">
+            {t("رمز الدرجة", "Grade code")}
+            <Input
+              required
+              maxLength={20}
+              aria-label={t("رمز الدرجة", "Grade code")}
+              dir="ltr"
+              value={value.code}
+              onChange={(e) => setValue((v) => ({ ...v, code: e.target.value }))}
+            />
+          </label>
+        )}
+        {table === "souq_conditions" && (
+          <fieldset>
+            <legend className="mb-2 text-sm">{t("الأيقونة", "Icon")}</legend>
+            <div className="flex flex-wrap gap-1">
+              {Object.keys(conditionIcons).map((icon) => (
+                <Button
+                  key={icon}
+                  type="button"
+                  size="icon"
+                  variant={value.icon === icon ? "secondary" : "outline"}
+                  aria-label={icon}
+                  title={icon}
+                  onClick={() =>
+                    setValue((v) => ({ ...v, icon: icon as keyof typeof conditionIcons }))
+                  }
+                >
+                  <ConditionIcon icon={icon} />
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <div className="flex items-end gap-2">
+          <Button type="submit" disabled={busy}>
+            <Save />
+            {t("حفظ", "Save")}
+          </Button>
+          {id && (
+            <Button type="button" variant="outline" onClick={clear}>
+              <Plus />
+              {t("جديد", "New")}
+            </Button>
+          )}
+        </div>
+      </form>
+      <div className="mt-6 divide-y">
+        {rows.map((r) => (
+          <div key={r.id} className="flex items-center justify-between gap-3 py-4">
+            <div className="flex items-center gap-3">
+              {r.icon && <ConditionIcon icon={r.icon} />}
+              {r.code && <span className="font-bold text-gold">{r.code}</span>}
+              <span>{pick(r.name_ar, r.name_en)}</span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t(`تعديل ${r.name_ar}`, `Edit ${r.name_en}`)}
+                onClick={() => {
+                  setId(r.id);
+                  setValue({
+                    name_ar: r.name_ar,
+                    name_en: r.name_en,
+                    code: r.code,
+                    icon: r.icon ? (r.icon as keyof typeof conditionIcons) : "fold",
+                  });
+                }}
+              >
+                <Pencil />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t(`أرشفة ${r.name_ar}`, `Archive ${r.name_en}`)}
+                onClick={() => setDeleting(r.id)}
+              >
+                <Archive />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(v) => {
+          if (!busy && !v) setDeleting(null);
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>{t("أرشفة الخيار؟", "Archive option?")}</DialogTitle>
+          <DialogDescription>
+            {t(
+              "لن يتوفر للاختيارات الجديدة. يُحتفظ بسجله وروابطه.",
+              "It will no longer be available for new selections. Its record and links are retained.",
+            )}
+          </DialogDescription>
+          <div className="flex gap-2">
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                if (deleting === null) return;
+                setBusy(true);
+                try {
+                  await archive({ data: { table, id: deleting } });
+                  setDeleting(null);
+                  await refresh();
+                } catch {
+                  toast.error(t("تعذرت الأرشفة", "Could not archive"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t("أرشفة", "Archive")}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
+              {t("إلغاء", "Cancel")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </Shell>
+  );
+}

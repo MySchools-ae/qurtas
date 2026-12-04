@@ -24,7 +24,7 @@ export function Shell({
   publicView = false,
 }: {
   children: ReactNode;
-  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "banknotes";
+  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "banknotes" | "souq";
   publicView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -89,6 +89,24 @@ export function Shell({
           {publicView ? t("موسوعة قرطاس", "Qurtas Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}
         </div>
         <nav className="space-y-2 px-3">
+          <Button
+            asChild
+            variant="ghost"
+            className={`nav-item ${active === "souq" ? "nav-active" : ""}`}
+          >
+            <Link to="/souq" onClick={() => setOpen(false)}>
+              <BookOpen />
+              {t("سوق قرطاس", "Souq Qurtas")}
+            </Link>
+          </Button>
+          {!publicView && (
+            <Button asChild variant="ghost" className="nav-item">
+              <Link to="/souq-admin" onClick={() => setOpen(false)}>
+                <Compass />
+                {t("إدارة السوق", "Manage market")}
+              </Link>
+            </Button>
+          )}
           {!publicView && (
             <Button
               asChild
@@ -202,9 +220,11 @@ export function Shell({
               <span className="text-foreground">
                 {active === "countries"
                   ? t("البلدان", "Countries")
-                  : active === "continents"
-                    ? t("القارات والتجمعات", "Continents & Groups")
-                    : t("العملات الورقية", "Banknotes")}
+                  : active === "souq"
+                    ? t("سوق قرطاس", "Souq Qurtas")
+                    : active === "continents"
+                      ? t("القارات والتجمعات", "Continents & Groups")
+                      : t("العملات الورقية", "Banknotes")}
               </span>
             </div>
           </div>

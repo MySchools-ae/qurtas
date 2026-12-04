@@ -1,0 +1,175 @@
+import { Link } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
+import { ShoppingCart, Pin, PenLine, Droplet, Origami, Star, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CountryFlag } from "@/components/geography/country-select";
+import { MarketImage } from "./market-image";
+import { useLang } from "@/lib/i18n";
+import { formatMoney, useCurrency } from "@/lib/currency";
+import {
+  canPurchase,
+  salePrice,
+  type SouqItem,
+  type SouqHeadline,
+  type SouqGrade,
+  type SouqCondition,
+} from "@/lib/souq";
+import type { getPublicNotes } from "@/lib/qurtapedia.functions";
+import type { Country } from "@/lib/geography";
+import { countryDisplayName } from "@/lib/geography";
+import { noteImages } from "@/lib/qurtapedia";
+export const conditionIcons = {
+  pin: Pin,
+  pen: PenLine,
+  drop: Droplet,
+  fold: Origami,
+  star: Star,
+  shield: ShieldCheck,
+};
+export function ConditionIcon({ icon }: { icon: string }) {
+  const Icon = conditionIcons[icon as keyof typeof conditionIcons] ?? Origami;
+  return <Icon className="size-4" />;
+}
+export type PublicNote = Awaited<ReturnType<typeof getPublicNotes>>[number];
+export function MarketCard({
+  item,
+  note,
+  country,
+  headlines,
+  grades,
+  conditions,
+  admin = false,
+  views,
+  onAdd,
+  onVisit,
+}: {
+  item: SouqItem;
+  note: PublicNote;
+  country: Country | undefined;
+  headlines: SouqHeadline[];
+  grades: SouqGrade[];
+  conditions: SouqCondition[];
+  admin?: boolean;
+  views?: number;
+  onAdd: () => void;
+  onVisit: () => void;
+}) {
+  const { t, pick, lang } = useLang();
+  const { currency } = useCurrency();
+  const price = salePrice(item);
+  const grade = grades.find((g) => g.id === item.grade_id);
+  const headline = headlines.find((h) => h.id === item.headline_id);
+  const images = [
+    item.front_face,
+    item.back_face,
+    ...noteImages(item.additional_images).map((i) => i.url),
+  ].filter(Boolean);
+  const name =
+    pick(note.name_ar, note.name_en) || `${note.denomination} ${pick(note.unit_ar, note.unit_en)}`;
+  return (
+    <article className="souq-card flex h-full flex-col overflow-hidden rounded-md border bg-card">
+      <div className="flex min-h-12 items-center justify-between gap-2 px-4 py-2">
+        <h2 className="text-sm font-bold text-destructive">
+          {headline ? pick(headline.name_ar, headline.name_en) : name}
+        </h2>
+        {item.is_demo ? (
+          <span className="text-xs text-muted-foreground">{t("نموذج عرض", "Display sample")}</span>
+        ) : item.sold ? (
+          <span className="text-xs font-bold text-destructive">{t("تم البيع", "Sold")}</span>
+        ) : null}
+      </div>
+      <MarketImage
+        images={images}
+        label={name}
+        description={pick(item.description_ar, item.description_en)}
+        admin={admin}
+        onVisit={onVisit}
+      />
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex items-center gap-2 text-sm">
+          {country && (
+            <>
+              <CountryFlag country={country} />
+              <span>{countryDisplayName(country, lang)}</span>
+            </>
+          )}
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-lg font-semibold">{note.year_released}</span>
+          <span dir="ltr" className="text-2xl font-extrabold">
+            Pick {note.pick_id}
+          </span>
+        </div>
+        <p
+          className={`souq-serial ${/^#[0-9a-fA-F]{6}$/.test(item.serial_color) ? "serial-custom" : `serial-${item.serial_color}`} min-h-6 break-all text-center font-semibold`}
+          style={
+            /^#[0-9a-fA-F]{6}$/.test(item.serial_color)
+              ? ({ "--souq-serial": item.serial_color } as CSSProperties)
+              : undefined
+          }
+          dir="ltr"
+        >
+          {item.serial || "—"}
+        </p>
+        <p
+          className="min-h-6 text-center font-bold text-gold"
+          title={grade ? pick(grade.name_ar, grade.name_en) : ""}
+        >
+          {grade?.code || "—"}
+        </p>
+        <TooltipProvider>
+          <div className="flex min-h-7 justify-center gap-3">
+            {conditions
+              .filter((c) => item.condition_ids.includes(c.id))
+              .map((c) => (
+                <Tooltip key={c.id}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-muted-foreground"
+                      aria-label={pick(c.name_ar, c.name_en)}
+                    >
+                      <ConditionIcon icon={c.icon} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{pick(c.name_ar, c.name_en)}</TooltipContent>
+                </Tooltip>
+              ))}
+          </div>
+        </TooltipProvider>
+        <div className="mt-auto border-t pt-3 text-center">
+          {price < item.unit_price && (
+            <del className="block text-xs text-muted-foreground">
+              {formatMoney(item.unit_price, currency, lang)}
+            </del>
+          )}
+          <strong className="text-xl text-primary">{formatMoney(price, currency, lang)}</strong>
+        </div>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <Button disabled={!canPurchase(item)} onClick={onAdd}>
+            <ShoppingCart className="size-4" />
+            {item.is_demo
+              ? t("غير متاح للشراء", "Not for sale")
+              : item.sold
+                ? t("تم البيع", "Sold")
+                : item.stock < 1
+                  ? t("غير متوفر", "Unavailable")
+                  : t("أضف إلى العربة", "Add to cart")}
+          </Button>
+          <Button asChild variant="outline" onClick={onVisit}>
+            <Link to="/banknotes/$slug" params={{ slug: note.slug }}>
+              {t("التفاصيل", "Details")}
+            </Link>
+          </Button>
+        </div>
+        {admin && (
+          <p className="text-end text-xs text-destructive">
+            {t("الزيارات", "Views")}: {views ?? 0}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}

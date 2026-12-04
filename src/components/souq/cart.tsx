@@ -1,0 +1,156 @@
+import { Minus, Plus, Trash2, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useLang } from "@/lib/i18n";
+import { formatMoney, useCurrency } from "@/lib/currency";
+import { salePrice, cartQuantity, type SouqItem } from "@/lib/souq";
+export type CartEntry = { id: number; quantity: number };
+export function MarketCart({
+  open,
+  onClose,
+  entries,
+  items,
+  onChange,
+  admin = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  entries: CartEntry[];
+  items: SouqItem[];
+  onChange: (entries: CartEntry[]) => void;
+  admin?: boolean;
+}) {
+  const { t, lang, dir, isAr } = useLang();
+  const { currency } = useCurrency();
+  const rows = entries
+    .flatMap((e) => {
+      const i = items.find((i) => i.id === e.id);
+      return i ? [{ item: i, quantity: cartQuantity(i, e.quantity) }] : [];
+    })
+    .filter((r) => r.quantity > 0);
+  const total = rows.reduce((sum, r) => sum + salePrice(r.item) * r.quantity, 0);
+  function update(id: number, q: number) {
+    onChange(
+      entries.map((e) => (e.id === id ? { ...e, quantity: q } : e)).filter((e) => e.quantity > 0),
+    );
+  }
+  const text = [
+    t("طلب شراء من سوق قرطاس", "Souq Qurtas purchase request"),
+    ...rows.map(
+      (r) =>
+        `${r.item.order_code} × ${r.quantity} — ${formatMoney(salePrice(r.item) * r.quantity, currency, lang)}`,
+    ),
+    `${t("الإجمالي", "Total")}: ${formatMoney(total, currency, lang)}`,
+    t(
+      "يرجى تأكيد التوفر والشحن قبل الدفع.",
+      "Please confirm availability and shipping before payment.",
+    ),
+  ].join("\n");
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) onClose();
+      }}
+    >
+      <SheetContent
+        side={isAr ? "left" : "right"}
+        dir={dir}
+        className="flex w-[94vw] flex-col sm:max-w-md"
+      >
+        <SheetTitle className="text-start">{t("عربة قرطاس", "Qurtas cart")}</SheetTitle>
+        <SheetDescription className="text-start">
+          {t(
+            "طلب شراء؛ يُؤكد التوفر والشحن قبل الدفع. لا تُحجز القطعة بإضافتها للعربة.",
+            "Purchase request; availability and shipping are confirmed before payment. Adding an item does not reserve it.",
+          )}
+        </SheetDescription>
+        <div className="flex-1 overflow-y-auto">
+          {rows.map(({ item, quantity }) => (
+            <div key={item.id} className="space-y-3 border-b py-5">
+              <div className="flex gap-3">
+                <div
+                  className="relative h-16 w-24 shrink-0 overflow-hidden"
+                  onContextMenu={(e) => {
+                    if (!admin) e.preventDefault();
+                  }}
+                >
+                  <img
+                    src={item.front_face}
+                    alt={item.order_code}
+                    className="h-16 w-24 bg-muted object-contain"
+                    draggable={admin}
+                  />
+                  {!admin && (
+                    <div aria-hidden className="souq-watermark">
+                      <span>قرطاس Qurtas</span>
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p dir="ltr" className="break-all text-sm font-semibold">
+                    {item.order_code}
+                  </p>
+                  <p className="text-primary">
+                    {formatMoney(salePrice(item) * quantity, currency, lang)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label={t("تقليل الكمية", "Decrease quantity")}
+                  onClick={() => update(item.id, quantity - 1)}
+                >
+                  <Minus />
+                </Button>
+                <span className="w-8 text-center">{quantity}</span>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  disabled={quantity >= item.stock}
+                  aria-label={t("زيادة الكمية", "Increase quantity")}
+                  onClick={() => update(item.id, quantity + 1)}
+                >
+                  <Plus />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("إزالة من العربة", "Remove from cart")}
+                  onClick={() => update(item.id, 0)}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {!rows.length && (
+            <p className="py-16 text-center text-muted-foreground">
+              {t("العربة فارغة", "Your cart is empty")}
+            </p>
+          )}
+        </div>
+        <div className="space-y-4 border-t pt-4">
+          <div className="flex justify-between gap-3 font-bold">
+            <span>{t("الإجمالي", "Total")}</span>
+            <span>{formatMoney(total, currency, lang)}</span>
+          </div>
+          {rows.length > 0 && (
+            <Button asChild className="w-full">
+              <a
+                href={`https://wa.me/971555222050?text=${encodeURIComponent(text)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle />
+                {t("إرسال طلب الشراء", "Send purchase request")}
+              </a>
+            </Button>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
