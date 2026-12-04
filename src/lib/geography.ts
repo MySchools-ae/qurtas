@@ -34,6 +34,11 @@ export function countryDisplayName(country: CountrySearchName, language: "ar" | 
         country.name_ar,
       );
 }
+export function countryName(country: CountrySearchName, language: "ar" | "en") {
+  return language === "ar"
+    ? firstFilled(country.name_ar, country.name_en)
+    : firstFilled(country.name_en, country.name_ar);
+}
 export function sortCountriesByDisplayName<T extends CountrySearchName>(
   countries: T[],
   language: "ar" | "en",

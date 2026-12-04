@@ -8,6 +8,7 @@ import {
   currencyDisplay,
   countryMatchesPrefix,
   countryDisplayName,
+  countryName,
   sortCountriesByDisplayName,
 } from "@/lib/geography";
 import { langDir, localizedValue, parseStoredLang } from "@/lib/i18n";
@@ -104,6 +105,18 @@ describe("Qurtas geography rules", () => {
       "Saudi Arabia",
       "United Arab Emirates",
     ]);
+  });
+  it("shows a country by its own name in cards, not by its search and sort name", () => {
+    const uae = {
+      name_ar: "الإمارات العربية المتحدة",
+      name_en: "United Arab Emirates",
+      search_sort_name_ar: "إمارات العربية المتحدة - ال",
+      search_sort_name_en: "United Arab Emirates",
+    };
+    expect(countryName(uae, "ar")).toBe("الإمارات العربية المتحدة");
+    expect(countryName(uae, "en")).toBe("United Arab Emirates");
+    expect(countryName({ name_ar: "", name_en: "Qatar" }, "ar")).toBe("Qatar");
+    expect(countryName({ name_ar: "قطر", name_en: "" }, "en")).toBe("قطر");
   });
   it("finds a country through its search and sort name", () => {
     const uae = {

@@ -17,7 +17,7 @@ import {
 } from "@/lib/souq";
 import type { getPublicNotes } from "@/lib/qurtapedia.functions";
 import type { Country } from "@/lib/geography";
-import { countryDisplayName } from "@/lib/geography";
+import { countryName } from "@/lib/geography";
 import { noteImages } from "@/lib/qurtapedia";
 export const conditionIcons = {
   pin: Pin,
@@ -91,14 +91,14 @@ export function MarketCard({
           {country && (
             <>
               <CountryFlag country={country} />
-              <span>{countryDisplayName(country, lang)}</span>
+              <span>{countryName(country, lang)}</span>
             </>
           )}
         </div>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-lg font-semibold">{note.year_released}</span>
           <span dir="ltr" className="text-2xl font-extrabold">
-            Pick {note.pick_id}
+            {note.pick_id}
           </span>
         </div>
         <p
