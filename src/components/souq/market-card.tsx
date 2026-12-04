@@ -143,11 +143,11 @@ export function MarketCard({
         <div className="mt-auto border-t pt-3 text-center">
           {price < item.unit_price && (
             <del className="block text-xs text-muted-foreground">
-              {formatAmount(item.unit_price, currency, lang)} <CurrencyMark className="size-3.5" />
+              {formatAmount(item.unit_price, currency, lang)} <CurrencyMark />
             </del>
           )}
           <strong className="text-xl text-primary">
-            {formatAmount(price, currency, lang)} <CurrencyMark className="size-5" />
+            {formatAmount(price, currency, lang)} <CurrencyMark />
           </strong>
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-2">

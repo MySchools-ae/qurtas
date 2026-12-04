@@ -94,7 +94,7 @@ export function MarketCart({
                   </p>
                   <p className="text-primary">
                     {formatAmount(salePrice(item) * quantity, currency, lang)}{" "}
-                    <CurrencyMark className="size-4" />
+                    <CurrencyMark />
                   </p>
                 </div>
               </div>
@@ -139,7 +139,7 @@ export function MarketCart({
             <span>{t("الإجمالي", "Total")}</span>
             <span className="flex items-center gap-1.5">
               {formatAmount(total, currency, lang)}
-              <CurrencyMark className="size-4" />
+              <CurrencyMark />
             </span>
           </div>
           {rows.length > 0 && (

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCurrency } from "@/lib/currency";
 
-export function CurrencyMark({ className = "size-5" }: { className?: string }) {
+export function CurrencyMark({ className = "" }: { className?: string }) {
   const { mark } = useCurrency();
   const [broken, setBroken] = useState(false);
 
@@ -11,7 +11,7 @@ export function CurrencyMark({ className = "size-5" }: { className?: string }) {
         src={mark.icon}
         alt=""
         onError={() => setBroken(true)}
-        className={`inline-block shrink-0 object-contain ${className}`}
+        className={`inline-block h-[0.72em] w-auto shrink-0 object-contain align-[-0.02em] ${className}`}
       />
     );
   }

@@ -147,7 +147,7 @@ export function BanknoteCarousel({
                         ) : (
                           <>
                             {formatAmount(price, currency, isAr ? "ar" : "en")}{" "}
-                            <CurrencyMark className="size-4" />
+                            <CurrencyMark />
                           </>
                         )}
                       </strong>
