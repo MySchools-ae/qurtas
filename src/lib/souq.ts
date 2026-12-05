@@ -136,3 +136,10 @@ export function matchesSouq(
     (!f.priceTo || price <= Number(f.priceTo))
   );
 }
+
+/** PMG and Qurtas scale ratings of a grade, joined by a single separator. */
+export function gradeScaleLine(
+  grade: Pick<SouqGrade, "pmg_scale" | "qurtas_scale">,
+): string {
+  return [grade.pmg_scale, grade.qurtas_scale].filter(Boolean).join(" | ");
+}

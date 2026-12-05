@@ -21,6 +21,7 @@ import {
 import { saveSouqItem } from "@/lib/souq.functions";
 import { useLang } from "@/lib/i18n";
 import { ConditionIcon } from "./market-card";
+import { GradeSelect } from "./grade-select";
 export function ItemForm({
   item,
   notes,
@@ -204,19 +205,13 @@ export function ItemForm({
         )}
         {field(
           t("درجة الكفاءة", "Grade"),
-          <select
-            className="filter-control w-full"
-            aria-label={t("درجة الكفاءة", "Grade")}
-            value={value.grade_id ?? ""}
-            onChange={(e) => change("grade_id", e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">—</option>
-            {grades.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.code} · {pick(g.name_ar, g.name_en)}
-              </option>
-            ))}
-          </select>,
+          <GradeSelect
+            grades={grades}
+            value={value.grade_id}
+            onChange={(id) => change("grade_id", id)}
+            ariaLabel={t("درجة الكفاءة", "Grade")}
+            placeholder="—"
+          />,
         )}
         {field(
           t("الرقم التسلسلي", "Serial number"),

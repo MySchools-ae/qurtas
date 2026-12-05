@@ -6,6 +6,7 @@ import {
   souqSchema,
   matchesSouq,
   emptyFilters,
+  gradeScaleLine,
 } from "@/lib/souq";
 import type { SouqItem } from "@/lib/souq";
 const price = {
@@ -78,5 +79,18 @@ describe("Souq rules", () => {
     expect(souqSchema.safeParse({ ...v, discount: 10, serial_color: "#be2244" }).success).toBe(
       true,
     );
+  });
+});
+
+describe("Grade scale line", () => {
+  it("joins both scale ratings with a single separator", () => {
+    expect(gradeScaleLine({ pmg_scale: "70/70 EPQ", qurtas_scale: "[Q 100%]" })).toBe(
+      "70/70 EPQ | [Q 100%]",
+    );
+  });
+  it("shows only the rating that exists", () => {
+    expect(gradeScaleLine({ pmg_scale: "70/70 EPQ", qurtas_scale: "" })).toBe("70/70 EPQ");
+    expect(gradeScaleLine({ pmg_scale: "", qurtas_scale: "[Q 100%]" })).toBe("[Q 100%]");
+    expect(gradeScaleLine({ pmg_scale: "", qurtas_scale: "" })).toBe("");
   });
 });
