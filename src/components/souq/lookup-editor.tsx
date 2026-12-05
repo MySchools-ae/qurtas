@@ -23,6 +23,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       name_ar: "",
       name_en: "",
       code: "",
+      pmg_scale: "",
+      qurtas_scale: "",
       icon: "fold" as keyof typeof conditionIcons,
     }),
     [id, setId] = useState<number | undefined>(),
@@ -30,10 +32,21 @@ export function LookupEditor({ table }: { table: LookupTable }) {
     [deleting, setDeleting] = useState<number | null>(null);
   const rows =
     table === "souq_headlines"
-      ? market.headlines.map((r) => ({ ...r, code: "", icon: "" }))
+      ? market.headlines.map((r) => ({
+          ...r,
+          code: "",
+          pmg_scale: "",
+          qurtas_scale: "",
+          icon: "",
+        }))
       : table === "souq_grades"
         ? market.grades.map((r) => ({ ...r, icon: "" }))
-        : market.conditions.map((r) => ({ ...r, code: "" }));
+        : market.conditions.map((r) => ({
+            ...r,
+            code: "",
+            pmg_scale: "",
+            qurtas_scale: "",
+          }));
   const title =
     table === "souq_headlines"
       ? t("عناوين البطاقات", "Card headlines")
@@ -45,7 +58,14 @@ export function LookupEditor({ table }: { table: LookupTable }) {
   }
   function clear() {
     setId(undefined);
-    setValue({ name_ar: "", name_en: "", code: "", icon: "fold" });
+    setValue({
+      name_ar: "",
+      name_en: "",
+      code: "",
+      pmg_scale: "",
+      qurtas_scale: "",
+      icon: "fold",
+    });
   }
   return (
     <Shell active="souq">
@@ -107,6 +127,30 @@ export function LookupEditor({ table }: { table: LookupTable }) {
             />
           </label>
         )}
+        {table === "souq_grades" && (
+          <>
+            <label className="space-y-2 text-sm">
+              {t("تقييم PMG", "PMG Scale")}
+              <Input
+                maxLength={150}
+                aria-label={t("تقييم PMG", "PMG Scale")}
+                dir="ltr"
+                value={value.pmg_scale}
+                onChange={(e) => setValue((v) => ({ ...v, pmg_scale: e.target.value }))}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              {t("تقييم قرطاس", "Qurtas Scale")}
+              <Input
+                maxLength={150}
+                aria-label={t("تقييم قرطاس", "Qurtas Scale")}
+                dir="ltr"
+                value={value.qurtas_scale}
+                onChange={(e) => setValue((v) => ({ ...v, qurtas_scale: e.target.value }))}
+              />
+            </label>
+          </>
+        )}
         {table === "souq_conditions" && (
           <fieldset>
             <legend className="mb-2 text-sm">{t("الأيقونة", "Icon")}</legend>
@@ -145,10 +189,20 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       <div className="mt-6 divide-y">
         {rows.map((r) => (
           <div key={r.id} className="flex items-center justify-between gap-3 py-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {r.icon && <ConditionIcon icon={r.icon} />}
               {r.code && <span className="font-bold text-gold">{r.code}</span>}
               <span>{pick(r.name_ar, r.name_en)}</span>
+              {r.pmg_scale && (
+                <span className="text-xs text-muted-foreground">
+                  {t("تقييم PMG", "PMG Scale")}: <bdi dir="ltr">{r.pmg_scale}</bdi>
+                </span>
+              )}
+              {r.qurtas_scale && (
+                <span className="text-xs text-muted-foreground">
+                  {t("تقييم قرطاس", "Qurtas Scale")}: <bdi dir="ltr">{r.qurtas_scale}</bdi>
+                </span>
+              )}
             </div>
             <div className="flex gap-2">
               <Button
@@ -161,6 +215,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
                     name_ar: r.name_ar,
                     name_en: r.name_en,
                     code: r.code,
+                    pmg_scale: r.pmg_scale,
+                    qurtas_scale: r.qurtas_scale,
                     icon: r.icon ? (r.icon as keyof typeof conditionIcons) : "fold",
                   });
                 }}

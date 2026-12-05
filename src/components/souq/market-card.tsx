@@ -119,6 +119,20 @@ export function MarketCard({
         >
           {grade?.code || "—"}
         </p>
+        {(grade?.pmg_scale || grade?.qurtas_scale) && (
+          <div className="-mt-2 space-y-0.5 text-center text-[11px] leading-4 text-muted-foreground">
+            {grade.pmg_scale && (
+              <p>
+                {t("تقييم PMG", "PMG Scale")}: <span dir="ltr">{grade.pmg_scale}</span>
+              </p>
+            )}
+            {grade.qurtas_scale && (
+              <p>
+                {t("تقييم قرطاس", "Qurtas Scale")}: <span dir="ltr">{grade.qurtas_scale}</span>
+              </p>
+            )}
+          </div>
+        )}
         <TooltipProvider>
           <div className="flex min-h-7 justify-center gap-3">
             {conditions

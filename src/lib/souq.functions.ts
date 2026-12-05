@@ -108,6 +108,8 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
         name_ar: z.string().trim().min(1).max(150),
         name_en: z.string().trim().min(1).max(150),
         code: z.string().trim().max(20).default(""),
+        pmg_scale: z.string().trim().max(150).default(""),
+        qurtas_scale: z.string().trim().max(150).default(""),
         icon: z.enum(["pin", "pen", "drop", "fold", "star", "shield"]).default("fold"),
       })
       .refine(
@@ -117,7 +119,7 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const { table, id, name_ar, name_en, code, icon } = data;
+    const { table, id, name_ar, name_en, code, pmg_scale, qurtas_scale, icon } = data;
     const r =
       table === "souq_headlines"
         ? id
@@ -136,13 +138,13 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
           ? id
             ? await context.supabase
                 .from("souq_grades")
-                .update({ name_ar, name_en, code })
+                .update({ name_ar, name_en, code, pmg_scale, qurtas_scale })
                 .eq("id", id)
                 .select("id")
                 .single()
             : await context.supabase
                 .from("souq_grades")
-                .insert({ name_ar, name_en, code })
+                .insert({ name_ar, name_en, code, pmg_scale, qurtas_scale })
                 .select("id")
                 .single()
           : id

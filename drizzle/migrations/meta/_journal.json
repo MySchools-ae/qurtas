@@ -71,6 +71,13 @@
       "when": 1796367170891,
       "tag": "0009_souq_market",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796430674506,
+      "tag": "0010_add_grade_scales",
+      "breakpoints": true
     }
   ]
 }
