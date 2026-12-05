@@ -60,6 +60,7 @@ export function MarketCard({
   const { currency } = useCurrency();
   const price = salePrice(item);
   const grade = grades.find((g) => g.id === item.grade_id);
+  const gradeSummary = grade ? pick(grade.summary_ar, grade.summary_en) : "";
   const headline = headlines.find((h) => h.id === item.headline_id);
   const images = [
     item.front_face,
@@ -113,12 +114,22 @@ export function MarketCard({
         >
           {item.serial || "—"}
         </p>
-        <p
-          className="min-h-6 text-center font-bold text-gold"
-          title={grade ? pick(grade.name_ar, grade.name_en) : ""}
-        >
-          {grade?.code || "—"}
-        </p>
+        <div className="group/grade relative min-h-6 text-center">
+          <p
+            className={`font-bold text-gold ${gradeSummary ? "cursor-help" : ""}`}
+            tabIndex={gradeSummary ? 0 : undefined}
+          >
+            {grade?.code || "—"}
+          </p>
+          {gradeSummary && (
+            <div
+              role="tooltip"
+              className="pointer-events-none invisible absolute bottom-full left-1/2 z-50 mb-2 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-primary px-3 py-2 text-xs leading-5 text-primary-foreground opacity-0 shadow-md transition-opacity group-hover/grade:visible group-hover/grade:opacity-100 group-focus-within/grade:visible group-focus-within/grade:opacity-100"
+            >
+              {gradeSummary}
+            </div>
+          )}
+        </div>
         {(grade?.pmg_scale || grade?.qurtas_scale) && (
           <div className="-mt-2 space-y-0.5 text-center text-[11px] leading-4 text-muted-foreground">
             {grade.pmg_scale && (

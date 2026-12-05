@@ -418,6 +418,8 @@ export type Database = {
           name_en: string
           pmg_scale: string
           qurtas_scale: string
+          summary_ar: string
+          summary_en: string
         }
         ComputedFields: never
         Insert: {
@@ -428,6 +430,8 @@ export type Database = {
           name_en: string
           pmg_scale?: string
           qurtas_scale?: string
+          summary_ar?: string
+          summary_en?: string
         }
         Update: {
           code?: string
@@ -437,6 +441,8 @@ export type Database = {
           name_en?: string
           pmg_scale?: string
           qurtas_scale?: string
+          summary_ar?: string
+          summary_en?: string
         }
         Relationships: []
       }

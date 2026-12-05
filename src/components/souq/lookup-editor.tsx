@@ -25,6 +25,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       code: "",
       pmg_scale: "",
       qurtas_scale: "",
+      summary_ar: "",
+      summary_en: "",
       icon: "fold" as keyof typeof conditionIcons,
     }),
     [id, setId] = useState<number | undefined>(),
@@ -37,6 +39,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           code: "",
           pmg_scale: "",
           qurtas_scale: "",
+          summary_ar: "",
+          summary_en: "",
           icon: "",
         }))
       : table === "souq_grades"
@@ -46,6 +50,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
             code: "",
             pmg_scale: "",
             qurtas_scale: "",
+            summary_ar: "",
+            summary_en: "",
           }));
   const title =
     table === "souq_headlines"
@@ -64,6 +70,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       code: "",
       pmg_scale: "",
       qurtas_scale: "",
+      summary_ar: "",
+      summary_en: "",
       icon: "fold",
     });
   }
@@ -115,19 +123,6 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           />
         </label>
         {table === "souq_grades" && (
-          <label className="space-y-2 text-sm">
-            {t("رمز الدرجة", "Grade code")}
-            <Input
-              required
-              maxLength={20}
-              aria-label={t("رمز الدرجة", "Grade code")}
-              dir="ltr"
-              value={value.code}
-              onChange={(e) => setValue((v) => ({ ...v, code: e.target.value }))}
-            />
-          </label>
-        )}
-        {table === "souq_grades" && (
           <>
             <label className="space-y-2 text-sm">
               {t("تقييم PMG", "PMG Scale")}
@@ -147,6 +142,37 @@ export function LookupEditor({ table }: { table: LookupTable }) {
                 dir="ltr"
                 value={value.qurtas_scale}
                 onChange={(e) => setValue((v) => ({ ...v, qurtas_scale: e.target.value }))}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              {t("ملخص", "Arabic Summary")}
+              <Input
+                maxLength={2000}
+                aria-label={t("ملخص", "Arabic Summary")}
+                dir="rtl"
+                value={value.summary_ar}
+                onChange={(e) => setValue((v) => ({ ...v, summary_ar: e.target.value }))}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              {t("الملخص بالإنجليزية", "Sumarry")}
+              <Input
+                maxLength={2000}
+                aria-label={t("الملخص بالإنجليزية", "Sumarry")}
+                dir="ltr"
+                value={value.summary_en}
+                onChange={(e) => setValue((v) => ({ ...v, summary_en: e.target.value }))}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              {t("رمز الدرجة", "Grade code")}
+              <Input
+                required
+                maxLength={20}
+                aria-label={t("رمز الدرجة", "Grade code")}
+                dir="ltr"
+                value={value.code}
+                onChange={(e) => setValue((v) => ({ ...v, code: e.target.value }))}
               />
             </label>
           </>
@@ -217,6 +243,8 @@ export function LookupEditor({ table }: { table: LookupTable }) {
                     code: r.code,
                     pmg_scale: r.pmg_scale,
                     qurtas_scale: r.qurtas_scale,
+                    summary_ar: r.summary_ar,
+                    summary_en: r.summary_en,
                     icon: r.icon ? (r.icon as keyof typeof conditionIcons) : "fold",
                   });
                 }}

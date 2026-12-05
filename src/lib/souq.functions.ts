@@ -110,6 +110,8 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
         code: z.string().trim().max(20).default(""),
         pmg_scale: z.string().trim().max(150).default(""),
         qurtas_scale: z.string().trim().max(150).default(""),
+        summary_ar: z.string().trim().max(2000).default(""),
+        summary_en: z.string().trim().max(2000).default(""),
         icon: z.enum(["pin", "pen", "drop", "fold", "star", "shield"]).default("fold"),
       })
       .refine(
@@ -119,7 +121,8 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const { table, id, name_ar, name_en, code, pmg_scale, qurtas_scale, icon } = data;
+    const { table, id, name_ar, name_en, code, pmg_scale, qurtas_scale, summary_ar, summary_en, icon } =
+      data;
     const r =
       table === "souq_headlines"
         ? id
@@ -138,13 +141,13 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
           ? id
             ? await context.supabase
                 .from("souq_grades")
-                .update({ name_ar, name_en, code, pmg_scale, qurtas_scale })
+                .update({ name_ar, name_en, code, pmg_scale, qurtas_scale, summary_ar, summary_en })
                 .eq("id", id)
                 .select("id")
                 .single()
             : await context.supabase
                 .from("souq_grades")
-                .insert({ name_ar, name_en, code, pmg_scale, qurtas_scale })
+                .insert({ name_ar, name_en, code, pmg_scale, qurtas_scale, summary_ar, summary_en })
                 .select("id")
                 .single()
           : id
