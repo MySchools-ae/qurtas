@@ -7,6 +7,7 @@ import {
   issueTypeLabel,
   noteImages,
   noteSchema,
+  sortNotesByPickId,
   videoEmbed,
 } from "@/lib/qurtapedia";
 import {
@@ -146,5 +147,15 @@ describe("QurtaPedia rules", () => {
     });
     expect(parsed.printer).toBe("شركة توماس دي لا رو");
     expect(parsed.printer_en).toBe("Thomas De La Rue");
+  });
+  it("sorts country banknotes ascending by Pick ID numerically", () => {
+    const sorted = sortNotesByPickId([
+      { pick_id: "10a", year_released: 1982, q_id: "ARE-1982-10-10a" },
+      { pick_id: "2", year_released: 1973, q_id: "ARE-1973-5-2" },
+      { pick_id: "1b", year_released: 1973, q_id: "ARE-1973-1-1b" },
+      { pick_id: "1a", year_released: 1973, q_id: "ARE-1973-1-1a" },
+      { pick_id: "10", year_released: 1982, q_id: "ARE-1982-10-10" },
+    ]);
+    expect(sorted.map((n) => n.pick_id)).toEqual(["1a", "1b", "2", "10", "10a"]);
   });
 });

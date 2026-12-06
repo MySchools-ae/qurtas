@@ -1,13 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, Image } from "lucide-react";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
-import { pageItems } from "@/lib/geography";
+import { countryName, pageItems } from "@/lib/geography";
+import { sortNotesByPickId } from "@/lib/qurtapedia";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
 import { CountrySelect } from "@/components/geography/country-select";
+import { CountryIdentityBadges } from "@/components/geography/country-identity-badges";
 import { Pagination } from "@/components/geography/pagination";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -44,8 +46,9 @@ export const Route = createFileRoute("/banknotes/")({
 function Page() {
   const { data: notes } = useSuspenseQuery(publicNotesOptions),
     { data: geography } = useSuspenseQuery(publicGeographyOptions);
-  const { t, pick } = useLang();
+  const { lang, t, pick } = useLang();
   const initialSearch = Route.useSearch();
+  const navigate = useNavigate({ from: "/banknotes/" });
   const [search, setSearch] = useState(""),
     [country, setCountry] = useState(initialSearch.country ? String(initialSearch.country) : ""),
     [continent, setContinent] = useState(
@@ -53,7 +56,18 @@ function Page() {
     ),
     [year, setYear] = useState(""),
     [page, setPage] = useState(1);
-  const rows = notes.filter(
+  useEffect(() => {
+    setCountry(initialSearch.country ? String(initialSearch.country) : "");
+    setContinent(initialSearch.continent ? String(initialSearch.continent) : "");
+    setPage(1);
+  }, [initialSearch.country, initialSearch.continent]);
+  const selectedCountry = country
+    ? geography.countries.find((c) => c.id === Number(country))
+    : undefined;
+  const countryNotesCount = selectedCountry
+    ? notes.filter((n) => n.country_id === selectedCountry.id).length
+    : 0;
+  const filteredRows = notes.filter(
     (n) =>
       (!country || n.country_id === Number(country)) &&
       (!continent ||
@@ -65,12 +79,21 @@ function Page() {
         v?.toLowerCase().includes(search.toLowerCase()),
       ),
   );
+  const rows = selectedCountry ? sortNotesByPickId(filteredRows) : filteredRows;
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
   const filteredCountries = countriesForContinent(
     geography.countries,
     geography.links,
     continent ? Number(continent) : null,
   );
+  function syncRouteSearch(nextCountry: string, nextContinent: string) {
+    const c = optionalPositiveInteger(nextCountry);
+    const cont = optionalPositiveInteger(nextContinent);
+    void navigate({
+      search: { ...(c ? { country: c } : {}), ...(cont ? { continent: cont } : {}) },
+      replace: true,
+    });
+  }
   return (
     <Shell active="banknotes" publicView>
       <h1 className="text-3xl font-bold">{t("العملات الورقية", "Banknotes")}</h1>
@@ -93,9 +116,11 @@ function Page() {
           aria-label={t("تصفية القارة", "Filter continent")}
           value={continent}
           onChange={(e) => {
-            setContinent(e.target.value);
+            const nextContinent = e.target.value;
+            setContinent(nextContinent);
             setCountry("");
             setPage(1);
+            syncRouteSearch("", nextContinent);
           }}
         >
           <option value="">{t("جميع القارات والتجمعات", "All continents & groups")}</option>
@@ -118,6 +143,7 @@ function Page() {
           onChange={(next) => {
             setCountry(next);
             setPage(1);
+            syncRouteSearch(next, continent);
           }}
         />
         <Input
@@ -132,6 +158,30 @@ function Page() {
           }}
         />
       </div>
+      {selectedCountry && (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+          <div>
+            <h2 className="text-2xl font-bold">{countryName(selectedCountry, lang)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {countryNotesCount
+                ? t(
+                    `${countryNotesCount} عملة ورقية منشورة · مرتبة حسب Pick ID`,
+                    `${countryNotesCount} published banknotes · sorted by Pick ID`,
+                  )
+                : t(
+                    "لم تُنشر عملات ورقية لهذا البلد بعد",
+                    "No published banknotes for this country yet",
+                  )}
+            </p>
+          </div>
+          <CountryIdentityBadges
+            country={selectedCountry}
+            continents={geography.continents}
+            links={geography.links}
+            notesCount={countryNotesCount}
+          />
+        </section>
+      )}
       <Pagination total={rows.length} page={current} onChange={setPage} />
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {pageItems(rows, current).map((n) => (
@@ -172,7 +222,12 @@ function Page() {
       </div>
       {!rows.length && (
         <p className="py-16 text-center text-muted-foreground">
-          {t("لا توجد عملات منشورة مطابقة", "No matching published banknotes")}
+          {selectedCountry && !search.trim() && !year.trim()
+            ? t(
+                "لم تُنشر عملات ورقية لهذا البلد بعد",
+                "No published banknotes for this country yet",
+              )
+            : t("لا توجد عملات منشورة مطابقة", "No matching published banknotes")}
         </p>
       )}
       <Pagination total={rows.length} page={current} onChange={setPage} />

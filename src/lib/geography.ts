@@ -76,3 +76,18 @@ export function validCountryCode(code: string) {
 export function currencyDisplay(country: Pick<Country, "currency_icon" | "currency_code">) {
   return country.currency_icon || country.currency_code || "—";
 }
+export function countryFlagUrl(
+  country: Pick<Country, "animated_flag" | "flag_image">,
+): string | null {
+  return country.animated_flag?.trim() || country.flag_image?.trim() || null;
+}
+export function safeExternalUrl(url: string | null | undefined): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}

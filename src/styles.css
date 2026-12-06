@@ -723,3 +723,46 @@ button.condition-badge:hover {
     font-size: 0.78rem;
   }
 }
+.country-identity-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.country-identity-btn:hover,
+.country-identity-btn:focus-visible {
+  transform: scale(1.05);
+  outline: none;
+}
+.country-identity-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.country-identity-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  transition: opacity 0.14s ease;
+  z-index: 20;
+}
+[dir="rtl"] .country-identity-tip {
+  transform: translateX(50%);
+}
+.country-identity-btn:hover .country-identity-tip,
+.country-identity-btn:focus-visible .country-identity-tip {
+  opacity: 1;
+}

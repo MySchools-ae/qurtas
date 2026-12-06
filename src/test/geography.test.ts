@@ -10,6 +10,8 @@ import {
   countryDisplayName,
   countryName,
   sortCountriesByDisplayName,
+  countryFlagUrl,
+  safeExternalUrl,
 } from "@/lib/geography";
 import { langDir, localizedValue, parseStoredLang } from "@/lib/i18n";
 describe("Qurtas geography rules", () => {
@@ -160,6 +162,23 @@ describe("Qurtas geography rules", () => {
   it("uses AED when currency icon is absent", () => {
     expect(currencyDisplay({ currency_icon: null, currency_code: "AED" })).toBe("AED");
     expect(currencyDisplay({ currency_icon: "icon.png", currency_code: "AED" })).toBe("icon.png");
+  });
+  it("prefers animated flag and falls back to static flag image", () => {
+    expect(
+      countryFlagUrl({
+        animated_flag: "https://example.org/uae.gif",
+        flag_image: "https://example.org/uae.png",
+      }),
+    ).toBe("https://example.org/uae.gif");
+    expect(
+      countryFlagUrl({ animated_flag: "  ", flag_image: "https://example.org/uae.png" }),
+    ).toBe("https://example.org/uae.png");
+    expect(countryFlagUrl({ animated_flag: null, flag_image: null })).toBe(null);
+  });
+  it("accepts only http/https external country URLs", () => {
+    expect(safeExternalUrl("https://u.ae/en")).toBe("https://u.ae/en");
+    expect(safeExternalUrl("javascript:alert(1)")).toBe(null);
+    expect(safeExternalUrl("")).toBe(null);
   });
   it("maps language to direction and falls back cleanly for localized labels", () => {
     expect(langDir("ar")).toBe("rtl");

@@ -1,16 +1,22 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
+import { publicGeographyOptions } from "@/lib/geography.queries";
 import { issueTypeLabel, noteImages, videoEmbed } from "@/lib/qurtapedia";
 import { displayBanknoteIssueDate } from "@/lib/date";
 import { Shell } from "@/components/geography/shell";
+import { CountryIdentityBadges } from "@/components/geography/country-identity-badges";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
 import { ImageViewer } from "@/components/qurtapedia/image-viewer";
 import { SafeArticle } from "@/components/qurtapedia/safe-article";
 export const Route = createFileRoute("/banknotes/$slug")({
   loader: async ({ context, params }) => {
-    const notes = await context.queryClient.ensureQueryData(publicNotesOptions);
+    const [notes] = await Promise.all([
+      context.queryClient.ensureQueryData(publicNotesOptions),
+      context.queryClient.ensureQueryData(publicGeographyOptions),
+    ]);
     const note = notes.find((n) => n.slug === params.slug);
     if (!note) throw notFound();
     return note;
@@ -42,8 +48,14 @@ export const Route = createFileRoute("/banknotes/$slug")({
 });
 function Page() {
   const n = Route.useLoaderData(),
+    { data: notes } = useSuspenseQuery(publicNotesOptions),
+    { data: geography } = useSuspenseQuery(publicGeographyOptions),
     { isAr, t, pick } = useLang();
   const [selected, setSelected] = useState<{ url: string; label: string } | null>(null);
+  const country = geography.countries.find((c) => c.id === n.country_id);
+  const countryNotesCount = country
+    ? notes.filter((item) => item.country_id === country.id).length
+    : 0;
   const images = [
     ...(n.front_face ? [{ url: n.front_face, label: t("الوجه الأمامي", "Front Face") }] : []),
     ...(n.back_face ? [{ url: n.back_face, label: t("الوجه الخلفي", "Back Face") }] : []),
@@ -58,15 +70,26 @@ function Page() {
       <Button asChild variant="ghost">
         <Link to="/banknotes">{t("العودة للعملات", "Back to Banknotes")}</Link>
       </Button>
-      <header className="mb-7 mt-4 border-b pb-5">
-        <h1 className="text-3xl font-bold">
-          {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
-        </h1>
-        <p className="mt-3 break-all text-gold">
-          <span dir="ltr" className="inline-block">
-            {n.q_id}
-          </span>
-        </p>
+      <header className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold">
+            {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
+          </h1>
+          <p className="mt-3 break-all text-gold">
+            <span dir="ltr" className="inline-block">
+              {n.q_id}
+            </span>
+          </p>
+        </div>
+        {country && (
+          <CountryIdentityBadges
+            country={country}
+            continents={geography.continents}
+            links={geography.links}
+            notesCount={countryNotesCount}
+            showBanknotesLink
+          />
+        )}
       </header>
       <div className="grid gap-5 md:grid-cols-2">
         {images.map((image, i) => (

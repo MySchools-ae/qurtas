@@ -20,6 +20,20 @@ export function issueTypeLabel(value: string | null | undefined, isAr: boolean):
 export function buildQId(code: string, year: string, value: string, pick: string) {
   return [code.trim().toUpperCase(), year.trim(), value.trim(), pick.trim()].join("-");
 }
+const pickCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+export function comparePickId(a: string, b: string): number {
+  return pickCollator.compare(a.trim(), b.trim());
+}
+export function sortNotesByPickId<
+  T extends { pick_id: string; year_released: number; q_id: string },
+>(notes: T[]): T[] {
+  return [...notes].sort(
+    (a, b) =>
+      comparePickId(a.pick_id, b.pick_id) ||
+      a.year_released - b.year_released ||
+      pickCollator.compare(a.q_id, b.q_id),
+  );
+}
 export function noteImages(value: unknown): NoteImage[] {
   return (
     z
