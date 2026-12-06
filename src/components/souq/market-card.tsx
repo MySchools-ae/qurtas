@@ -147,13 +147,13 @@ export function MarketCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-8 text-muted-foreground hover:bg-accent hover:text-primary"
+                      className="size-12 text-muted-foreground [&_svg]:size-10 hover:bg-accent hover:text-primary"
                       aria-label={t(`شرح رمز: ${pick(c.name_ar, c.name_en)}`, `Explain symbol: ${pick(c.name_ar, c.name_en)}`)}
                       onClick={() =>
                         setSelectedCondition(guideEntries.find((entry) => entry.id === c.id) ?? null)
                       }
                     >
-                      <ConditionIcon icon={c.icon} className="size-5" />
+                      <ConditionIcon icon={c.icon} className="size-10" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{pick(c.name_ar, c.name_en)}</TooltipContent>
