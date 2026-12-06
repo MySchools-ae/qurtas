@@ -7,11 +7,13 @@ import { toast } from "sonner";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLang } from "@/lib/i18n";
 import { adminSouqOptions } from "@/lib/souq.queries";
 import { saveSouqLookup, archiveSouqLookup } from "@/lib/souq.functions";
-import { ConditionIcon, conditionIcons } from "./market-card";
+import { ConditionIcon } from "./condition-icon";
+import { conditionGuideInfo, conditionIconKeys, type ConditionIconKey } from "@/lib/condition-guide";
 export type LookupTable = "souq_headlines" | "souq_grades" | "souq_conditions";
 export function LookupEditor({ table }: { table: LookupTable }) {
   const { data: market } = useSuspenseQuery(adminSouqOptions);
@@ -27,7 +29,9 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       qurtas_scale: "",
       summary_ar: "",
       summary_en: "",
-      icon: "fold" as keyof typeof conditionIcons,
+      detail_desc_ar: "",
+      detail_desc_en: "",
+      icon: "folds" as ConditionIconKey,
     }),
     [id, setId] = useState<number | undefined>(),
     [busy, setBusy] = useState(false),
@@ -41,10 +45,12 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           qurtas_scale: "",
           summary_ar: "",
           summary_en: "",
+          detail_desc_ar: "",
+          detail_desc_en: "",
           icon: "",
         }))
       : table === "souq_grades"
-        ? market.grades.map((r) => ({ ...r, icon: "" }))
+        ? market.grades.map((r) => ({ ...r, detail_desc_ar: "", detail_desc_en: "", icon: "" }))
         : market.conditions.map((r) => ({
             ...r,
             code: "",
@@ -72,7 +78,9 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       qurtas_scale: "",
       summary_ar: "",
       summary_en: "",
-      icon: "fold",
+      detail_desc_ar: "",
+      detail_desc_en: "",
+      icon: "folds",
     });
   }
   return (
@@ -178,26 +186,52 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           </>
         )}
         {table === "souq_conditions" && (
-          <fieldset>
-            <legend className="mb-2 text-sm">{t("الأيقونة", "Icon")}</legend>
-            <div className="flex flex-wrap gap-1">
-              {Object.keys(conditionIcons).map((icon) => (
-                <Button
-                  key={icon}
-                  type="button"
-                  size="icon"
-                  variant={value.icon === icon ? "secondary" : "outline"}
-                  aria-label={icon}
-                  title={icon}
-                  onClick={() =>
-                    setValue((v) => ({ ...v, icon: icon as keyof typeof conditionIcons }))
-                  }
-                >
-                  <ConditionIcon icon={icon} />
-                </Button>
-              ))}
-            </div>
-          </fieldset>
+          <>
+            <label className="space-y-2 text-sm sm:col-span-2">
+              {t("الشرح المفصل بالعربية", "Arabic detailed description")}
+              <Textarea
+                rows={3}
+                maxLength={5000}
+                aria-label={t("الشرح المفصل بالعربية", "Arabic detailed description")}
+                dir="rtl"
+                value={value.detail_desc_ar}
+                onChange={(e) => setValue((v) => ({ ...v, detail_desc_ar: e.target.value }))}
+              />
+            </label>
+            <label className="space-y-2 text-sm sm:col-span-2">
+              {t("الشرح المفصل بالإنجليزية", "English detailed description")}
+              <Textarea
+                rows={3}
+                maxLength={5000}
+                aria-label={t("الشرح المفصل بالإنجليزية", "English detailed description")}
+                dir="ltr"
+                value={value.detail_desc_en}
+                onChange={(e) => setValue((v) => ({ ...v, detail_desc_en: e.target.value }))}
+              />
+            </label>
+            <fieldset className="sm:col-span-2 lg:col-span-4">
+              <legend className="mb-2 text-sm">{t("الأيقونة", "Icon")}</legend>
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+                {conditionIconKeys.map((icon) => (
+                  <Button
+                    key={icon}
+                    type="button"
+                    size="icon"
+                    variant={value.icon === icon ? "secondary" : "outline"}
+                    aria-label={icon}
+                    title={pick(
+                      conditionGuideInfo.find((item) => item.icon === icon)?.nameAr ?? icon,
+                      conditionGuideInfo.find((item) => item.icon === icon)?.nameEn ?? icon,
+                    )}
+                    aria-pressed={value.icon === icon}
+                    onClick={() => setValue((v) => ({ ...v, icon }))}
+                  >
+                    <ConditionIcon icon={icon} className="size-6" />
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+          </>
         )}
         <div className="flex items-end gap-2">
           <Button type="submit" disabled={busy}>
@@ -245,7 +279,9 @@ export function LookupEditor({ table }: { table: LookupTable }) {
                     qurtas_scale: r.qurtas_scale,
                     summary_ar: r.summary_ar,
                     summary_en: r.summary_en,
-                    icon: r.icon ? (r.icon as keyof typeof conditionIcons) : "fold",
+                    detail_desc_ar: r.detail_desc_ar,
+                    detail_desc_en: r.detail_desc_en,
+                    icon: r.icon ? (r.icon as ConditionIconKey) : "folds",
                   });
                 }}
               >

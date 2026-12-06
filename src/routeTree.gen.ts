@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BanknotesRouteImport } from './routes/banknotes'
+import { Route as EfficienciesRouteImport } from './routes/efficiencies'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SouqRouteImport } from './routes/souq'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
@@ -50,6 +51,11 @@ const AuthRoute = AuthRouteImport.update({
 const BanknotesRoute = BanknotesRouteImport.update({
   id: '/banknotes',
   path: '/banknotes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EfficienciesRoute = EfficienciesRouteImport.update({
+  id: '/efficiencies',
+  path: '/efficiencies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
+  '/efficiencies': typeof EfficienciesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/efficiencies': typeof EfficienciesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
+  '/efficiencies': typeof EfficienciesRoute
   '/reset-password': typeof ResetPasswordRoute
   '/souq': typeof SouqRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/banknotes'
+    | '/efficiencies'
     | '/reset-password'
     | '/souq'
     | '/continents'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/efficiencies'
     | '/reset-password'
     | '/souq'
     | '/continents'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/banknotes'
+    | '/efficiencies'
     | '/reset-password'
     | '/souq'
     | '/_authenticated/continents'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BanknotesRoute: typeof BanknotesRouteWithChildren
+  EfficienciesRoute: typeof EfficienciesRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/banknotes'
       fullPath: '/banknotes'
       preLoaderRoute: typeof BanknotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/efficiencies': {
+      id: '/efficiencies'
+      path: '/efficiencies'
+      fullPath: '/efficiencies'
+      preLoaderRoute: typeof EfficienciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -424,6 +444,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BanknotesRoute: BanknotesRouteWithChildren,
+  EfficienciesRoute: EfficienciesRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,

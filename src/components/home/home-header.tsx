@@ -81,6 +81,9 @@ export function HomeHeader({
       >
         {t("دليل المقتني", "Collector's Guide")}
       </Link>
+      <Link to="/efficiencies" className="home-nav-link" onClick={() => setMenuOpen(false)}>
+        {t("دليل الرموز", "Symbols Guide")}
+      </Link>
       <Link
         to="/guide/$slug"
         params={{ slug: "faq" }}

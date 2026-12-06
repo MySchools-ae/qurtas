@@ -20,7 +20,7 @@ import {
 } from "@/lib/souq";
 import { saveSouqItem } from "@/lib/souq.functions";
 import { useLang } from "@/lib/i18n";
-import { ConditionIcon } from "./market-card";
+import { ConditionIcon } from "./condition-icon";
 import { GradeSelect } from "./grade-select";
 export function ItemForm({
   item,

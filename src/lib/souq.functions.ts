@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { souqSchema } from "./souq";
+import { conditionIconKeys } from "./condition-guide";
 async function readMarket(client: SupabaseClient<Database>, admin = false) {
   const itemsQuery = client
     .from("souq_items")
@@ -112,7 +113,9 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
         qurtas_scale: z.string().trim().max(150).default(""),
         summary_ar: z.string().trim().max(2000).default(""),
         summary_en: z.string().trim().max(2000).default(""),
-        icon: z.enum(["pin", "pen", "drop", "fold", "star", "shield"]).default("fold"),
+        detail_desc_ar: z.string().trim().max(5000).default(""),
+        detail_desc_en: z.string().trim().max(5000).default(""),
+        icon: z.enum(conditionIconKeys).default("folds"),
       })
       .refine(
         (v) => v.table !== "souq_grades" || Boolean(v.code),
@@ -121,8 +124,20 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const { table, id, name_ar, name_en, code, pmg_scale, qurtas_scale, summary_ar, summary_en, icon } =
-      data;
+    const {
+      table,
+      id,
+      name_ar,
+      name_en,
+      code,
+      pmg_scale,
+      qurtas_scale,
+      summary_ar,
+      summary_en,
+      detail_desc_ar,
+      detail_desc_en,
+      icon,
+    } = data;
     const r =
       table === "souq_headlines"
         ? id
@@ -153,13 +168,13 @@ export const saveSouqLookup = createServerFn({ method: "POST" })
           : id
             ? await context.supabase
                 .from("souq_conditions")
-                .update({ name_ar, name_en, icon })
+                .update({ name_ar, name_en, icon, detail_desc_ar, detail_desc_en })
                 .eq("id", id)
                 .select("id")
                 .single()
             : await context.supabase
                 .from("souq_conditions")
-                .insert({ name_ar, name_en, icon })
+                .insert({ name_ar, name_en, icon, detail_desc_ar, detail_desc_en })
                 .select("id")
                 .single();
     if (r.error) throw new Error(r.error.message);

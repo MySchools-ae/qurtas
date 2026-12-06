@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
-import { ShoppingCart, Pin, PenLine, Droplet, Origami, Star, ShieldCheck } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CountryFlag } from "@/components/geography/country-select";
 import { MarketImage } from "./market-image";
+import { ConditionIcon } from "./condition-icon";
+import { ConditionDetailsDialog } from "./condition-details-dialog";
 import { useLang } from "@/lib/i18n";
 import { formatAmount, useCurrency } from "@/lib/currency";
 import { CurrencyMark } from "@/components/storefront/currency-mark";
@@ -20,18 +22,10 @@ import type { getPublicNotes } from "@/lib/qurtapedia.functions";
 import type { Country } from "@/lib/geography";
 import { countryName } from "@/lib/geography";
 import { noteImages } from "@/lib/qurtapedia";
-export const conditionIcons = {
-  pin: Pin,
-  pen: PenLine,
-  drop: Droplet,
-  fold: Origami,
-  star: Star,
-  shield: ShieldCheck,
-};
-export function ConditionIcon({ icon }: { icon: string }) {
-  const Icon = conditionIcons[icon as keyof typeof conditionIcons] ?? Origami;
-  return <Icon className="size-4" />;
-}
+import { mergeConditionGuide, type ConditionGuideEntry } from "@/lib/condition-guide";
+
+export { ConditionIcon } from "./condition-icon";
+
 export type PublicNote = Awaited<ReturnType<typeof getPublicNotes>>[number];
 export function MarketCard({
   item,
@@ -58,10 +52,12 @@ export function MarketCard({
 }) {
   const { t, pick, lang } = useLang();
   const { currency } = useCurrency();
+  const [selectedCondition, setSelectedCondition] = useState<ConditionGuideEntry | null>(null);
   const price = salePrice(item);
   const grade = grades.find((g) => g.id === item.grade_id);
   const gradeSummary = grade ? pick(grade.summary_ar, grade.summary_en) : "";
   const headline = headlines.find((h) => h.id === item.headline_id);
+  const guideEntries = mergeConditionGuide(conditions);
   const images = [
     item.front_face,
     item.back_face,
@@ -142,7 +138,7 @@ export function MarketCard({
           </p>
         )}
         <TooltipProvider>
-          <div className="flex min-h-7 justify-center gap-3">
+          <div className="flex min-h-7 flex-wrap justify-center gap-2">
             {conditions
               .filter((c) => item.condition_ids.includes(c.id))
               .map((c) => (
@@ -151,10 +147,13 @@ export function MarketCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-7 text-muted-foreground"
-                      aria-label={pick(c.name_ar, c.name_en)}
+                      className="size-8 text-muted-foreground hover:bg-accent hover:text-primary"
+                      aria-label={t(`شرح رمز: ${pick(c.name_ar, c.name_en)}`, `Explain symbol: ${pick(c.name_ar, c.name_en)}`)}
+                      onClick={() =>
+                        setSelectedCondition(guideEntries.find((entry) => entry.id === c.id) ?? null)
+                      }
                     >
-                      <ConditionIcon icon={c.icon} />
+                      <ConditionIcon icon={c.icon} className="size-5" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{pick(c.name_ar, c.name_en)}</TooltipContent>
@@ -195,6 +194,7 @@ export function MarketCard({
           </p>
         )}
       </div>
+      <ConditionDetailsDialog entry={selectedCondition} onClose={() => setSelectedCondition(null)} />
     </article>
   );
 }

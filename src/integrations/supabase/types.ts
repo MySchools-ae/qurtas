@@ -387,6 +387,8 @@ export type Database = {
       souq_conditions: {
         Row: {
           deleted_at: string | null
+          detail_desc_ar: string
+          detail_desc_en: string
           icon: string
           id: number
           name_ar: string
@@ -395,6 +397,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           deleted_at?: string | null
+          detail_desc_ar?: string
+          detail_desc_en?: string
           icon?: string
           id?: number
           name_ar: string
@@ -402,6 +406,8 @@ export type Database = {
         }
         Update: {
           deleted_at?: string | null
+          detail_desc_ar?: string
+          detail_desc_en?: string
           icon?: string
           id?: number
           name_ar?: string

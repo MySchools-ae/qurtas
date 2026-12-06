@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { SlidersHorizontal, Search, ShoppingCart, RotateCcw, Store } from "lucide-react";
+import { SlidersHorizontal, Search, ShoppingCart, RotateCcw, Store, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { HomeHeader } from "@/components/home/home-header";
 import { HomeFooter } from "@/components/home/home-footer";
@@ -22,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getSouqAccess } from "@/lib/souq.functions";
 import { MarketCard } from "./market-card";
 import { MarketCart, type CartEntry } from "./cart";
+import { ConditionGuideDialog } from "./condition-guide";
 export function MarketPage() {
   const { data: market } = useSuspenseQuery(publicSouqOptions),
     { data: notes } = useSuspenseQuery(publicNotesOptions),
@@ -33,6 +34,7 @@ export function MarketPage() {
     [expanded, setExpanded] = useState(false),
     [page, setPage] = useState(1),
     [cartOpen, setCartOpen] = useState(false),
+    [guideOpen, setGuideOpen] = useState(false),
     [entries, setEntries] = useState<CartEntry[]>([]),
     [hydrated, setHydrated] = useState(false);
   const accessFn = useServerFn(getSouqAccess);
@@ -167,6 +169,10 @@ export function MarketPage() {
             <h1 className="text-3xl font-extrabold md:text-4xl">{t("سوق قرطاس", "Souq Qurtas")}</h1>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setGuideOpen(true)}>
+              <BookOpen />
+              {t("دليل المواصفات والرموز", "Specifications & symbols guide")}
+            </Button>
             {access?.admin && (
               <Button asChild variant="outline">
                 <Link to="/souq-admin">{t("إدارة السوق", "Manage market")}</Link>
@@ -331,6 +337,11 @@ export function MarketPage() {
         <Pagination total={rows.length} page={current} onChange={setPage} />
       </main>
       <HomeFooter />
+      <ConditionGuideDialog
+        conditions={market.conditions}
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+      />
       <MarketCart
         admin={access?.admin ?? false}
         open={cartOpen}
