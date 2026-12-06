@@ -304,6 +304,16 @@ export function normalizeConditionIcon(icon: string): ConditionIconKey {
 
 export type ConditionGuideEntry = ConditionGuideInfo & { id?: number };
 
+export type ConditionTone = "gold" | "trust" | "technical" | "neutral";
+
+export function conditionTone(icon: string): ConditionTone {
+  const key = normalizeConditionIcon(icon);
+  if (key === "certificate" || key === "shipping-refund") return "trust";
+  if (["special-serial", "governor-signature", "limited", "special-choice", "rare", "memorial"].includes(key)) return "gold";
+  if (["polymer", "security-tape", "uncut", "replacement", "withdrawn"].includes(key)) return "technical";
+  return "neutral";
+}
+
 export function mergeConditionGuide(rows: SouqCondition[]): ConditionGuideEntry[] {
   return conditionGuideInfo.map((info) => {
     const row = rows.find((condition) => normalizeConditionIcon(condition.icon) === info.icon);

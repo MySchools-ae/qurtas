@@ -10,6 +10,7 @@ import { ConditionExampleGallery } from "@/components/souq/condition-examples";
 import type { SouqCondition } from "@/lib/souq";
 import {
   filterConditionGuide,
+  conditionTone,
   filterSerialPatterns,
   mergeConditionGuide,
   serialPatterns,
@@ -84,13 +85,13 @@ export function ConditionGuide({ conditions, compact = false }: { conditions: So
           </p>
           <div className={cn("mt-4 grid gap-5", !compact && "lg:grid-cols-2")}>
             {visibleConditions.map((entry) => (
-              <article key={entry.icon} className="overflow-hidden rounded-lg border bg-card shadow-sm">
-                <div className="flex items-start gap-4 border-b bg-muted/45 p-4">
-                  <span className="grid size-14 shrink-0 place-items-center rounded-md border bg-card text-gold">
+              <article key={entry.icon} data-condition-tone={conditionTone(entry.icon)} className="condition-panel overflow-hidden rounded-lg border bg-card shadow-sm">
+                <div className="condition-panel-header flex items-start gap-4 border-b p-4">
+                  <span data-condition-tone={conditionTone(entry.icon)} className="condition-tone condition-badge grid size-14 shrink-0 place-items-center rounded-md border">
                     <ConditionIcon icon={entry.icon} className="size-10" />
                   </span>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-semibold uppercase text-primary">
+                    <span data-condition-tone={conditionTone(entry.icon)} className="condition-tone text-[10px] font-semibold uppercase">
                       {categoryLabel(entry.category)}
                     </span>
                     <h2 className="mt-1 text-base font-bold leading-7">{pick(entry.nameAr, entry.nameEn)}</h2>

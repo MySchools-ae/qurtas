@@ -36,3 +36,4 @@
 - Count one item inspection per visitor per UTC day through the role-aware visit RPC; admin inspections never increment counters.
 - Cart entries are local purchase requests, not inventory reservations or paid orders; revalidate availability against current published inventory before displaying quantities.
 - Keep condition names as bilingual short descriptions and the detail fields as the full guide text; share the vector symbols and example gallery between the market cards, quick guide, and full reference page.
+- Resolve condition colors through the shared icon-based tone helper and semantic CSS tokens across all surfaces; color must distinguish benefits from physical observations without changing stored categories.

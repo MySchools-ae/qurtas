@@ -22,7 +22,7 @@ import type { getPublicNotes } from "@/lib/qurtapedia.functions";
 import type { Country } from "@/lib/geography";
 import { countryName } from "@/lib/geography";
 import { noteImages } from "@/lib/qurtapedia";
-import { mergeConditionGuide, type ConditionGuideEntry } from "@/lib/condition-guide";
+import { conditionTone, mergeConditionGuide, type ConditionGuideEntry } from "@/lib/condition-guide";
 
 export { ConditionIcon } from "./condition-icon";
 
@@ -147,7 +147,8 @@ export function MarketCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-12 text-muted-foreground [&_svg]:size-10 hover:bg-accent hover:text-primary"
+                      className="condition-tone condition-badge size-12 [&_svg]:size-10"
+                      data-condition-tone={conditionTone(c.icon)}
                       aria-label={t(`شرح رمز: ${pick(c.name_ar, c.name_en)}`, `Explain symbol: ${pick(c.name_ar, c.name_en)}`)}
                       onClick={() =>
                         setSelectedCondition(guideEntries.find((entry) => entry.id === c.id) ?? null)
@@ -156,7 +157,7 @@ export function MarketCard({
                       <ConditionIcon icon={c.icon} className="size-10" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{pick(c.name_ar, c.name_en)}</TooltipContent>
+                  <TooltipContent className="condition-tone condition-tooltip" data-condition-tone={conditionTone(c.icon)}>{pick(c.name_ar, c.name_en)}</TooltipContent>
                 </Tooltip>
               ))}
           </div>

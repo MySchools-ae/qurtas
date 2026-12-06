@@ -3,7 +3,7 @@ import { Expand, ImageIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ConditionIcon } from "@/components/souq/condition-icon";
 import { conditionExamples } from "@/lib/condition-examples";
-import type { ConditionGuideEntry } from "@/lib/condition-guide";
+import { conditionTone, type ConditionGuideEntry } from "@/lib/condition-guide";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ export function ConditionExampleGallery({
 
   if (!images.length) {
     return (
-      <div className="flex min-h-36 items-center justify-center gap-5 rounded-md border border-dashed bg-muted/60 p-6 text-gold">
+      <div data-condition-tone={conditionTone(entry.icon)} className="condition-tone condition-badge flex min-h-36 items-center justify-center gap-5 rounded-md border border-dashed p-6">
         <ConditionIcon icon={entry.icon} className="size-16" />
         <div className="max-w-44 text-sm text-muted-foreground">
           <ImageIcon className="mb-2 size-4" />

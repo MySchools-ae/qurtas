@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { normalizeConditionIcon } from "@/lib/condition-guide";
+import { conditionTone, normalizeConditionIcon } from "@/lib/condition-guide";
 import { cn } from "@/lib/utils";
 
 function Banknote({ children }: { children?: ReactNode }) {
@@ -89,7 +89,8 @@ export function ConditionIcon({ icon, className }: { icon: string; className?: s
       strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("size-5 shrink-0", className)}
+      className={cn("condition-tone size-5 shrink-0", className)}
+      data-condition-tone={conditionTone(icon)}
       aria-hidden="true"
     >
       <Markings icon={normalizeConditionIcon(icon)} />
