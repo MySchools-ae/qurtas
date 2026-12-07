@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { adminNotesOptions } from "@/lib/qurtapedia.queries";
 import { adminGeographyOptions } from "@/lib/geography.queries";
 import { NoteDashboard } from "@/components/qurtapedia/note-dashboard";
-export const Route = createFileRoute("/_authenticated/qurtapedia")({
+export const Route = createFileRoute("/_authenticated/qurtapedia-admin")({
   head: () => ({
     meta: [
       { title: "موسوعة قرطاس | إدارة العملات الورقية" },

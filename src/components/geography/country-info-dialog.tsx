@@ -195,7 +195,7 @@ export function CountryInfoDialog({
             {showBanknotesLink && (
               <Button asChild size="sm">
                 <Link
-                  to="/banknotes"
+                  to="/qurtapedia"
                   search={{ country: country.id }}
                   onClick={() => onOpenChange(false)}
                 >

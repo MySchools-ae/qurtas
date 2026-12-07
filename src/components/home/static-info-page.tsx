@@ -42,7 +42,7 @@ export function StaticInfoPage({ page }: { page: StaticPage }) {
           ))}
           <div className="mt-10 flex flex-wrap gap-3 border-t pt-6">
             <Button asChild className="bg-gold text-primary-foreground hover:bg-gold/90">
-              <Link to="/banknotes">{t("استكشف الموسوعة", "Explore the encyclopedia")}</Link>
+              <Link to="/qurtapedia">{t("استكشف الموسوعة", "Explore the encyclopedia")}</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/">

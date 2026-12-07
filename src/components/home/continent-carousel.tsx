@@ -69,7 +69,7 @@ export function ContinentCarousel({
               className="continent-showcase group"
               onClick={() =>
                 void navigate({
-                  to: "/banknotes",
+                  to: "/qurtapedia",
                   search: { continent: continent.id },
                 })
               }

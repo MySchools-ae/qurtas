@@ -15,7 +15,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/policies/privacy", "/guide/faq", "/banknotes/"])(
+  it.each(["/policies/privacy", "/guide/faq", "/qurtapedia/", "/qurtapedia-admin"])(
     "matches the public route %s",
     (path) => {
       const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });

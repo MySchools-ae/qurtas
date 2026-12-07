@@ -54,7 +54,7 @@ export function HomeHeader({
 
   function browse() {
     void navigate({
-      to: "/banknotes",
+      to: "/qurtapedia",
       search: {
         ...(country ? { country } : {}),
         ...(continent ? { continent } : {}),
@@ -67,8 +67,8 @@ export function HomeHeader({
       <Link to="/" className="home-nav-link" onClick={() => setMenuOpen(false)}>
         {t("الرئيسية", "Home")}
       </Link>
-      <Link to="/banknotes" className="home-nav-link" onClick={() => setMenuOpen(false)}>
-        {t("موسوعة قرطاس", "Qurtas Encyclopedia")}
+      <Link to="/qurtapedia" className="home-nav-link" onClick={() => setMenuOpen(false)}>
+        {t("موسوعة قرطاس", "QurtaPedia")}
       </Link>
       <Link to="/souq" className="home-nav-link" onClick={() => setMenuOpen(false)}>
         {t("سوق قرطاس", "Souq Qurtas")}

@@ -15,11 +15,12 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BanknotesRouteImport } from './routes/banknotes'
 import { Route as EfficienciesRouteImport } from './routes/efficiencies'
+import { Route as QurtapediaRouteImport } from './routes/qurtapedia'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SouqRouteImport } from './routes/souq'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
-import { Route as AuthenticatedQurtapediaRouteImport } from './routes/_authenticated/qurtapedia'
+import { Route as AuthenticatedQurtapediaAdminRouteImport } from './routes/_authenticated/qurtapedia-admin'
 import { Route as AuthenticatedSouqAdminRouteImport } from './routes/_authenticated/souq-admin'
 import { Route as AuthenticatedSouqConditionsRouteImport } from './routes/_authenticated/souq-conditions'
 import { Route as AuthenticatedSouqGradesRouteImport } from './routes/_authenticated/souq-grades'
@@ -28,6 +29,8 @@ import { Route as BanknotesIndexRouteImport } from './routes/banknotes/index'
 import { Route as BanknotesSlugRouteImport } from './routes/banknotes/$slug'
 import { Route as GuideSlugRouteImport } from './routes/guide.$slug'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
+import { Route as QurtapediaIndexRouteImport } from './routes/qurtapedia/index'
+import { Route as QurtapediaSlugRouteImport } from './routes/qurtapedia/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +61,11 @@ const EfficienciesRoute = EfficienciesRouteImport.update({
   path: '/efficiencies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QurtapediaRoute = QurtapediaRouteImport.update({
+  id: '/qurtapedia',
+  path: '/qurtapedia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -78,11 +86,12 @@ const AuthenticatedCountriesRoute = AuthenticatedCountriesRouteImport.update({
   path: '/countries',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedQurtapediaRoute = AuthenticatedQurtapediaRouteImport.update({
-  id: '/qurtapedia',
-  path: '/qurtapedia',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedQurtapediaAdminRoute =
+  AuthenticatedQurtapediaAdminRouteImport.update({
+    id: '/qurtapedia-admin',
+    path: '/qurtapedia-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSouqAdminRoute = AuthenticatedSouqAdminRouteImport.update({
   id: '/souq-admin',
   path: '/souq-admin',
@@ -125,6 +134,16 @@ const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
   path: '/policies/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QurtapediaIndexRoute = QurtapediaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => QurtapediaRoute,
+} as any)
+const QurtapediaSlugRoute = QurtapediaSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => QurtapediaRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -132,11 +151,12 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
   '/efficiencies': typeof EfficienciesRoute
+  '/qurtapedia': typeof QurtapediaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
-  '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
   '/souq-grades': typeof AuthenticatedSouqGradesRoute
@@ -144,7 +164,9 @@ export interface FileRoutesByFullPath {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes/': typeof BanknotesIndexRoute
+  '/qurtapedia/': typeof QurtapediaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -155,7 +177,7 @@ export interface FileRoutesByTo {
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
-  '/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
   '/souq-grades': typeof AuthenticatedSouqGradesRoute
@@ -163,7 +185,9 @@ export interface FileRoutesByTo {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes': typeof BanknotesIndexRoute
+  '/qurtapedia': typeof QurtapediaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -173,11 +197,12 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/banknotes': typeof BanknotesRouteWithChildren
   '/efficiencies': typeof EfficienciesRoute
+  '/qurtapedia': typeof QurtapediaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/souq': typeof SouqRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
-  '/_authenticated/qurtapedia': typeof AuthenticatedQurtapediaRoute
+  '/_authenticated/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/_authenticated/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/_authenticated/souq-conditions': typeof AuthenticatedSouqConditionsRoute
   '/_authenticated/souq-grades': typeof AuthenticatedSouqGradesRoute
@@ -185,7 +210,9 @@ export interface FileRoutesById {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes/': typeof BanknotesIndexRoute
+  '/qurtapedia/': typeof QurtapediaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -195,11 +222,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/banknotes'
     | '/efficiencies'
+    | '/qurtapedia'
     | '/reset-password'
     | '/souq'
     | '/continents'
     | '/countries'
-    | '/qurtapedia'
+    | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
     | '/souq-grades'
@@ -207,7 +235,9 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtapedia/$slug'
     | '/banknotes/'
+    | '/qurtapedia/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -218,7 +248,7 @@ export interface FileRouteTypes {
     | '/souq'
     | '/continents'
     | '/countries'
-    | '/qurtapedia'
+    | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
     | '/souq-grades'
@@ -226,7 +256,9 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtapedia/$slug'
     | '/banknotes'
+    | '/qurtapedia'
   id:
     | '__root__'
     | '/'
@@ -235,11 +267,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/banknotes'
     | '/efficiencies'
+    | '/qurtapedia'
     | '/reset-password'
     | '/souq'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
-    | '/_authenticated/qurtapedia'
+    | '/_authenticated/qurtapedia-admin'
     | '/_authenticated/souq-admin'
     | '/_authenticated/souq-conditions'
     | '/_authenticated/souq-grades'
@@ -247,7 +280,9 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtapedia/$slug'
     | '/banknotes/'
+    | '/qurtapedia/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -257,6 +292,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BanknotesRoute: typeof BanknotesRouteWithChildren
   EfficienciesRoute: typeof EfficienciesRoute
+  QurtapediaRoute: typeof QurtapediaRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
@@ -307,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EfficienciesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qurtapedia': {
+      id: '/qurtapedia'
+      path: '/qurtapedia'
+      fullPath: '/qurtapedia'
+      preLoaderRoute: typeof QurtapediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -335,11 +378,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCountriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/qurtapedia': {
-      id: '/_authenticated/qurtapedia'
-      path: '/qurtapedia'
-      fullPath: '/qurtapedia'
-      preLoaderRoute: typeof AuthenticatedQurtapediaRouteImport
+    '/_authenticated/qurtapedia-admin': {
+      id: '/_authenticated/qurtapedia-admin'
+      path: '/qurtapedia-admin'
+      fullPath: '/qurtapedia-admin'
+      preLoaderRoute: typeof AuthenticatedQurtapediaAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/souq-admin': {
@@ -398,13 +441,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PoliciesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qurtapedia/': {
+      id: '/qurtapedia/'
+      path: '/'
+      fullPath: '/qurtapedia/'
+      preLoaderRoute: typeof QurtapediaIndexRouteImport
+      parentRoute: typeof QurtapediaRoute
+    }
+    '/qurtapedia/$slug': {
+      id: '/qurtapedia/$slug'
+      path: '/$slug'
+      fullPath: '/qurtapedia/$slug'
+      preLoaderRoute: typeof QurtapediaSlugRouteImport
+      parentRoute: typeof QurtapediaRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedContinentsRoute: typeof AuthenticatedContinentsRoute
   AuthenticatedCountriesRoute: typeof AuthenticatedCountriesRoute
-  AuthenticatedQurtapediaRoute: typeof AuthenticatedQurtapediaRoute
+  AuthenticatedQurtapediaAdminRoute: typeof AuthenticatedQurtapediaAdminRoute
   AuthenticatedSouqAdminRoute: typeof AuthenticatedSouqAdminRoute
   AuthenticatedSouqConditionsRoute: typeof AuthenticatedSouqConditionsRoute
   AuthenticatedSouqGradesRoute: typeof AuthenticatedSouqGradesRoute
@@ -414,7 +471,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContinentsRoute: AuthenticatedContinentsRoute,
   AuthenticatedCountriesRoute: AuthenticatedCountriesRoute,
-  AuthenticatedQurtapediaRoute: AuthenticatedQurtapediaRoute,
+  AuthenticatedQurtapediaAdminRoute: AuthenticatedQurtapediaAdminRoute,
   AuthenticatedSouqAdminRoute: AuthenticatedSouqAdminRoute,
   AuthenticatedSouqConditionsRoute: AuthenticatedSouqConditionsRoute,
   AuthenticatedSouqGradesRoute: AuthenticatedSouqGradesRoute,
@@ -438,6 +495,20 @@ const BanknotesRouteWithChildren = BanknotesRoute._addFileChildren(
   BanknotesRouteChildren,
 )
 
+interface QurtapediaRouteChildren {
+  QurtapediaSlugRoute: typeof QurtapediaSlugRoute
+  QurtapediaIndexRoute: typeof QurtapediaIndexRoute
+}
+
+const QurtapediaRouteChildren: QurtapediaRouteChildren = {
+  QurtapediaSlugRoute: QurtapediaSlugRoute,
+  QurtapediaIndexRoute: QurtapediaIndexRoute,
+}
+
+const QurtapediaRouteWithChildren = QurtapediaRoute._addFileChildren(
+  QurtapediaRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -445,6 +516,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BanknotesRoute: BanknotesRouteWithChildren,
   EfficienciesRoute: EfficienciesRoute,
+  QurtapediaRoute: QurtapediaRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,

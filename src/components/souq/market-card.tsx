@@ -184,7 +184,7 @@ export function MarketCard({
                   : t("أضف إلى العربة", "Add to cart")}
           </Button>
           <Button asChild variant="outline" onClick={onVisit}>
-            <Link to="/banknotes/$slug" params={{ slug: note.slug }}>
+            <Link to="/qurtapedia/$slug" params={{ slug: note.slug }}>
               {t("التفاصيل", "Details")}
             </Link>
           </Button>

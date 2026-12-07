@@ -87,7 +87,7 @@ function HomePage() {
                   size="lg"
                   className="bg-gold px-7 text-primary-foreground hover:bg-gold/90"
                 >
-                  <Link to="/banknotes">
+                  <Link to="/qurtapedia">
                     <BookOpen className="size-5" />
                     {t("ابدأ استكشاف الموسوعة", "Explore the encyclopedia")}
                     <NavArrow className="size-4" />
@@ -127,7 +127,7 @@ function HomePage() {
               aria-label={
                 heroNote
                   ? noteDisplayName(heroNote, pick)
-                  : t("عملة ورقية من موسوعة قرطاس", "A banknote from Qurtas Encyclopedia")
+                  : t("عملة ورقية من موسوعة قرطاس", "A banknote from QurtaPedia")
               }
             >
               <span className="hero-specimen-label">
@@ -136,7 +136,7 @@ function HomePage() {
               </span>
               {heroNote?.front_face ? (
                 <Link
-                  to="/banknotes/$slug"
+                  to="/qurtapedia/$slug"
                   params={{ slug: heroNote.slug }}
                   className="hero-note-frame"
                 >

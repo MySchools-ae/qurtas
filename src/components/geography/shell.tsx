@@ -24,7 +24,7 @@ export function Shell({
   publicView = false,
 }: {
   children: ReactNode;
-  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "banknotes" | "souq";
+  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "public-qurtapedia" | "souq";
   publicView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -86,7 +86,7 @@ export function Shell({
         </Link>
         <div className="mx-5 border-t border-border" />
         <div className="px-6 pb-3 pt-7 text-xs text-muted-foreground">
-          {publicView ? t("موسوعة قرطاس", "Qurtas Encyclopedia") : t("لوحة الإدارة", "Admin Panel")}
+          {publicView ? t("موسوعة قرطاس", "QurtaPedia") : t("لوحة الإدارة", "Admin Panel")}
         </div>
         <nav className="space-y-2 px-3">
           <Button
@@ -113,20 +113,20 @@ export function Shell({
               variant="ghost"
               className={`nav-item ${active === "qurtapedia" ? "nav-active" : ""}`}
             >
-              <Link to="/qurtapedia" onClick={() => setOpen(false)}>
+              <Link to="/qurtapedia-admin" onClick={() => setOpen(false)}>
                 <BookOpen />
-                {t("إدارة الموسوعة", "Manage Banknotes")}
+                {t("إدارة الموسوعة", "Manage QurtaPedia")}
               </Link>
             </Button>
           )}
           <Button
             asChild
             variant="ghost"
-            className={`nav-item ${active === "banknotes" ? "nav-active" : ""}`}
+            className={`nav-item ${active === "public-qurtapedia" ? "nav-active" : ""}`}
           >
-            <Link to="/banknotes" onClick={() => setOpen(false)}>
+            <Link to="/qurtapedia" onClick={() => setOpen(false)}>
               <BookOpen />
-              {t("العملات الورقية", "Banknotes")}
+              {t("موسوعة قرطاس", "QurtaPedia")}
             </Link>
           </Button>
           <Button
@@ -224,7 +224,7 @@ export function Shell({
                     ? t("سوق قرطاس", "Souq Qurtas")
                     : active === "continents"
                       ? t("القارات والتجمعات", "Continents & Groups")
-                      : t("العملات الورقية", "Banknotes")}
+                      : t("موسوعة قرطاس", "QurtaPedia")}
               </span>
             </div>
           </div>

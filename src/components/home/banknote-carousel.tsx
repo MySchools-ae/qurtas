@@ -95,7 +95,7 @@ export function BanknoteCarousel({
               <article key={note.id} className="banknote-card group">
                 <div className="relative overflow-hidden border-b bg-muted">
                   <Link
-                    to="/banknotes/$slug"
+                    to="/qurtapedia/$slug"
                     params={{ slug: note.slug }}
                     aria-label={noteDisplayName(note, pick)}
                   >
@@ -129,7 +129,7 @@ export function BanknoteCarousel({
                   </div>
                   <h3 className="mt-3 text-lg font-bold leading-relaxed">
                     <Link
-                      to="/banknotes/$slug"
+                      to="/qurtapedia/$slug"
                       params={{ slug: note.slug }}
                       className="transition-colors hover:text-primary"
                     >
@@ -219,7 +219,7 @@ export function BanknoteCarousel({
                   </Button>
                 </div>
                 <Button asChild className="bg-gold text-primary-foreground hover:bg-gold/90">
-                  <Link to="/banknotes/$slug" params={{ slug: preview.slug }}>
+                  <Link to="/qurtapedia/$slug" params={{ slug: preview.slug }}>
                     {t("التفاصيل الكاملة", "Full details")}
                     <NavArrow className="size-4" />
                   </Link>
