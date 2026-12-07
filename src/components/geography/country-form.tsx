@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, Json } from "@/integrations/supabase/types";
-import { sortSuggestion, validCountryCode, type Country, type Geography } from "@/lib/geography";
+import {
+  sortSuggestion,
+  validCountryCode,
+  wikipediaLabel, type Country, type Geography } from "@/lib/geography";
 import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
 import { useLang } from "@/lib/i18n";
 import { MediaField } from "./media-field";
@@ -239,16 +241,25 @@ export function CountryForm({
                 />
               </div>
               <label className="grid gap-2 text-sm">
-                {t("نبذة (عربي)", "About (Arabic)")}
-                <Textarea
+                <span className="font-medium text-link">
+                  {wikipediaLabel(field("name_ar"), "ar")}
+                </span>
+                <Input
+                  type="url"
+                  dir="ltr"
+                  placeholder="https://ar.wikipedia.org/wiki/..."
                   value={field("about_ar")}
                   onChange={(e) => change("about_ar", e.target.value)}
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                About (English)
-                <Textarea
+                <span className="font-medium text-link">
+                  {wikipediaLabel(field("name_en"), "en")}
+                </span>
+                <Input
+                  type="url"
                   dir="ltr"
+                  placeholder="https://en.wikipedia.org/wiki/..."
                   value={field("about_en")}
                   onChange={(e) => change("about_en", e.target.value)}
                 />

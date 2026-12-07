@@ -91,3 +91,20 @@ export function safeExternalUrl(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+export function wikipediaLabel(name: string | null | undefined, lang: "ar" | "en"): string {
+  const prefix = lang === "ar" ? "ويكيبيديا" : "Wikipedia";
+  const trimmed = name?.trim();
+  return trimmed ? `${prefix} ${trimmed}` : prefix;
+}
+export function countryWikipediaLink(
+  country: Pick<Country, "name_ar" | "name_en" | "about_ar" | "about_en">,
+  lang: "ar" | "en",
+): { label: string; url: string } | null {
+  const own = lang === "ar" ? country.about_ar : country.about_en;
+  const other = lang === "ar" ? country.about_en : country.about_ar;
+  const url = safeExternalUrl(own) ?? safeExternalUrl(other);
+  if (!url) return null;
+  const name = lang === "ar" ? country.name_ar || country.name_en : country.name_en || country.name_ar;
+  return { label: wikipediaLabel(name, lang), url };
+}

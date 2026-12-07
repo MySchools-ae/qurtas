@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   countryFlagUrl,
   countryName,
+  countryWikipediaLink,
   safeExternalUrl,
   type Continent,
   type Country,
@@ -53,7 +54,7 @@ export function CountryInfoDialog({
   const nationalDay = formatIsoToDmy(country.national_day);
   const currencyName = pick(country.currency_name_ar, country.currency_name_en);
   const currencyBreaks = pick(country.currency_breaks_ar, country.currency_breaks_en);
-  const about = pick(country.about_ar, country.about_en);
+  const wikipedia = countryWikipediaLink(country, lang);
   const governmentUrl = safeExternalUrl(
     country.government_website_url || country.official_government_website_url,
   );
@@ -152,11 +153,16 @@ export function CountryInfoDialog({
           </section>
         )}
 
-        {about && (
-          <section className="space-y-2">
-            <h3 className="text-base font-bold">{t("نبذة عن البلد", "About")}</h3>
-            <p className="whitespace-pre-line text-sm leading-7 text-foreground/90">{about}</p>
-          </section>
+        {wikipedia && (
+          <a
+            href={wikipedia.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-base font-semibold text-link underline underline-offset-4 hover:opacity-80"
+          >
+            {wikipedia.label}
+            <ExternalLink className="size-4" />
+          </a>
         )}
 
         {country.map_image && (

@@ -25,6 +25,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--primary-foreground);
   --color-gold: var(--gold);
+  --color-link: var(--link);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-topbar: var(--topbar);
@@ -43,6 +44,7 @@
   --primary: oklch(0.625 0.135 164.5);
   --primary-foreground: oklch(1 0 0);
   --gold: oklch(0.662 0.114 80.6);
+  --link: oklch(0.5 0.2 262);
   --secondary: oklch(0.953 0.004 165);
   --muted: oklch(0.962 0.004 160);
   --muted-foreground: oklch(0.55 0.015 165);
@@ -139,6 +141,7 @@ button.condition-badge:hover {
   color: var(--souq-serial, var(--serial-default));
 }
 .dark {
+  --link: oklch(0.72 0.15 255);
   --condition-gold: oklch(0.8 0.1 80.6);
   --condition-trust: oklch(0.77 0.12 164.5);
   --condition-technical: oklch(0.77 0.09 265);

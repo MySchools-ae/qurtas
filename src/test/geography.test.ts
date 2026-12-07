@@ -12,6 +12,7 @@ import {
   sortCountriesByDisplayName,
   countryFlagUrl,
   safeExternalUrl,
+  countryWikipediaLink,
 } from "@/lib/geography";
 import { langDir, localizedValue, parseStoredLang } from "@/lib/i18n";
 describe("Qurtas geography rules", () => {
@@ -188,5 +189,27 @@ describe("Qurtas geography rules", () => {
     expect(localizedValue("en", "آسيا", "Asia")).toBe("Asia");
     expect(localizedValue("en", "آسيا", "")).toBe("آسيا");
     expect(localizedValue("ar", "آسيا", "Asia")).toBe("آسيا");
+  });
+});
+
+describe("country Wikipedia link", () => {
+  const base = {
+    name_ar: "الإمارات العربية المتحدة",
+    name_en: "United Arab Emirates",
+    about_ar: "https://ar.wikipedia.org/wiki/UAE",
+    about_en: "https://en.wikipedia.org/wiki/United_Arab_Emirates",
+  };
+  it("labels the link with the word Wikipedia followed by the country name", () => {
+    expect(countryWikipediaLink(base, "ar")).toEqual({
+      label: "ويكيبيديا الإمارات العربية المتحدة",
+      url: "https://ar.wikipedia.org/wiki/UAE",
+    });
+    expect(countryWikipediaLink(base, "en")).toEqual({
+      label: "Wikipedia United Arab Emirates",
+      url: "https://en.wikipedia.org/wiki/United_Arab_Emirates",
+    });
+  });
+  it("shows no link when the admin entered no valid URL", () => {
+    expect(countryWikipediaLink({ ...base, about_ar: "قطر", about_en: "" }, "ar")).toBe(null);
   });
 });
