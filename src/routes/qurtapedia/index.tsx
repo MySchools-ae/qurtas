@@ -159,9 +159,12 @@ function Page() {
         />
       </div>
       {selectedCountry && (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
-          <div>
-            <h2 className="text-2xl font-bold">{countryName(selectedCountry, lang)}</h2>
+        <section className="country-identity-card mt-6" data-testid="country-identity-card">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-2xl font-bold text-gold">
+              {pick(selectedCountry.political_name_ar, selectedCountry.political_name_en) ||
+                countryName(selectedCountry, lang)}
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {countryNotesCount
                 ? t(
@@ -179,6 +182,7 @@ function Page() {
             continents={geography.continents}
             links={geography.links}
             notesCount={countryNotesCount}
+            flagHeight={60}
           />
         </section>
       )}

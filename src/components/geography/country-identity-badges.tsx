@@ -17,12 +17,14 @@ export function CountryIdentityBadges({
   links,
   notesCount,
   showBanknotesLink = false,
+  flagHeight = 80,
 }: {
   country: Country;
   continents: Continent[];
   links: Geography["links"];
   notesCount: number;
   showBanknotesLink?: boolean;
+  flagHeight?: 60 | 80;
 }) {
   const { lang, t } = useLang();
   const [open, setOpen] = useState(false);
@@ -45,7 +47,7 @@ export function CountryIdentityBadges({
             <img
               src={country.emblem}
               alt={t(`الشعار الرسمي لـ ${name}`, `${name} official emblem`)}
-              className="size-16 object-contain sm:size-20"
+              className={flagHeight === 60 ? "size-20 object-contain" : "size-16 object-contain sm:size-20"}
             />
             <span className="country-identity-tip" aria-hidden="true">
               {tip}
@@ -63,7 +65,7 @@ export function CountryIdentityBadges({
             <img
               src={flagUrl}
               alt={t(`علم ${name}`, `${name} flag`)}
-              className="h-16 w-auto max-w-[140px] object-contain sm:h-20"
+              className={flagHeight === 60 ? "h-[60px] w-auto max-w-[140px] object-contain" : "h-16 w-auto max-w-[140px] object-contain sm:h-20"}
             />
             <span className="country-identity-tip" aria-hidden="true">
               {tip}

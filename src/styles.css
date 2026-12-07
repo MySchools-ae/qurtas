@@ -41,6 +41,8 @@
   --background: oklch(0.982 0.002 160);
   --foreground: oklch(0.28 0.018 165);
   --card: oklch(1 0 0);
+  --country-identity-surface: oklch(1 0 0);
+  --country-identity-caption: oklch(0.5 0.015 165);
   --primary: oklch(0.625 0.135 164.5);
   --primary-foreground: oklch(1 0 0);
   --gold: oklch(0.662 0.114 80.6);
@@ -725,6 +727,27 @@ button.condition-badge:hover {
     min-height: 70px;
     font-size: 0.78rem;
   }
+}
+.country-identity-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--country-identity-surface);
+  box-shadow: var(--shadow);
+}
+.country-identity-card p {
+  color: var(--country-identity-caption);
+}
+.country-identity-card > div:first-child {
+  min-width: min(100%, 12rem);
+}
+.country-identity-card > div:last-child {
+  margin-inline-start: auto;
 }
 .country-identity-btn {
   position: relative;
