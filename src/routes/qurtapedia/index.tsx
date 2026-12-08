@@ -16,7 +16,6 @@ import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { countryName, pageItems } from "@/lib/geography";
 import { matchesNoteFilters, sortNotesByPickId } from "@/lib/qurtapedia";
-import { noteDisplayName } from "@/lib/home";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
 import { CountrySelect } from "@/components/geography/country-select";
@@ -268,11 +267,13 @@ function Page() {
       {view === "table" ? (
         rows.length > 0 && (
           <div className="overflow-x-auto rounded-md border bg-card">
-            <Table data-testid="qurtapedia-table">
+            <Table
+              data-testid="qurtapedia-table"
+              className="[&_th]:text-center [&_td]:text-center"
+            >
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-28">{t("الصورة", "Image")}</TableHead>
-                  <TableHead>{t("العملة", "Banknote")}</TableHead>
                   <TableHead>{t("البلد", "Country")}</TableHead>
                   <TableHead>{t("القيمة", "Value")}</TableHead>
                   <TableHead>{t("السنة", "Year")}</TableHead>
@@ -287,7 +288,12 @@ function Page() {
                   return (
                     <TableRow key={n.id}>
                       <TableCell>
-                        <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} tabIndex={-1}>
+                        <Link
+                          to="/qurtapedia/$slug"
+                          params={{ slug: n.slug }}
+                          className="inline-flex items-center justify-center"
+                          aria-label={t(`عرض تفاصيل ${n.q_id}`, `View ${n.q_id} details`)}
+                        >
                           {n.front_face ? (
                             <img
                               src={n.front_face}
@@ -300,25 +306,23 @@ function Page() {
                           )}
                         </Link>
                       </TableCell>
-                      <TableCell className="font-bold">
-                        <Link
-                          to="/qurtapedia/$slug"
-                          params={{ slug: n.slug }}
-                          className="hover:text-primary"
-                        >
-                          {noteDisplayName(n, pick)}
-                        </Link>
-                      </TableCell>
                       <TableCell>{c ? countryName(c, lang) : "—"}</TableCell>
                       <TableCell>
                         {n.denomination} {pick(n.unit_ar, n.unit_en)}
                       </TableCell>
                       <TableCell>{n.year_released}</TableCell>
-                      <TableCell dir="ltr" className="text-start">
-                        {n.pick_id || "—"}
+                      <TableCell>
+                        <span dir="ltr" className="inline-block">{n.pick_id || "—"}</span>
                       </TableCell>
-                      <TableCell dir="ltr" className="whitespace-nowrap text-start text-gold">
-                        {n.q_id}
+                      <TableCell className="whitespace-nowrap text-gold">
+                        <Link
+                          to="/qurtapedia/$slug"
+                          params={{ slug: n.slug }}
+                          dir="ltr"
+                          className="inline-block hover:text-primary"
+                        >
+                          {n.q_id}
+                        </Link>
                       </TableCell>
                       <TableCell className="text-center">
                         {inMarket.has(n.id) ? (
