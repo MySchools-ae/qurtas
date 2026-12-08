@@ -137,6 +137,17 @@ export function matchesSouq(
   );
 }
 
+/** Sort by the numeric Qurtas percentage; unrated grades remain last. */
+export function sortGradesByQurtas<T extends Pick<SouqGrade, "qurtas_scale">>(
+  grades: readonly T[],
+): T[] {
+  const rating = (grade: T) => {
+    const percentage = grade.qurtas_scale.match(/(\d+(?:\.\d+)?)\s*%/);
+    return percentage ? Number(percentage[1]) : -1;
+  };
+  return [...grades].sort((a, b) => rating(b) - rating(a));
+}
+
 /** PMG and Qurtas scale ratings of a grade, joined by a single separator. */
 export function gradeScaleLine(
   grade: Pick<SouqGrade, "pmg_scale" | "qurtas_scale">,

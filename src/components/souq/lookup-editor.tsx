@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLang } from "@/lib/i18n";
 import { adminSouqOptions } from "@/lib/souq.queries";
+import { sortGradesByQurtas } from "@/lib/souq";
 import { saveSouqLookup, archiveSouqLookup } from "@/lib/souq.functions";
 import { ConditionIcon } from "./condition-icon";
 import { conditionGuideInfo, conditionIconKeys, type ConditionIconKey } from "@/lib/condition-guide";
@@ -50,7 +51,12 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           icon: "",
         }))
       : table === "souq_grades"
-        ? market.grades.map((r) => ({ ...r, detail_desc_ar: "", detail_desc_en: "", icon: "" }))
+        ? sortGradesByQurtas(market.grades).map((r) => ({
+            ...r,
+            detail_desc_ar: "",
+            detail_desc_en: "",
+            icon: "",
+          }))
         : market.conditions.map((r) => ({
             ...r,
             code: "",

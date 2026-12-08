@@ -7,6 +7,7 @@ import {
   matchesSouq,
   emptyFilters,
   gradeScaleLine,
+  sortGradesByQurtas,
 } from "@/lib/souq";
 import type { SouqItem } from "@/lib/souq";
 const price = {
@@ -83,6 +84,28 @@ describe("Souq rules", () => {
 });
 
 describe("Grade scale line", () => {
+  it("orders Qurtas ratings numerically from Q 100% down to Q 1%", () => {
+    const grades = ["[Q 1%]", "[Q 9%]", "[Q 100%]", "[Q 50%]", "[Q 10%]"].map(
+      (qurtas_scale) => ({ qurtas_scale }),
+    );
+    expect(sortGradesByQurtas(grades).map((grade) => grade.qurtas_scale)).toEqual([
+      "[Q 100%]",
+      "[Q 50%]",
+      "[Q 10%]",
+      "[Q 9%]",
+      "[Q 1%]",
+    ]);
+    expect(grades[0]?.qurtas_scale).toBe("[Q 1%]");
+  });
+  it("keeps missing ratings last and equal ratings in their existing order", () => {
+    const grades = [
+      { id: 1, qurtas_scale: "" },
+      { id: 2, qurtas_scale: "[Q 50%]" },
+      { id: 3, qurtas_scale: "[Q 50%]" },
+      { id: 4, qurtas_scale: "[Q 1%]" },
+    ];
+    expect(sortGradesByQurtas(grades).map((grade) => grade.id)).toEqual([2, 3, 4, 1]);
+  });
   it("joins both scale ratings with a single separator", () => {
     expect(gradeScaleLine({ pmg_scale: "70/70 EPQ", qurtas_scale: "[Q 100%]" })).toBe(
       "70/70 EPQ | [Q 100%]",
