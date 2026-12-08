@@ -96,7 +96,10 @@ function Page() {
           <Link to="/qurtapedia">{t("العودة إلى موسوعة قرطاس", "Back to QurtaPedia")}</Link>
         )}
       </Button>
-      <header className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+      <header
+        className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/40 bg-card p-5 shadow-sm sm:p-6"
+        data-testid="banknote-header-card"
+      >
         <div className="min-w-0">
           <h1 className="text-3xl font-bold">
             {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
