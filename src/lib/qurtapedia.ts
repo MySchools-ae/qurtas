@@ -168,3 +168,56 @@ export const noteSchema = z
     return { ...v, date_released: null, date_released_text: String(v.year_released) };
   });
 export type NoteInput = z.infer<typeof noteSchema>;
+
+export type NoteFilters = {
+  search: string;
+  denomination: string;
+  yearFrom: string;
+  yearTo: string;
+};
+export const emptyNoteFilters: NoteFilters = {
+  search: "",
+  denomination: "",
+  yearFrom: "",
+  yearTo: "",
+};
+function sameDenomination(value: string, wanted: string) {
+  const a = value.trim(),
+    b = wanted.trim();
+  const na = Number(a),
+    nb = Number(b);
+  if (a && b && Number.isFinite(na) && Number.isFinite(nb)) return na === nb;
+  return a.toLowerCase() === b.toLowerCase();
+}
+/**
+ * Encyclopedia list filters. A lone "from" year matches that exact year;
+ * "from" with "to" is an inclusive range.
+ */
+export function matchesNoteFilters(
+  note: Pick<
+    Banknote,
+    "q_id" | "name_ar" | "name_en" | "pick_id" | "tags" | "denomination" | "year_released"
+  >,
+  filters: NoteFilters,
+): boolean {
+  const text = filters.search.trim().toLowerCase();
+  const from = filters.yearFrom.trim() ? Number(filters.yearFrom) : null;
+  const to = filters.yearTo.trim() ? Number(filters.yearTo) : null;
+  const yearOk =
+    from !== null && to !== null
+      ? note.year_released >= from && note.year_released <= to
+      : from !== null
+        ? note.year_released === from
+        : to !== null
+          ? note.year_released <= to
+          : true;
+  return (
+    yearOk &&
+    (!filters.denomination.trim() ||
+      sameDenomination(String(note.denomination ?? ""), filters.denomination)) &&
+    (!text ||
+      [note.q_id, note.name_ar, note.name_en, note.pick_id, note.tags].some((value) =>
+        value?.toLowerCase().includes(text),
+      ))
+  );
+}

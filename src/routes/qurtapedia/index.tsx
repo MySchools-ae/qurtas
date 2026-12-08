@@ -1,11 +1,22 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Search, Image } from "lucide-react";
+import { Search, Image, LayoutGrid, Rows3, ShoppingCart } from "lucide-react";
+import { publicSouqOptions } from "@/lib/souq.queries";
+import { purchasableNoteIds } from "@/lib/souq";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { countryName, pageItems } from "@/lib/geography";
-import { sortNotesByPickId } from "@/lib/qurtapedia";
+import { matchesNoteFilters, sortNotesByPickId } from "@/lib/qurtapedia";
+import { noteDisplayName } from "@/lib/home";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
 import { CountrySelect } from "@/components/geography/country-select";
@@ -23,7 +34,11 @@ export const Route = createFileRoute("/qurtapedia/")({
   validateSearch: (search) => {
     const country = optionalPositiveInteger(search["country"]);
     const continent = optionalPositiveInteger(search["continent"]);
-    return { ...(country ? { country } : {}), ...(continent ? { continent } : {}) };
+    return {
+      ...(country ? { country } : {}),
+      ...(continent ? { continent } : {}),
+      ...(search["view"] === "table" ? { view: "table" as const } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -39,14 +54,17 @@ export const Route = createFileRoute("/qurtapedia/")({
     await Promise.all([
       context.queryClient.ensureQueryData(publicNotesOptions),
       context.queryClient.ensureQueryData(publicGeographyOptions),
+      context.queryClient.ensureQueryData(publicSouqOptions),
     ]);
   },
   component: Page,
 });
 function Page() {
   const { data: notes } = useSuspenseQuery(publicNotesOptions),
-    { data: geography } = useSuspenseQuery(publicGeographyOptions);
+    { data: geography } = useSuspenseQuery(publicGeographyOptions),
+    { data: market } = useSuspenseQuery(publicSouqOptions);
   const { lang, t, pick } = useLang();
+  const inMarket = purchasableNoteIds(market.items);
   const initialSearch = Route.useSearch();
   const navigate = useNavigate({ from: "/qurtapedia/" });
   const [search, setSearch] = useState(""),
@@ -54,7 +72,9 @@ function Page() {
     [continent, setContinent] = useState(
       initialSearch.continent ? String(initialSearch.continent) : "",
     ),
-    [year, setYear] = useState(""),
+    [denomination, setDenomination] = useState(""),
+    [yearFrom, setYearFrom] = useState(""),
+    [yearTo, setYearTo] = useState(""),
     [page, setPage] = useState(1);
   useEffect(() => {
     setCountry(initialSearch.country ? String(initialSearch.country) : "");
@@ -74,10 +94,7 @@ function Page() {
         geography.links.some(
           (link) => link.country_id === n.country_id && link.continent_id === Number(continent),
         )) &&
-      (!year || n.year_released === Number(year)) &&
-      [n.q_id, n.name_ar, n.name_en, n.pick_id, n.tags].some((v) =>
-        v?.toLowerCase().includes(search.toLowerCase()),
-      ),
+      matchesNoteFilters(n, { search, denomination, yearFrom, yearTo }),
   );
   const rows = selectedCountry ? sortNotesByPickId(filteredRows) : filteredRows;
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
@@ -86,11 +103,22 @@ function Page() {
     geography.links,
     continent ? Number(continent) : null,
   );
-  function syncRouteSearch(nextCountry: string, nextContinent: string) {
+  const view = initialSearch.view === "table" ? "table" : "grid";
+  const countryById = new Map(geography.countries.map((c) => [c.id, c]));
+  const marketLabel = t("متوفرة للبيع في سوق قرطاس", "Available for sale in Souq Qurtas");
+  function syncRouteSearch(
+    nextCountry: string,
+    nextContinent: string,
+    nextView: "grid" | "table" = view,
+  ) {
     const c = optionalPositiveInteger(nextCountry);
     const cont = optionalPositiveInteger(nextContinent);
     void navigate({
-      search: { ...(c ? { country: c } : {}), ...(cont ? { continent: cont } : {}) },
+      search: {
+        ...(c ? { country: c } : {}),
+        ...(cont ? { continent: cont } : {}),
+        ...(nextView === "table" ? { view: "table" as const } : {}),
+      },
       replace: true,
     });
   }
@@ -98,7 +126,7 @@ function Page() {
     <Shell active="public-qurtapedia" publicView>
       <h1 className="text-3xl font-bold">{t("موسوعة قرطاس", "QurtaPedia")}</h1>
       <div className="mt-7 flex flex-wrap gap-3 border-y py-4">
-        <div className="relative min-w-48 flex-1">
+        <div className="relative w-full sm:w-52">
           <Search className="absolute start-3 top-3 size-4 text-muted-foreground" />
           <Input
             className="ps-10"
@@ -147,16 +175,66 @@ function Page() {
           }}
         />
         <Input
-          className="w-32"
-          type="number"
-          aria-label={t("تصفية السنة", "Filter year")}
-          placeholder={t("السنة", "Year")}
-          value={year}
+          className="w-24"
+          inputMode="decimal"
+          aria-label={t("البحث بالقيمة", "Search by value")}
+          placeholder={t("القيمة", "Value")}
+          value={denomination}
           onChange={(e) => {
-            setYear(e.target.value);
+            setDenomination(e.target.value);
             setPage(1);
           }}
         />
+        <div className="flex gap-2">
+          <Input
+            className="w-24"
+            type="number"
+            aria-label={t("السنة من", "Year from")}
+            placeholder={t("السنة من", "Year from")}
+            value={yearFrom}
+            onChange={(e) => {
+              setYearFrom(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            className="w-24"
+            type="number"
+            aria-label={t("السنة إلى", "Year to")}
+            placeholder={t("إلى", "To")}
+            value={yearTo}
+            onChange={(e) => {
+              setYearTo(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        <div
+          className="ms-auto flex gap-1"
+          role="group"
+          aria-label={t("طريقة العرض", "View mode")}
+        >
+          <Button
+            size="icon"
+            variant={view === "grid" ? "default" : "outline"}
+            aria-label={t("عرض المربعات", "Grid view")}
+            title={t("عرض المربعات", "Grid view")}
+            aria-pressed={view === "grid"}
+            onClick={() => syncRouteSearch(country, continent, "grid")}
+          >
+            <LayoutGrid />
+          </Button>
+          <Button
+            size="icon"
+            variant={view === "table" ? "default" : "outline"}
+            aria-label={t("عرض الجدول", "Table view")}
+            title={t("عرض الجدول", "Table view")}
+            aria-pressed={view === "table"}
+            onClick={() => syncRouteSearch(country, continent, "table")}
+          >
+            <Rows3 />
+          </Button>
+        </div>
       </div>
       {selectedCountry && (
         <section className="country-identity-card mt-6" data-testid="country-identity-card">
@@ -187,46 +265,136 @@ function Page() {
         </section>
       )}
       <Pagination total={rows.length} page={current} onChange={setPage} />
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {pageItems(rows, current).map((n) => (
-          <article key={n.id} className="overflow-hidden rounded-md border bg-card">
-            <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} className="block">
-              {n.front_face ? (
-                <img
-                  src={n.front_face}
-                  alt={n.q_id}
-                  loading="lazy"
-                  className="aspect-[2/1] w-full bg-muted object-contain p-3"
-                />
-              ) : (
-                <div className="flex aspect-[2/1] items-center justify-center bg-muted">
-                  <Image className="size-10 text-muted-foreground" />
-                </div>
+      {view === "table" ? (
+        rows.length > 0 && (
+          <div className="overflow-x-auto rounded-md border bg-card">
+            <Table data-testid="qurtapedia-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-28">{t("الصورة", "Image")}</TableHead>
+                  <TableHead>{t("العملة", "Banknote")}</TableHead>
+                  <TableHead>{t("البلد", "Country")}</TableHead>
+                  <TableHead>{t("القيمة", "Value")}</TableHead>
+                  <TableHead>{t("السنة", "Year")}</TableHead>
+                  <TableHead>Pick</TableHead>
+                  <TableHead>Q-ID</TableHead>
+                  <TableHead className="text-center">{t("السوق", "Market")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageItems(rows, current).map((n) => {
+                  const c = countryById.get(n.country_id);
+                  return (
+                    <TableRow key={n.id}>
+                      <TableCell>
+                        <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} tabIndex={-1}>
+                          {n.front_face ? (
+                            <img
+                              src={n.front_face}
+                              alt=""
+                              loading="lazy"
+                              className="h-12 w-24 object-contain"
+                            />
+                          ) : (
+                            <Image className="size-8 text-muted-foreground" />
+                          )}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="font-bold">
+                        <Link
+                          to="/qurtapedia/$slug"
+                          params={{ slug: n.slug }}
+                          className="hover:text-primary"
+                        >
+                          {noteDisplayName(n, pick)}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{c ? countryName(c, lang) : "—"}</TableCell>
+                      <TableCell>
+                        {n.denomination} {pick(n.unit_ar, n.unit_en)}
+                      </TableCell>
+                      <TableCell>{n.year_released}</TableCell>
+                      <TableCell dir="ltr" className="text-start">
+                        {n.pick_id || "—"}
+                      </TableCell>
+                      <TableCell dir="ltr" className="whitespace-nowrap text-start text-gold">
+                        {n.q_id}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {inMarket.has(n.id) ? (
+                          <Link
+                            to="/souq"
+                            search={{ note: n.id }}
+                            className="souq-available-badge size-9"
+                            aria-label={marketLabel}
+                            title={marketLabel}
+                          >
+                            <ShoppingCart className="size-4" />
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {pageItems(rows, current).map((n) => (
+            <article key={n.id} className="relative overflow-hidden rounded-md border bg-card">
+              {inMarket.has(n.id) && (
+                <Link
+                  to="/souq"
+                  search={{ note: n.id }}
+                  className="souq-available-badge absolute end-3 top-3 z-10 size-10"
+                  aria-label={marketLabel}
+                  title={marketLabel}
+                >
+                  <ShoppingCart className="size-5" />
+                </Link>
               )}
-              <div className="space-y-2 p-4">
-                <h2 className="text-lg font-bold">
-                  {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {pick(
-                    geography.countries.find((c) => c.id === n.country_id)?.name_ar,
-                    geography.countries.find((c) => c.id === n.country_id)?.name_en,
-                  )}{" "}
-                  · {n.year_released}
-                </p>
-                <p className="break-all text-sm text-gold">
-                  <span dir="ltr" className="inline-block">
-                    {n.q_id}
-                  </span>
-                </p>
-              </div>
-            </Link>
-          </article>
-        ))}
-      </div>
+              <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} className="block">
+                {n.front_face ? (
+                  <img
+                    src={n.front_face}
+                    alt={n.q_id}
+                    loading="lazy"
+                    className="aspect-[2/1] w-full bg-muted object-contain p-3"
+                  />
+                ) : (
+                  <div className="flex aspect-[2/1] items-center justify-center bg-muted">
+                    <Image className="size-10 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="space-y-2 p-4">
+                  <h2 className="text-lg font-bold">
+                    {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {pick(
+                      geography.countries.find((c) => c.id === n.country_id)?.name_ar,
+                      geography.countries.find((c) => c.id === n.country_id)?.name_en,
+                    )}{" "}
+                    · {n.year_released}
+                  </p>
+                  <p className="break-all text-sm text-gold">
+                    <span dir="ltr" className="inline-block">
+                      {n.q_id}
+                    </span>
+                  </p>
+                </div>
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
       {!rows.length && (
         <p className="py-16 text-center text-muted-foreground">
-          {selectedCountry && !search.trim() && !year.trim()
+          {selectedCountry && !search.trim() && !denomination.trim() && !yearFrom && !yearTo
             ? t(
                 "لم تُنشر عملات ورقية لهذا البلد بعد",
                 "No published banknotes for this country yet",

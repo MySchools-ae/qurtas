@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { SlidersHorizontal, Search, ShoppingCart, RotateCcw, Store, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { HomeHeader } from "@/components/home/home-header";
@@ -15,7 +15,9 @@ import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { useLang } from "@/lib/i18n";
 import { DISPLAY_CURRENCIES, useCurrency } from "@/lib/currency";
-import { emptyFilters, matchesSouq, canPurchase, cartQuantity } from "@/lib/souq";
+import { emptyFilters, matchesSouq, addCartEntry, cartQuantity } from "@/lib/souq";
+import { readStoredCart, recordSouqVisit, writeStoredCart } from "@/lib/souq-cart";
+import { noteDisplayName } from "@/lib/home";
 import { countriesForContinent } from "@/lib/home";
 import { pageItems } from "@/lib/geography";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +31,8 @@ export function MarketPage() {
     { data: geography } = useSuspenseQuery(publicGeographyOptions);
   const { t, pick, dir } = useLang();
   const { currency } = useCurrency();
+  const { note: noteFilter } = useSearch({ from: "/souq" });
+  const focusedNote = noteFilter ? notes.find((n) => n.id === noteFilter) : undefined;
   const [draft, setDraft] = useState({ ...emptyFilters }),
     [filters, setFilters] = useState({ ...emptyFilters }),
     [expanded, setExpanded] = useState(false),
@@ -48,31 +52,17 @@ export function MarketPage() {
     retry: false,
   });
   useEffect(() => {
-    try {
-      const raw: unknown = JSON.parse(localStorage.getItem("qurtas-cart") || "[]");
-      if (Array.isArray(raw))
-        setEntries(
-          raw
-            .filter((e): e is CartEntry =>
-              Boolean(
-                e && typeof e.id === "number" && Number.isInteger(e.quantity) && e.quantity > 0,
-              ),
-            )
-            .slice(0, 100),
-        );
-    } catch {}
+    setEntries(readStoredCart());
     setHydrated(true);
   }, []);
   useEffect(() => {
-    if (hydrated)
-      try {
-        localStorage.setItem("qurtas-cart", JSON.stringify(entries));
-      } catch {}
+    if (hydrated) writeStoredCart(entries);
   }, [entries, hydrated]);
   const rows = market.items
     .flatMap((item) => {
       const note = notes.find((n) => n.id === item.qurtapedia_id);
       return note &&
+        (!noteFilter || note.id === noteFilter) &&
         matchesSouq(item, note, filters, geography.links, DISPLAY_CURRENCIES[currency].unitsPerAed)
         ? [{ item, note }]
         : [];
@@ -100,26 +90,11 @@ export function MarketPage() {
   }
   function add(id: number) {
     const item = market.items.find((i) => i.id === id);
-    if (!item || !canPurchase(item)) return;
-    setEntries((v) => {
-      const prev = v.find((e) => e.id === id);
-      return [
-        ...v.filter((e) => e.id !== id),
-        { id, quantity: cartQuantity(item, (prev?.quantity ?? 0) + 1) },
-      ];
-    });
+    if (!item) return;
+    setEntries((v) => addCartEntry(v, item));
     setCartOpen(true);
   }
-  function visit(id: number) {
-    try {
-      let visitor = localStorage.getItem("qurtas-visitor");
-      if (!visitor) {
-        visitor = crypto.randomUUID();
-        localStorage.setItem("qurtas-visitor", visitor);
-      }
-      void supabase.rpc("record_souq_visit", { p_item: id, p_visitor: visitor }).then(() => {});
-    } catch {}
-  }
+  const visit = recordSouqVisit;
   const select = (
     key: "headline" | "grade" | "condition",
     label: string,
@@ -298,6 +273,23 @@ export function MarketPage() {
             </span>
           )}
         </div>
+        {focusedNote && (
+          <div
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-3 text-sm"
+            data-testid="souq-note-filter"
+          >
+            <span>
+              {t("قطع السوق لعملة:", "Market items for:")}{" "}
+              <strong>{noteDisplayName(focusedNote, pick)}</strong>{" "}
+              <span dir="ltr" className="text-gold">
+                {focusedNote.q_id}
+              </span>
+            </span>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/souq">{t("عرض كل القطع", "Show all items")}</Link>
+            </Button>
+          </div>
+        )}
         <Pagination total={rows.length} page={current} onChange={setPage} />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {pageItems(rows, current).map(({ item, note }) => (

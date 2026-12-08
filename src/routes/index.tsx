@@ -1,24 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUpLeft, ArrowUpRight, BookOpen, Globe2, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowUpLeft, ArrowUpRight, BookOpen } from "lucide-react";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { visibleCountry } from "@/lib/geography";
-import { noteDisplayName } from "@/lib/home";
+import { publicSouqOptions } from "@/lib/souq.queries";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { HomeHeader } from "@/components/home/home-header";
 import { HomeFooter } from "@/components/home/home-footer";
 import { ContinentCarousel } from "@/components/home/continent-carousel";
 import { BanknoteCarousel } from "@/components/home/banknote-carousel";
+import { HeroSpecimen } from "@/components/home/hero-specimen";
+import { SouqMarquee } from "@/components/home/souq-marquee";
+import { CountUp } from "@/components/home/count-up";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     const [geography, notes] = await Promise.all([
       context.queryClient.ensureQueryData(publicGeographyOptions),
       context.queryClient.ensureQueryData(publicNotesOptions),
+      context.queryClient.ensureQueryData(publicSouqOptions),
     ]);
-    return { geography, notes };
+    // Picked per visit so the hero shows a different banknote each time the page opens.
+    return { geography, notes, heroSeed: Math.random() };
   },
   head: ({ loaderData }) => {
     const heroImage = loaderData?.notes.find((note) => note.front_face)?.front_face;
@@ -52,10 +57,11 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const { data: geography } = useSuspenseQuery(publicGeographyOptions);
   const { data: notes } = useSuspenseQuery(publicNotesOptions);
-  const { t, pick, dir, isAr } = useLang();
+  const { data: market } = useSuspenseQuery(publicSouqOptions);
+  const { heroSeed } = Route.useLoaderData();
+  const { t, dir, isAr } = useLang();
   const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
   const featured = notes.filter((note) => note.featured);
-  const heroNote = notes.find((note) => note.front_face);
   const visibleCountries = geography.countries.filter(visibleCountry);
 
   return (
@@ -103,12 +109,13 @@ function HomePage() {
               <dl className="mt-9 grid max-w-xl grid-cols-3 divide-x divide-border border-y py-5 rtl:divide-x-reverse">
                 <div className="px-4 first:ps-0">
                   <dt className="text-xs text-muted-foreground">{t("عملة موثقة", "Banknotes")}</dt>
-                  <dd className="mt-1 text-2xl font-bold text-primary">{notes.length}</dd>
+                  <dd className="mt-1 text-2xl font-bold text-primary"><CountUp value={notes.length} />
+                  </dd>
                 </div>
                 <div className="px-4">
                   <dt className="text-xs text-muted-foreground">{t("بلد", "Countries")}</dt>
                   <dd className="mt-1 text-2xl font-bold text-primary">
-                    {visibleCountries.length}
+                    <CountUp value={visibleCountries.length} />
                   </dd>
                 </div>
                 <div className="px-4">
@@ -116,54 +123,13 @@ function HomePage() {
                     {t("قارة وتجمع", "Regions & groups")}
                   </dt>
                   <dd className="mt-1 text-2xl font-bold text-primary">
-                    {geography.continents.length}
+                    <CountUp value={geography.continents.length} />
                   </dd>
                 </div>
               </dl>
             </div>
 
-            <div
-              className="hero-specimen"
-              aria-label={
-                heroNote
-                  ? noteDisplayName(heroNote, pick)
-                  : t("عملة ورقية من موسوعة قرطاس", "A banknote from QurtaPedia")
-              }
-            >
-              <span className="hero-specimen-label">
-                <ShieldCheck className="size-4" />
-                {t("توثيق بصري ومراجع كتالوجية", "Visual records & catalog references")}
-              </span>
-              {heroNote?.front_face ? (
-                <Link
-                  to="/qurtapedia/$slug"
-                  params={{ slug: heroNote.slug }}
-                  className="hero-note-frame"
-                >
-                  <img
-                    src={heroNote.front_face}
-                    alt={noteDisplayName(heroNote, pick)}
-                    className="max-h-72 w-full object-contain"
-                  />
-                  <span className="mt-4 flex items-center justify-between gap-3 text-xs text-paper/70">
-                    <span>
-                      {pick(
-                        geography.countries.find((country) => country.id === heroNote.country_id)
-                          ?.name_ar,
-                        geography.countries.find((country) => country.id === heroNote.country_id)
-                          ?.name_en,
-                      )}
-                    </span>
-                    <span dir="ltr">{heroNote.q_id}</span>
-                  </span>
-                </Link>
-              ) : (
-                <Globe2 className="mx-auto size-40 text-gold" />
-              )}
-              <span className="hero-seal" aria-hidden="true">
-                Q
-              </span>
-            </div>
+            <HeroSpecimen notes={notes} countries={geography.countries} seed={heroSeed} />
           </div>
         </section>
 
@@ -174,11 +140,13 @@ function HomePage() {
             links={geography.links}
           />
 
+          <SouqMarquee market={market} notes={notes} countries={geography.countries} />
+
           <div className="flex items-center justify-between gap-4 border-y py-3 text-xs text-muted-foreground">
             <span>
               {t(
-                "الأسعار المعروضة استرشادية إلى أن يُفعّل سوق قرطاس",
-                "Prices are indicative until Qurtas Market launches",
+                "أسعار المنتجات المميزة أدناه استرشادية",
+                "Prices of the featured banknotes below are indicative",
               )}
             </span>
             <span>
@@ -188,13 +156,6 @@ function HomePage() {
               )}
             </span>
           </div>
-
-          <BanknoteCarousel
-            title={t("آخر الإضافات", "Latest additions")}
-            eyebrow={t("جديد الموسوعة", "New in the encyclopedia")}
-            notes={notes.slice(0, 10)}
-            countries={geography.countries}
-          />
 
           <BanknoteCarousel
             title={t("منتجات مميزة", "Featured banknotes")}

@@ -36,6 +36,8 @@ export function MarketCard({
   conditions,
   admin = false,
   views,
+  from = "souq",
+  detailsTarget = "qurtapedia",
   onAdd,
   onVisit,
 }: {
@@ -47,6 +49,10 @@ export function MarketCard({
   conditions: SouqCondition[];
   admin?: boolean;
   views?: number;
+  /** Page the visitor came from; decides the back button on the encyclopedia record. */
+  from?: "souq" | "home";
+  /** Where the secondary button leads: the encyclopedia record or this note's market listing. */
+  detailsTarget?: "qurtapedia" | "souq";
   onAdd: () => void;
   onVisit: () => void;
 }) {
@@ -184,9 +190,15 @@ export function MarketCard({
                   : t("أضف إلى العربة", "Add to cart")}
           </Button>
           <Button asChild variant="outline" onClick={onVisit}>
-            <Link to="/qurtapedia/$slug" params={{ slug: note.slug }}>
-              {t("التفاصيل", "Details")}
-            </Link>
+            {detailsTarget === "souq" ? (
+              <Link to="/souq" search={{ note: note.id }}>
+                {t("عرض في السوق", "View in market")}
+              </Link>
+            ) : (
+              <Link to="/qurtapedia/$slug" params={{ slug: note.slug }} search={{ from }}>
+                {t("التفاصيل", "Details")}
+              </Link>
+            )}
           </Button>
         </div>
         {admin && (

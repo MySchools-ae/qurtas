@@ -159,3 +159,30 @@ describe("QurtaPedia rules", () => {
     expect(sorted.map((n) => n.pick_id)).toEqual(["1a", "1b", "2", "10", "10a"]);
   });
 });
+
+import { matchesNoteFilters, emptyNoteFilters } from "@/lib/qurtapedia";
+describe("Encyclopedia list filters", () => {
+  const note = {
+    q_id: "ARE-1973-5-2a",
+    name_ar: "خمسة دراهم",
+    name_en: "Five Dirhams",
+    pick_id: "2a",
+    tags: "",
+    denomination: "5",
+    year_released: 1973,
+  } as Parameters<typeof matchesNoteFilters>[0];
+  it("a lone 'from' year matches that exact year only", () => {
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, yearFrom: "1973" })).toBe(true);
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, yearFrom: "1970" })).toBe(false);
+  });
+  it("'from' with 'to' is an inclusive range", () => {
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, yearFrom: "1970", yearTo: "1985" })).toBe(true);
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, yearFrom: "1973", yearTo: "1973" })).toBe(true);
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, yearFrom: "1974", yearTo: "1985" })).toBe(false);
+  });
+  it("searches by value", () => {
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "5" })).toBe(true);
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "5.0" })).toBe(true);
+    expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "50" })).toBe(false);
+  });
+});

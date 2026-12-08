@@ -94,3 +94,33 @@ describe("Grade scale line", () => {
     expect(gradeScaleLine({ pmg_scale: "", qurtas_scale: "" })).toBe("");
   });
 });
+
+import { addCartEntry, latestSouqItems, purchasableNoteIds } from "@/lib/souq";
+describe("Souq links with the homepage and encyclopedia", () => {
+  const stock = { stock: 2, sold: false, is_demo: false, published: true, deleted_at: null };
+  it("shows only the latest 10 market additions, newest first", () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      created_at: `2026-12-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
+    }));
+    const latest = latestSouqItems(items);
+    expect(latest).toHaveLength(10);
+    expect(latest[0]?.id).toBe(12);
+    expect(latest[9]?.id).toBe(3);
+  });
+  it("marks a banknote as available only while a piece can be purchased", () => {
+    const ids = purchasableNoteIds([
+      { ...stock, qurtapedia_id: 1 },
+      { ...stock, qurtapedia_id: 2, sold: true },
+      { ...stock, qurtapedia_id: 3, stock: 0 },
+    ]);
+    expect([...ids]).toEqual([1]);
+  });
+  it("adds to the cart without exceeding stock and ignores sold pieces", () => {
+    let cart = addCartEntry([], { ...stock, id: 5 });
+    cart = addCartEntry(cart, { ...stock, id: 5 });
+    cart = addCartEntry(cart, { ...stock, id: 5 });
+    expect(cart).toEqual([{ id: 5, quantity: 2 }]);
+    expect(addCartEntry([], { ...stock, id: 6, sold: true })).toEqual([]);
+  });
+});

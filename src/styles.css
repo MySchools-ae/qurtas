@@ -607,14 +607,129 @@ button.condition-badge:hover {
 .hero-note-frame {
   position: relative;
   display: block;
-  transform: rotate(-2deg);
+  overflow: hidden;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+    rotate(var(--tilt-z, -2deg));
   border: 1px solid color-mix(in oklab, var(--paper) 15%, transparent);
   background: color-mix(in oklab, var(--paper) 5%, transparent);
   padding: 1rem;
-  transition: transform 0.35s ease;
+  transition: transform 0.2s ease;
+  animation: hero-note-in 0.7s ease both;
 }
 .hero-note-frame:hover {
-  transform: rotate(0deg) scale(1.015);
+  --tilt-z: 0deg;
+}
+.hero-note-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    color-mix(in oklab, var(--paper) 26%, transparent) 50%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  background-position: var(--sheen, 120%) 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.hero-note-frame:hover::after {
+  opacity: 1;
+}
+@keyframes hero-note-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.hero-shuffle {
+  position: absolute;
+  inset-inline-end: 1.5rem;
+  top: 1.1rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  color: var(--gold);
+  font-size: 0.75rem;
+  transition: background-color 0.2s ease;
+}
+.hero-shuffle:hover {
+  background: color-mix(in oklab, var(--gold) 16%, transparent);
+}
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+}
+.marquee[data-state="idle"] {
+  overflow-x: auto;
+  mask-image: none;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+.marquee-group {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 1rem 1.25rem 0;
+}
+.marquee-item {
+  display: flex;
+}
+.marquee:not([data-state="idle"]) .marquee-track {
+  animation: marquee-slide var(--marquee-duration, 60s) linear infinite;
+}
+.marquee[data-direction="right"] .marquee-track {
+  animation-direction: reverse;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track,
+.marquee[data-state="paused"] .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.continent-showcase[data-centered="true"] {
+  border-color: var(--gold);
+  box-shadow: var(--shadow);
+}
+.continent-showcase[data-centered="true"] .continent-globe {
+  animation: globe-spin 1.6s ease-in-out;
+}
+@keyframes globe-spin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+.souq-available-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  transition: background-color 0.2s ease;
+}
+.souq-available-badge:hover {
+  background: color-mix(in oklab, var(--primary) 22%, var(--card));
 }
 .hero-seal {
   position: absolute;

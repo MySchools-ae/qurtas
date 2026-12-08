@@ -143,3 +143,38 @@ export function gradeScaleLine(
 ): string {
   return [grade.pmg_scale, grade.qurtas_scale].filter(Boolean).join(" | ");
 }
+
+export type StoredCartEntry = { id: number; quantity: number };
+
+/** Adds one unit of a purchasable item to the cart, capped by its current stock. */
+export function addCartEntry(
+  entries: StoredCartEntry[],
+  item: Pick<SouqItem, "id" | "stock" | "sold" | "is_demo" | "published" | "deleted_at">,
+): StoredCartEntry[] {
+  if (!canPurchase(item)) return entries;
+  const previous = entries.find((entry) => entry.id === item.id);
+  return [
+    ...entries.filter((entry) => entry.id !== item.id),
+    { id: item.id, quantity: cartQuantity(item, (previous?.quantity ?? 0) + 1) },
+  ];
+}
+
+/** Newest market additions first, limited to the requested count. */
+export function latestSouqItems<T extends { id: number; created_at: string }>(
+  items: T[],
+  limit = 10,
+): T[] {
+  return [...items]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+    .slice(0, limit);
+}
+
+/** Encyclopedia record ids that currently have at least one purchasable market item. */
+export function purchasableNoteIds(
+  items: Pick<
+    SouqItem,
+    "qurtapedia_id" | "stock" | "sold" | "is_demo" | "published" | "deleted_at"
+  >[],
+): Set<number> {
+  return new Set(items.filter(canPurchase).map((item) => item.qurtapedia_id));
+}

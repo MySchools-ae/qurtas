@@ -1,6 +1,12 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { ShoppingCart } from "lucide-react";
+import { toast } from "sonner";
+import { publicSouqOptions } from "@/lib/souq.queries";
+import { addCartEntry, canPurchase, type SouqItem } from "@/lib/souq";
+import { readStoredCart, recordSouqVisit, writeStoredCart } from "@/lib/souq-cart";
+import { MarketCard } from "@/components/souq/market-card";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { issueTypeLabel, noteImages, videoEmbed } from "@/lib/qurtapedia";
@@ -12,10 +18,15 @@ import { useLang } from "@/lib/i18n";
 import { ImageViewer } from "@/components/qurtapedia/image-viewer";
 import { SafeArticle } from "@/components/qurtapedia/safe-article";
 export const Route = createFileRoute("/qurtapedia/$slug")({
+  validateSearch: (search): { from?: "souq" | "home" } => {
+    const from = search["from"];
+    return from === "souq" || from === "home" ? { from } : {};
+  },
   loader: async ({ context, params }) => {
     const [notes] = await Promise.all([
       context.queryClient.ensureQueryData(publicNotesOptions),
       context.queryClient.ensureQueryData(publicGeographyOptions),
+      context.queryClient.ensureQueryData(publicSouqOptions),
     ]);
     const note = notes.find((n) => n.slug === params.slug);
     if (!note) throw notFound();
@@ -50,7 +61,16 @@ function Page() {
   const n = Route.useLoaderData(),
     { data: notes } = useSuspenseQuery(publicNotesOptions),
     { data: geography } = useSuspenseQuery(publicGeographyOptions),
+    { data: market } = useSuspenseQuery(publicSouqOptions),
+    { from } = Route.useSearch(),
     { isAr, t, pick } = useLang();
+  const marketItems = market.items.filter(
+    (item) => item.qurtapedia_id === n.id && canPurchase(item),
+  );
+  function addToCart(item: SouqItem) {
+    writeStoredCart(addCartEntry(readStoredCart(), item));
+    toast.success(t("أضيفت القطعة إلى العربة", "Added to your cart"));
+  }
   const [selected, setSelected] = useState<{ url: string; label: string } | null>(null);
   const country = geography.countries.find((c) => c.id === n.country_id);
   const countryNotesCount = country
@@ -68,7 +88,13 @@ function Page() {
   return (
     <Shell active="public-qurtapedia" publicView>
       <Button asChild variant="ghost">
-        <Link to="/qurtapedia">{t("العودة إلى موسوعة قرطاس", "Back to QurtaPedia")}</Link>
+        {from === "souq" ? (
+          <Link to="/souq">{t("العودة إلى سوق قرطاس", "Back to Souq Qurtas")}</Link>
+        ) : from === "home" ? (
+          <Link to="/">{t("العودة إلى الصفحة الرئيسية", "Back to home")}</Link>
+        ) : (
+          <Link to="/qurtapedia">{t("العودة إلى موسوعة قرطاس", "Back to QurtaPedia")}</Link>
+        )}
       </Button>
       <header className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
         <div className="min-w-0">
@@ -172,6 +198,37 @@ function Page() {
             {t("مواصفات العملة PDF", "Banknote Specification PDF")}
           </a>
         </Button>
+      )}
+      {marketItems.length > 0 && (
+        <section className="mt-10 border-t pt-8" data-testid="note-market-items">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+              <ShoppingCart className="size-5 text-primary" />
+              {t("متوفرة في سوق قرطاس", "Available in Souq Qurtas")}
+            </h2>
+            <Button asChild variant="outline">
+              <Link to="/souq" search={{ note: n.id }}>
+                {t("فتحها في سوق قرطاس", "Open in Souq Qurtas")}
+              </Link>
+            </Button>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {marketItems.map((item) => (
+              <MarketCard
+                key={item.id}
+                item={item}
+                note={n}
+                country={country}
+                headlines={market.headlines}
+                grades={market.grades}
+                conditions={market.conditions}
+                detailsTarget="souq"
+                onAdd={() => addToCart(item)}
+                onVisit={() => recordSouqVisit(item.id)}
+              />
+            ))}
+          </div>
+        </section>
       )}
       {selected && (
         <ImageViewer url={selected.url} label={selected.label} onClose={() => setSelected(null)} />

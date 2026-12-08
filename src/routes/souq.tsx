@@ -4,6 +4,10 @@ import { publicSouqOptions } from "@/lib/souq.queries";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 export const Route = createFileRoute("/souq")({
+  validateSearch: (search): { note?: number } => {
+    const note = Number(search["note"]);
+    return Number.isInteger(note) && note > 0 ? { note } : {};
+  },
   head: () => ({
     meta: [
       { title: "سوق قرطاس | العملات الورقية والمقتنيات" },

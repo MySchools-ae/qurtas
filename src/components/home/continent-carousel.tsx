@@ -1,10 +1,10 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Globe2 } from "lucide-react";
+import { Globe2 } from "lucide-react";
 import type { Continent, Geography } from "@/lib/geography";
 import { continentNoteCount, type HomeNote } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
+import { Marquee, MarqueeToggle, useMarqueePlayback } from "./marquee";
 
 export function ContinentCarousel({
   continents,
@@ -15,58 +15,63 @@ export function ContinentCarousel({
   notes: HomeNote[];
   links: Geography["links"];
 }) {
-  const { t, pick, isAr } = useLang();
+  const { t, pick } = useLang();
   const navigate = useNavigate();
-  const scroller = useRef<HTMLDivElement>(null);
+  const playback = useMarqueePlayback();
+  const section = useRef<HTMLElement>(null);
 
-  function scroll(direction: number) {
-    scroller.current?.scrollBy({
-      left: direction * (isAr ? -1 : 1) * Math.min(scroller.current.clientWidth * 0.8, 700),
-      behavior: "smooth",
-    });
-  }
+  // Spin the globe of whichever card is crossing the middle of the screen.
+  useEffect(() => {
+    const cards = section.current?.querySelectorAll<HTMLElement>(".continent-showcase");
+    if (!cards?.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) entry.target.setAttribute("data-centered", "true");
+          else entry.target.removeAttribute("data-centered");
+        }
+      },
+      { rootMargin: "0px -45% 0px -45%" },
+    );
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [continents]);
 
   return (
-    <section id="continents" aria-labelledby="continents-title" className="scroll-mt-6">
+    <section
+      ref={section}
+      id="continents"
+      aria-labelledby="continents-title"
+      className="scroll-mt-6"
+    >
       <div className="home-section-heading">
         <div>
           <span className="home-kicker">{t("استكشف حسب المنطقة", "Explore by region")}</span>
           <h2 id="continents-title">{t("الفئات الأكثر معاينة", "Most viewed categories")}</h2>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            className="rounded-full"
-            onClick={() => scroll(-1)}
-            aria-label={t("الفئات السابقة", "Previous categories")}
-          >
-            {isAr ? <ChevronRight /> : <ChevronLeft />}
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="rounded-full"
-            onClick={() => scroll(1)}
-            aria-label={t("الفئات التالية", "Next categories")}
-          >
-            {isAr ? <ChevronLeft /> : <ChevronRight />}
-          </Button>
-        </div>
+        {continents.length > 0 && (
+          <MarqueeToggle
+            playing={playback.playing}
+            onToggle={playback.toggle}
+            subject={{ ar: "شريط القارات", en: "regions strip" }}
+          />
+        )}
       </div>
-      <div
-        ref={scroller}
-        className="home-scroller pb-5 pt-2"
-        tabIndex={0}
-        aria-label={t("القارات والتجمعات", "Continents and groups")}
-      >
-        {continents.map((continent) => {
+      <Marquee
+        items={continents}
+        getKey={(continent) => continent.id}
+        minItems={10}
+        secondsPerItem={5}
+        label={t("القارات والتجمعات", "Continents and groups")}
+        playing={playback.playing}
+        started={playback.started}
+        render={(continent, duplicate) => {
           const count = continentNoteCount(continent.id, notes, links);
           return (
             <button
-              key={continent.id}
               type="button"
               className="continent-showcase group"
+              tabIndex={duplicate ? -1 : undefined}
               onClick={() =>
                 void navigate({
                   to: "/qurtapedia",
@@ -80,10 +85,10 @@ export function ContinentCarousel({
                     src={continent.image}
                     alt=""
                     loading="lazy"
-                    className="size-28 object-contain transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3"
+                    className="continent-globe size-28 object-contain"
                   />
                 ) : (
-                  <Globe2 className="size-20 text-gold" />
+                  <Globe2 className="continent-globe size-20 text-gold" />
                 )}
               </span>
               <span className="mt-3 text-base font-bold">
@@ -94,8 +99,8 @@ export function ContinentCarousel({
               </span>
             </button>
           );
-        })}
-      </div>
+        }}
+      />
     </section>
   );
 }
