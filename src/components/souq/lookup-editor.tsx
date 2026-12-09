@@ -217,13 +217,14 @@ export function LookupEditor({ table }: { table: LookupTable }) {
             </label>
             <fieldset className="sm:col-span-2 lg:col-span-4">
               <legend className="mb-2 text-sm">{t("الأيقونة", "Icon")}</legend>
-              <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+              <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10">
                 {conditionIconKeys.map((icon) => (
                   <Button
                     key={icon}
                     type="button"
                     size="icon"
                     variant={value.icon === icon ? "secondary" : "outline"}
+                    className="size-14 [&_svg]:size-10"
                     aria-label={icon}
                     title={pick(
                       conditionGuideInfo.find((item) => item.icon === icon)?.nameAr ?? icon,
@@ -232,7 +233,7 @@ export function LookupEditor({ table }: { table: LookupTable }) {
                     aria-pressed={value.icon === icon}
                     onClick={() => setValue((v) => ({ ...v, icon }))}
                   >
-                    <ConditionIcon icon={icon} className="size-6" />
+                    <ConditionIcon icon={icon} className="size-10" />
                   </Button>
                 ))}
               </div>
@@ -256,7 +257,7 @@ export function LookupEditor({ table }: { table: LookupTable }) {
         {rows.map((r) => (
           <div key={r.id} className="flex items-center justify-between gap-3 py-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {r.icon && <ConditionIcon icon={r.icon} />}
+              {r.icon && <ConditionIcon icon={r.icon} className="size-10" />}
               {r.code && <span className="font-bold text-gold">{r.code}</span>}
               <span>{pick(r.name_ar, r.name_en)}</span>
               {r.pmg_scale && (

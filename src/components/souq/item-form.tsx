@@ -276,7 +276,7 @@ export function ItemForm({
                     )
                   }
                 />
-                <ConditionIcon icon={c.icon} />
+                <ConditionIcon icon={c.icon} className="size-10" />
                 {pick(c.name_ar, c.name_en)}
               </label>
             ))}
