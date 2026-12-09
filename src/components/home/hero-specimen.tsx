@@ -1,6 +1,6 @@
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Globe2, Shuffle, ShieldCheck } from "lucide-react";
+import { Globe2, Pause, Play, Shuffle, ShieldCheck } from "lucide-react";
 import type { Country } from "@/lib/geography";
 import { noteDisplayName, type HomeNote } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
@@ -21,16 +21,35 @@ export function HeroSpecimen({
     Math.min(candidates.length - 1, Math.floor(seed * candidates.length)),
   );
   const [tilt, setTilt] = useState<CSSProperties>({});
+  const [playing, setPlaying] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const note = candidates[index] ?? candidates[0];
   const country = note ? countries.find((item) => item.id === note.country_id) : undefined;
 
-  function shuffle() {
+  const shuffle = useCallback(() => {
     if (candidates.length < 2) return;
     setIndex((current) => {
       const next = Math.floor(Math.random() * (candidates.length - 1));
       return next >= current ? next + 1 : next;
     });
-  }
+  }, [candidates.length]);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!motion.matches);
+    const onChange = () => setPlaying(!motion.matches);
+    motion.addEventListener("change", onChange);
+    return () => motion.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!playing || hovered || focused || candidates.length < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) shuffle();
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [playing, hovered, focused, candidates.length, shuffle]);
   function move(event: MouseEvent<HTMLAnchorElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width - 0.5;
@@ -45,6 +64,12 @@ export function HeroSpecimen({
   return (
     <div
       className="hero-specimen"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
       aria-label={
         note ? noteDisplayName(note, pick) : t("عملة ورقية من موسوعة قرطاس", "A banknote from QurtaPedia")
       }
@@ -54,10 +79,16 @@ export function HeroSpecimen({
         {t("توثيق بصري ومراجع كتالوجية", "Visual records & catalog references")}
       </span>
       {candidates.length > 1 && (
-        <button type="button" className="hero-shuffle" onClick={shuffle}>
-          <Shuffle className="size-3.5" />
-          {t("ورقة أخرى", "Another note")}
-        </button>
+        <div className="hero-controls">
+          <button type="button" className="hero-shuffle" onClick={() => setPlaying((value) => !value)}>
+            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+            {playing ? t("إيقاف التبديل", "Pause slideshow") : t("تشغيل التبديل", "Play slideshow")}
+          </button>
+          <button type="button" className="hero-shuffle" onClick={() => { setPlaying(false); shuffle(); }}>
+            <Shuffle className="size-3.5" />
+            {t("ورقة أخرى", "Another note")}
+          </button>
+        </div>
       )}
       {note?.front_face ? (
         <Link
