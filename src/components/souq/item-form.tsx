@@ -22,6 +22,7 @@ import { saveSouqItem } from "@/lib/souq.functions";
 import { useLang } from "@/lib/i18n";
 import { ConditionIcon } from "./condition-icon";
 import { GradeSelect } from "./grade-select";
+import { BanknoteSelect } from "./banknote-select";
 export function ItemForm({
   item,
   notes,
@@ -139,13 +140,11 @@ export function ItemForm({
       <section className="grid gap-5 border-b pb-7 md:grid-cols-2">
         {field(
           t("العملة من الموسوعة", "Encyclopedia banknote"),
-          <select
-            required
-            className="filter-control w-full"
-            aria-label={t("العملة من الموسوعة", "Encyclopedia banknote")}
-            value={value.qurtapedia_id || ""}
-            onChange={(e) => {
-              const n = notes.find((n) => n.id === Number(e.target.value));
+          <BanknoteSelect
+            notes={notes}
+            value={value.qurtapedia_id}
+            onChange={(id) => {
+              const n = notes.find((n) => n.id === id);
               if (n)
                 setValue((v) => ({
                   ...v,
@@ -154,14 +153,7 @@ export function ItemForm({
                   back_face: n.back_face ?? "",
                 }));
             }}
-          >
-            <option value="">{t("اختر العملة", "Choose banknote")}</option>
-            {notes.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.q_id} · {pick(n.name_ar, n.name_en)}
-              </option>
-            ))}
-          </select>,
+          />,
         )}
         {field(
           t("رمز قطعة السوق", "Market item code"),
