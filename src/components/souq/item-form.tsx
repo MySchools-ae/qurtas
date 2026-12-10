@@ -258,14 +258,30 @@ export function ItemForm({
           </div>,
         )}
         <fieldset className="md:col-span-2">
-          <legend className="mb-3 text-sm font-medium">
-            {t("رموز حالة العملة", "Condition tags")}
+          <legend className="mb-3 flex w-full flex-wrap items-center justify-between gap-2 text-sm font-medium">
+            <span>{t("رموز حالة العملة", "Condition tags")}</span>
+            <span
+              data-testid="condition-count"
+              className="rounded-full bg-muted px-3 py-1 text-xs font-normal text-muted-foreground"
+            >
+              {t(
+                `تم تحديد ${value.condition_ids.length} من ${conditions.length}`,
+                `${value.condition_ids.length} of ${conditions.length} selected`,
+              )}
+            </span>
           </legend>
-          <div className="flex flex-wrap gap-3">
+          <div
+            data-testid="condition-grid"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          >
             {conditions.map((c) => (
-              <label key={c.id} className="flex items-center gap-2 text-sm">
+              <label
+                key={c.id}
+                className="grid min-h-16 cursor-pointer grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm transition-colors hover:bg-muted/60 has-[:checked]:border-gold has-[:checked]:bg-gold/10 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              >
                 <input
                   type="checkbox"
+                  className="size-4 shrink-0 cursor-pointer accent-gold"
                   checked={value.condition_ids.includes(c.id)}
                   onChange={(e) =>
                     change(
@@ -276,8 +292,8 @@ export function ItemForm({
                     )
                   }
                 />
-                <ConditionIcon icon={c.icon} className="size-10" />
-                {pick(c.name_ar, c.name_en)}
+                <ConditionIcon icon={c.icon} className="size-10 shrink-0" />
+                <span className="min-w-0 leading-snug">{pick(c.name_ar, c.name_en)}</span>
               </label>
             ))}
           </div>
