@@ -311,7 +311,7 @@ export function NoteForm({
               false,
               "ltr",
             )}
-            {field("tags", t("الوسوم (مفصولة بفواصل)", "Tags (comma-separated)"))}
+            {field("tags", t("كلمات مفتاحية للبحث (مفصولة بفواصل)", "Search keywords (comma-separated)"))}
           </div>
           <div className="flex flex-wrap gap-6">
             <label className="relative flex items-center gap-3 overflow-hidden text-sm">

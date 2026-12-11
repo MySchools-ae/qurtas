@@ -17,6 +17,7 @@ import { Route as BanknotesRouteImport } from './routes/banknotes'
 import { Route as EfficienciesRouteImport } from './routes/efficiencies'
 import { Route as QurtapediaRouteImport } from './routes/qurtapedia'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as SouqRouteImport } from './routes/souq'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
@@ -69,6 +70,11 @@ const QurtapediaRoute = QurtapediaRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SouqRoute = SouqRouteImport.update({
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/efficiencies': typeof EfficienciesRoute
   '/qurtapedia': typeof QurtapediaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/efficiencies': typeof EfficienciesRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/efficiencies': typeof EfficienciesRoute
   '/qurtapedia': typeof QurtapediaRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
+  '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/efficiencies'
     | '/qurtapedia'
     | '/reset-password'
+    | '/search'
     | '/souq'
     | '/continents'
     | '/countries'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/efficiencies'
     | '/reset-password'
+    | '/search'
     | '/souq'
     | '/continents'
     | '/countries'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/efficiencies'
     | '/qurtapedia'
     | '/reset-password'
+    | '/search'
     | '/souq'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   EfficienciesRoute: typeof EfficienciesRoute
   QurtapediaRoute: typeof QurtapediaRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SearchRoute: typeof SearchRoute
   SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
@@ -355,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/souq': {
@@ -518,6 +538,7 @@ const rootRouteChildren: RootRouteChildren = {
   EfficienciesRoute: EfficienciesRoute,
   QurtapediaRoute: QurtapediaRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  SearchRoute: SearchRoute,
   SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,

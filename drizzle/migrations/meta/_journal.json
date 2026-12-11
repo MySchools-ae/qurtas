@@ -92,6 +92,13 @@
       "when": 1796566958375,
       "tag": "0012_add_condition_detail_descriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797008714619,
+      "tag": "0013_souq_private_sale_details",
+      "breakpoints": true
     }
   ]
 }

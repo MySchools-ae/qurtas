@@ -8,6 +8,8 @@ import {
   emptyFilters,
   gradeScaleLine,
   sortGradesByQurtas,
+  sortHeadlinesByName,
+  profitMargin,
 } from "@/lib/souq";
 import type { SouqItem } from "@/lib/souq";
 const price = {
@@ -68,6 +70,8 @@ describe("Souq rules", () => {
       description_en: "",
       unit_price: 150,
       purchase_price: null,
+      purchase_date: null,
+      buyer_member_id: "",
       discount: 101,
       discount_type: "percent",
       discount_start: null,
@@ -146,4 +150,29 @@ describe("Souq links with the homepage and encyclopedia", () => {
     expect(cart).toEqual([{ id: 5, quantity: 2 }]);
     expect(addCartEntry([], { ...stock, id: 6, sold: true })).toEqual([]);
   });
+});
+
+describe("Souq admin form rules", () => {
+  const headlines = [
+    { name_ar: "نموذج", name_en: "Specimen" },
+    { name_ar: "إصدار أول", name_en: "First issue" },
+    { name_ar: "خطأ طباعي", name_en: "Error note" },
+  ];
+  it("lists card headlines alphabetically in Arabic", () =>
+    expect(sortHeadlinesByName(headlines, "ar").map((h) => h.name_ar)).toEqual([
+      "إصدار أول",
+      "خطأ طباعي",
+      "نموذج",
+    ]));
+  it("lists card headlines alphabetically in English without changing the source", () => {
+    expect(sortHeadlinesByName(headlines, "en").map((h) => h.name_en)).toEqual([
+      "Error note",
+      "First issue",
+      "Specimen",
+    ]);
+    expect(headlines[0]?.name_en).toBe("Specimen");
+  });
+  it("computes the margin between sale price 150 and purchase cost 100", () =>
+    expect(profitMargin(150, 100)).toEqual({ amount: 50, percent: 50 }));
+  it("has no margin without a purchase cost", () => expect(profitMargin(150, null)).toBeNull());
 });

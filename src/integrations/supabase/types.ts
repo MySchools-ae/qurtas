@@ -586,18 +586,24 @@ export type Database = {
       }
       souq_private: {
         Row: {
+          buyer_member_id: string
           item_id: number
+          purchase_date: string | null
           purchase_price: number | null
           views_count: number
         }
         ComputedFields: never
         Insert: {
+          buyer_member_id?: string
           item_id: number
+          purchase_date?: string | null
           purchase_price?: number | null
           views_count?: number
         }
         Update: {
+          buyer_member_id?: string
           item_id?: number
+          purchase_date?: string | null
           purchase_price?: number | null
           views_count?: number
         }

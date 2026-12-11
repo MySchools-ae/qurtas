@@ -17,7 +17,12 @@ import {
   type SouqHeadline,
   type SouqGrade,
   type SouqCondition,
+  salePrice,
+  profitMargin,
+  sortHeadlinesByName,
 } from "@/lib/souq";
+import type { Tables } from "@/integrations/supabase/types";
+import { splitKeywords } from "@/lib/site-search";
 import { saveSouqItem } from "@/lib/souq.functions";
 import { useLang } from "@/lib/i18n";
 import { ConditionIcon } from "./condition-icon";
@@ -29,7 +34,7 @@ export function ItemForm({
   headlines,
   grades,
   conditions,
-  cost,
+  details,
   onSaved,
   onCancel,
 }: {
@@ -38,11 +43,11 @@ export function ItemForm({
   headlines: SouqHeadline[];
   grades: SouqGrade[];
   conditions: SouqCondition[];
-  cost: number | null;
+  details: Tables<"souq_private"> | undefined;
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const save = useServerFn(saveSouqItem);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -61,7 +66,9 @@ export function ItemForm({
     description_ar: item?.description_ar ?? "",
     description_en: item?.description_en ?? "",
     unit_price: item?.unit_price ?? 0,
-    purchase_price: cost,
+    purchase_price: details?.purchase_price ?? null,
+    purchase_date: details?.purchase_date ?? null,
+    buyer_member_id: details?.buyer_member_id ?? "",
     discount: item?.discount ?? 0,
     discount_type: item?.discount_type === "amount" ? "amount" : "percent",
     discount_start: item?.discount_start ?? null,
@@ -73,7 +80,8 @@ export function ItemForm({
     is_demo: item?.is_demo ?? false,
   }));
   const [start, setStart] = useState(formatIsoToDmy(item?.discount_start)),
-    [end, setEnd] = useState(formatIsoToDmy(item?.discount_end));
+    [end, setEnd] = useState(formatIsoToDmy(item?.discount_end)),
+    [bought, setBought] = useState(formatIsoToDmy(details?.purchase_date));
   function change<K extends keyof SouqInput>(key: K, v: SouqInput[K]) {
     setValue((s) => ({ ...s, [key]: v }));
   }
@@ -84,9 +92,25 @@ export function ItemForm({
     </label>
   );
   const selected = notes.find((n) => n.id === value.qurtapedia_id);
+  const amount = (n: number) =>
+    new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
+  const money = (n: number) => `${amount(n)} ${t("د.إ", "AED")}`;
+  const finalPrice = salePrice({
+    unit_price: value.unit_price,
+    discount: value.discount,
+    discount_type: value.discount_type,
+    discount_start: null,
+    discount_end: null,
+  });
+  const margin = profitMargin(finalPrice, value.purchase_price);
+  const keywords = splitKeywords(value.description_ar);
   async function submit() {
     setError("");
-    if ((start && !parseDmyToIso(start)) || (end && !parseDmyToIso(end))) {
+    if (
+      (start && !parseDmyToIso(start)) ||
+      (end && !parseDmyToIso(end)) ||
+      (bought && !parseDmyToIso(bought))
+    ) {
       setError(t("أدخل التاريخ بصيغة dd/mm/yyyy", "Enter dates as dd/mm/yyyy"));
       return;
     }
@@ -94,6 +118,7 @@ export function ItemForm({
       ...value,
       discount_start: start ? parseDmyToIso(start) : null,
       discount_end: end ? parseDmyToIso(end) : null,
+      purchase_date: bought ? parseDmyToIso(bought) : null,
     });
     if (!result.success) {
       setError(result.error.issues.map((i) => i.message).join(" · "));
@@ -188,7 +213,7 @@ export function ItemForm({
             onChange={(e) => change("headline_id", e.target.value ? Number(e.target.value) : null)}
           >
             <option value="">—</option>
-            {headlines.map((h) => (
+            {sortHeadlinesByName(headlines, lang).map((h) => (
               <option key={h.id} value={h.id}>
                 {pick(h.name_ar, h.name_en)}
               </option>
@@ -309,32 +334,132 @@ export function ItemForm({
           />
         </div>
       </section>
-      <section className="grid gap-5 border-b pb-7 sm:grid-cols-2 lg:grid-cols-3">
-        {field(
-          t("سعر البيع بالدرهم", "Sale price in AED"),
-          <Input
-            required
-            type="number"
-            min="0"
-            step="0.01"
-            aria-label={t("سعر البيع بالدرهم", "Sale price in AED")}
-            value={value.unit_price}
-            onChange={(e) => change("unit_price", Number(e.target.value))}
-          />,
+      <section
+        data-testid="finance-card"
+        aria-label={t("البيانات المالية والبيع", "Pricing and sale details")}
+        className="rounded-xl border border-finance-border bg-finance p-5"
+      >
+        <h2 className="mb-4 text-sm font-bold text-finance-ink">
+          {t("البيانات المالية والبيع", "Pricing and sale details")}
+        </h2>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&_input]:bg-card">
+          {field(
+            t("سعر البيع بالدرهم", "Sale price in AED"),
+            <Input
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              className="bg-card"
+              aria-label={t("سعر البيع بالدرهم", "Sale price in AED")}
+              value={value.unit_price}
+              onChange={(e) => change("unit_price", Number(e.target.value))}
+            />,
+          )}
+          {field(
+            t("سعر الشراء — خاص بالمسؤول", "Purchase cost — admin only"),
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              className="bg-card"
+              aria-label={t("سعر الشراء", "Purchase cost")}
+              value={value.purchase_price ?? ""}
+              onChange={(e) =>
+                change("purchase_price", e.target.value ? Number(e.target.value) : null)
+              }
+            />,
+          )}
+          {field(
+            t("تاريخ الشراء", "Purchase date"),
+            <DateInput
+              ariaLabel={t("تاريخ الشراء", "Purchase date")}
+              value={bought}
+              onChange={setBought}
+            />,
+          )}
+          {field(
+            t("رقم عضوية المشتري", "Buyer membership no."),
+            <Input
+              dir="ltr"
+              maxLength={50}
+              className="bg-card"
+              aria-label={t("رقم عضوية المشتري", "Buyer membership no.")}
+              value={value.buyer_member_id}
+              onChange={(e) => change("buyer_member_id", e.target.value)}
+            />,
+          )}
+        </div>
+        {margin && (
+          <p data-testid="profit-margin" className="mt-4 text-sm font-semibold text-finance-ink">
+            {margin.amount >= 0
+              ? t("هامش الربح المتوقع", "Expected margin")
+              : t("خسارة متوقعة", "Expected loss")}
+            : {money(Math.abs(margin.amount))}
+            {margin.percent !== null && ` (${Math.abs(margin.percent).toFixed(1)}%)`}
+          </p>
         )}
-        {field(
-          t("سعر الشراء — خاص بالمسؤول", "Purchase cost — admin only"),
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            aria-label={t("سعر الشراء", "Purchase cost")}
-            value={value.purchase_price ?? ""}
-            onChange={(e) =>
-              change("purchase_price", e.target.value ? Number(e.target.value) : null)
-            }
-          />,
+      </section>
+      <section
+        data-testid="discount-card"
+        aria-label={t("الخصم", "Discount")}
+        className="rounded-xl border border-discount-border bg-discount p-5"
+      >
+        <h2 className="mb-4 text-sm font-bold text-discount-ink">{t("الخصم", "Discount")}</h2>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&_input]:bg-card">
+          {field(
+            t("الخصم", "Discount"),
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              className="bg-card"
+              aria-label={t("الخصم", "Discount")}
+              value={value.discount}
+              onChange={(e) => change("discount", Number(e.target.value))}
+            />,
+          )}
+          {field(
+            t("نوع الخصم", "Discount type"),
+            <select
+              className="filter-control w-full"
+              aria-label={t("نوع الخصم", "Discount type")}
+              value={value.discount_type}
+              onChange={(e) =>
+                change("discount_type", e.target.value === "amount" ? "amount" : "percent")
+              }
+            >
+              <option value="percent">%</option>
+              <option value="amount">AED</option>
+            </select>,
+          )}
+          {field(
+            t("بداية الخصم", "Discount starts"),
+            <DateInput
+              ariaLabel={t("بداية الخصم", "Discount starts")}
+              value={start}
+              onChange={setStart}
+            />,
+          )}
+          {field(
+            t("نهاية الخصم", "Discount ends"),
+            <DateInput
+              ariaLabel={t("نهاية الخصم", "Discount ends")}
+              value={end}
+              onChange={setEnd}
+            />,
+          )}
+        </div>
+        {value.discount > 0 && (
+          <p data-testid="final-price" className="mt-4 text-sm font-semibold text-discount-ink">
+            {t("سعر البيع النهائي للزبون", "Final customer price")}: {money(finalPrice)}{" "}
+            <span className="font-normal">
+              ({t("وفّر", "saves")} {money(Math.max(0, value.unit_price - finalPrice))})
+            </span>
+          </p>
         )}
+      </section>
+      <section className="grid gap-5 border-b pb-7 md:grid-cols-2">
         {field(
           t("المخزون", "Stock"),
           <Input
@@ -346,55 +471,37 @@ export function ItemForm({
             onChange={(e) => change("stock", Number(e.target.value))}
           />,
         )}
-        {field(
-          t("الخصم", "Discount"),
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            aria-label={t("الخصم", "Discount")}
-            value={value.discount}
-            onChange={(e) => change("discount", Number(e.target.value))}
-          />,
-        )}
-        {field(
-          t("نوع الخصم", "Discount type"),
-          <select
-            className="filter-control w-full"
-            aria-label={t("نوع الخصم", "Discount type")}
-            value={value.discount_type}
-            onChange={(e) =>
-              change("discount_type", e.target.value === "amount" ? "amount" : "percent")
-            }
-          >
-            <option value="percent">%</option>
-            <option value="amount">AED</option>
-          </select>,
-        )}
-        <div />
-        {field(
-          t("بداية الخصم", "Discount starts"),
-          <DateInput
-            ariaLabel={t("بداية الخصم", "Discount starts")}
-            value={start}
-            onChange={setStart}
-          />,
-        )}
-        {field(
-          t("نهاية الخصم", "Discount ends"),
-          <DateInput ariaLabel={t("نهاية الخصم", "Discount ends")} value={end} onChange={setEnd} />,
-        )}
-      </section>
-      <section className="grid gap-5 md:grid-cols-2">
-        {field(
-          t("وصف القطعة بالعربية", "Arabic item description"),
-          <Textarea
-            aria-label={t("وصف القطعة بالعربية", "Arabic item description")}
-            dir="rtl"
-            value={value.description_ar}
-            onChange={(e) => change("description_ar", e.target.value)}
-          />,
-        )}
+        <div className="hidden md:block" />
+        <div className="min-w-0 space-y-2">
+          {field(
+            t("كلمات مفتاحية للبحث", "Search keywords"),
+            <Textarea
+              aria-label={t("كلمات مفتاحية للبحث", "Search keywords")}
+              dir="auto"
+              placeholder={t(
+                "مثال: صقر، قلعة، شارقة، United Arab Emirates",
+                "e.g. falcon, fort, Sharjah, الإمارات",
+              )}
+              value={value.description_ar}
+              onChange={(e) => change("description_ar", e.target.value)}
+            />,
+          )}
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "افصل بين الكلمات بفاصلة. يعتمد عليها بحث الموقع ولا تظهر للزوار كوصف.",
+              "Separate keywords with commas. Site search uses them; visitors do not see them as a description.",
+            )}
+          </p>
+          {keywords.length > 0 && (
+            <ul data-testid="keyword-chips" className="flex flex-wrap gap-2">
+              {keywords.map((k) => (
+                <li key={k} className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs">
+                  {k}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {field(
           t("وصف القطعة بالإنجليزية", "English item description"),
           <Textarea

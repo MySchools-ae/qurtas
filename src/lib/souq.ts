@@ -37,6 +37,8 @@ export const souqSchema = z
     description_en: z.string().max(10000),
     unit_price: z.number().min(0).max(9999999999),
     purchase_price: z.number().min(0).nullable(),
+    purchase_date: date,
+    buyer_member_id: z.string().trim().max(50),
     discount: z.number().min(0),
     discount_type: z.enum(["percent", "amount"]),
     discount_start: date,
@@ -87,6 +89,20 @@ export function salePrice(
       ? item.unit_price * (1 - Math.min(item.discount, 100) / 100)
       : item.unit_price - item.discount,
   );
+}
+/** Admin-only margin between the sale price and the purchase cost. */
+export function profitMargin(sale: number, cost: number | null) {
+  if (cost === null || !Number.isFinite(cost) || !Number.isFinite(sale)) return null;
+  const amount = sale - cost;
+  return { amount, percent: cost > 0 ? (amount / cost) * 100 : null };
+}
+/** Headlines in alphabetical order of the names shown in the current language. */
+export function sortHeadlinesByName<T extends Pick<SouqHeadline, "name_ar" | "name_en">>(
+  headlines: readonly T[],
+  lang: "ar" | "en",
+): T[] {
+  const name = (h: T) => (lang === "ar" ? h.name_ar || h.name_en : h.name_en || h.name_ar).trim();
+  return [...headlines].sort((a, b) => name(a).localeCompare(name(b), lang));
 }
 export function canPurchase(
   item: Pick<SouqItem, "stock" | "sold" | "is_demo" | "published" | "deleted_at">,

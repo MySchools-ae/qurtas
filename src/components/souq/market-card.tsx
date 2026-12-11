@@ -86,7 +86,7 @@ export function MarketCard({
       <MarketImage
         images={images}
         label={name}
-        description={pick(item.description_ar, item.description_en)}
+        description={lang === "en" ? item.description_en : ""}
         admin={admin}
         onVisit={onVisit}
       />

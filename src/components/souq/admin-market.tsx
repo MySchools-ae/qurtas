@@ -48,9 +48,7 @@ export function AdminMarket() {
           headlines={market.headlines}
           grades={market.grades}
           conditions={market.conditions}
-          cost={
-            market.privateDetails.find((d) => d.item_id === editing?.id)?.purchase_price ?? null
-          }
+          details={market.privateDetails.find((d) => d.item_id === editing?.id)}
           onCancel={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined);
