@@ -79,8 +79,6 @@ export function MarketCard({
         </h2>
         {item.is_demo ? (
           <span className="text-xs text-muted-foreground">{t("نموذج عرض", "Display sample")}</span>
-        ) : item.sold ? (
-          <span className="text-xs font-bold text-destructive">{t("تم البيع", "Sold")}</span>
         ) : null}
       </div>
       <MarketImage
@@ -88,6 +86,7 @@ export function MarketCard({
         label={name}
         description={lang === "en" ? item.description_en : ""}
         admin={admin}
+        sold={item.sold}
         onVisit={onVisit}
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -168,15 +167,25 @@ export function MarketCard({
               ))}
           </div>
         </TooltipProvider>
-        <div className="mt-auto border-t pt-3 text-center">
-          {price < item.unit_price && (
-            <del className="block text-xs text-muted-foreground">
-              {formatAmount(item.unit_price, currency, lang)} <CurrencyMark />
-            </del>
+        <div data-testid="market-price-slot" className="mt-auto flex min-h-16 flex-col items-center justify-center border-t pt-3 text-center">
+          {item.sold ? (
+            <span className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+              <span aria-hidden="true" className="h-px w-8 bg-gold/40" />
+              {t("تم البيع", "Sold")}
+              <span aria-hidden="true" className="h-px w-8 bg-gold/40" />
+            </span>
+          ) : (
+            <>
+              {price < item.unit_price && (
+                <del className="block text-xs text-muted-foreground">
+                  {formatAmount(item.unit_price, currency, lang)} <CurrencyMark />
+                </del>
+              )}
+              <strong className="text-xl text-primary">
+                {formatAmount(price, currency, lang)} <CurrencyMark />
+              </strong>
+            </>
           )}
-          <strong className="text-xl text-primary">
-            {formatAmount(price, currency, lang)} <CurrencyMark />
-          </strong>
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-2">
           <Button disabled={!canPurchase(item)} onClick={onAdd}>

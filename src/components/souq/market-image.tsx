@@ -27,12 +27,14 @@ export function MarketImage({
   admin = false,
   onVisit,
   description = "",
+  sold = false,
 }: {
   images: string[];
   label: string;
   admin?: boolean;
   onVisit?: () => void;
   description?: string;
+  sold?: boolean;
 }) {
   const { t, dir } = useLang();
   const [index, setIndex] = useState(0),
@@ -163,6 +165,14 @@ export function MarketImage({
         }}
       >
         {picture()}
+        {sold && (
+          <span
+            data-testid="sold-ribbon"
+            className="pointer-events-none absolute end-3 top-3 z-10 rounded-full border border-gold/40 bg-card/80 px-4 py-1.5 text-sm font-bold text-foreground shadow-sm backdrop-blur-sm"
+          >
+            {t("تم البيع", "Sold")}
+          </span>
+        )}
         <div className="absolute inset-x-3 bottom-2 flex items-center justify-between gap-2">
           {images.length > 1 ? (
             <Button

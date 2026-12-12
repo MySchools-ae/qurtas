@@ -31,6 +31,7 @@
 
 ## Storefront architecture
 
+- Render sold status and suppress both prices in the shared MarketCard, reserving the same price-slot height; reuse MarketImage's non-interactive sold overlay so all card surfaces stay consistent.
 - Use the reusable banknote selector with normalized Q-ID prefix matching in market forms; progressive country/year/denomination/Pick search must preserve the selected record and image assignment.
 - Sort the grades administration list with the shared numeric Qurtas percentage helper; numeric ordering avoids lexicographic ranking errors without mutating cached records.
 - Store display prices in AED and format them through the shared currency provider; selectable currencies convert presentation only so future managed exchange rates have one integration point.
