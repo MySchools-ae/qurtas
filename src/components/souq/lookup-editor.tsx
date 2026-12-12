@@ -14,7 +14,11 @@ import { adminSouqOptions } from "@/lib/souq.queries";
 import { sortGradesByQurtas } from "@/lib/souq";
 import { saveSouqLookup, archiveSouqLookup } from "@/lib/souq.functions";
 import { ConditionIcon } from "./condition-icon";
-import { conditionGuideInfo, conditionIconKeys, type ConditionIconKey } from "@/lib/condition-guide";
+import {
+  conditionGuideInfo,
+  conditionIconKeys,
+  type ConditionIconKey,
+} from "@/lib/condition-guide";
 export type LookupTable = "souq_headlines" | "souq_grades" | "souq_conditions";
 export function LookupEditor({ table }: { table: LookupTable }) {
   const { data: market } = useSuspenseQuery(adminSouqOptions);
@@ -88,6 +92,42 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       detail_desc_en: "",
       icon: "folds",
     });
+  }
+  function actions(r: (typeof rows)[number]) {
+    return (
+      <div className="flex gap-2">
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={t(`تعديل ${r.name_ar}`, `Edit ${r.name_en}`)}
+          onClick={() => {
+            setId(r.id);
+            setValue({
+              name_ar: r.name_ar,
+              name_en: r.name_en,
+              code: r.code,
+              pmg_scale: r.pmg_scale,
+              qurtas_scale: r.qurtas_scale,
+              summary_ar: r.summary_ar,
+              summary_en: r.summary_en,
+              detail_desc_ar: r.detail_desc_ar,
+              detail_desc_en: r.detail_desc_en,
+              icon: r.icon ? (r.icon as ConditionIconKey) : "folds",
+            });
+          }}
+        >
+          <Pencil />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={t(`أرشفة ${r.name_ar}`, `Archive ${r.name_en}`)}
+          onClick={() => setDeleting(r.id)}
+        >
+          <Archive />
+        </Button>
+      </div>
+    );
   }
   return (
     <Shell active="souq">
@@ -253,59 +293,61 @@ export function LookupEditor({ table }: { table: LookupTable }) {
           )}
         </div>
       </form>
-      <div className="mt-6 divide-y">
-        {rows.map((r) => (
-          <div key={r.id} className="flex items-center justify-between gap-3 py-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {r.icon && <ConditionIcon icon={r.icon} className="size-10" />}
-              {r.code && <span className="font-bold text-gold">{r.code}</span>}
-              <span>{pick(r.name_ar, r.name_en)}</span>
-              {r.pmg_scale && (
-                <span className="text-xs text-muted-foreground">
-                  {t("تقييم PMG", "PMG Scale")}: <bdi dir="ltr">{r.pmg_scale}</bdi>
-                </span>
-              )}
-              {r.qurtas_scale && (
-                <span className="text-xs text-muted-foreground">
-                  {t("تقييم قرطاس", "Qurtas Scale")}: <bdi dir="ltr">{r.qurtas_scale}</bdi>
-                </span>
-              )}
+      {table === "souq_headlines" ? (
+        <div className="mt-6 overflow-x-auto border-y">
+          <table className="data-table w-full text-sm" aria-label={title}>
+            <thead>
+              <tr>
+                <th scope="col" className="w-2/5 text-start">
+                  {t("الاسم بالعربية", "Arabic name")}
+                </th>
+                <th scope="col" className="w-2/5 text-start">
+                  {t("الاسم بالإنجليزية", "English name")}
+                </th>
+                <th scope="col" className="text-start">
+                  {t("إجراءات", "Actions")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="text-start">
+                    <bdi dir="rtl">{r.name_ar || "—"}</bdi>
+                  </td>
+                  <td className="text-start">
+                    <bdi dir="ltr">{r.name_en || "—"}</bdi>
+                  </td>
+                  <td>{actions(r)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="mt-6 divide-y">
+          {rows.map((r) => (
+            <div key={r.id} className="flex items-center justify-between gap-3 py-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {r.icon && <ConditionIcon icon={r.icon} className="size-10" />}
+                {r.code && <span className="font-bold text-gold">{r.code}</span>}
+                <span>{pick(r.name_ar, r.name_en)}</span>
+                {r.pmg_scale && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("تقييم PMG", "PMG Scale")}: <bdi dir="ltr">{r.pmg_scale}</bdi>
+                  </span>
+                )}
+                {r.qurtas_scale && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("تقييم قرطاس", "Qurtas Scale")}: <bdi dir="ltr">{r.qurtas_scale}</bdi>
+                  </span>
+                )}
+              </div>
+              {actions(r)}
             </div>
-            <div className="flex gap-2">
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t(`تعديل ${r.name_ar}`, `Edit ${r.name_en}`)}
-                onClick={() => {
-                  setId(r.id);
-                  setValue({
-                    name_ar: r.name_ar,
-                    name_en: r.name_en,
-                    code: r.code,
-                    pmg_scale: r.pmg_scale,
-                    qurtas_scale: r.qurtas_scale,
-                    summary_ar: r.summary_ar,
-                    summary_en: r.summary_en,
-                    detail_desc_ar: r.detail_desc_ar,
-                    detail_desc_en: r.detail_desc_en,
-                    icon: r.icon ? (r.icon as ConditionIconKey) : "folds",
-                  });
-                }}
-              >
-                <Pencil />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t(`أرشفة ${r.name_ar}`, `Archive ${r.name_en}`)}
-                onClick={() => setDeleting(r.id)}
-              >
-                <Archive />
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <Dialog
         open={deleting !== null}
         onOpenChange={(v) => {
