@@ -270,7 +270,7 @@ export function NoteForm({
               false,
               "ltr",
             )}
-            {field("dimensions", t("الأبعاد بالملليمتر", "Dimensions (mm)"), "text", false, "ltr")}
+            {field("dimensions", t("الأبعاد بالسنتيمتر", "Dimensions (cm)"), "text", false, "ltr")}
             {field("printer", t("دار الطباعة بالعربية", "Arabic Printer"), "text", false, "rtl")}
             {field(
               "printer_en",
