@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatIsoToDmy, isValidIsoDate, isYearOnly, parseDmyToIso } from "./date";
+import { sortHeadlinesByName, type SouqHeadline } from "./souq";
 export type Banknote = Tables<"qurtapedias">;
 export type NoteImage = { url: string; thumbnail: string; label_ar: string; label_en: string };
 export const DEFAULT_MATERIAL_AR = "ورقية";
@@ -16,6 +17,29 @@ export function issueTypeLabel(value: string | null | undefined, isAr: boolean):
   if (!value) return "";
   const found = ISSUE_TYPE_OPTIONS.find((item) => item.value === value);
   return found ? (isAr ? found.ar : found.en) : value;
+}
+/** Use managed headlines while preserving the stored text of existing banknotes. */
+export function issueTypeOptions(
+  headlines: readonly Pick<SouqHeadline, "name_ar" | "name_en">[],
+  current: string,
+  lang: "ar" | "en",
+) {
+  const normalized = (value: string) => value.trim().toLocaleLowerCase();
+  const options = sortHeadlinesByName(headlines, lang).map((headline) => {
+    const names = [headline.name_ar, headline.name_en].filter(Boolean).map(normalized);
+    const legacy = ISSUE_TYPE_OPTIONS.find((item) =>
+      [item.value, item.ar, item.en].some((name) => names.includes(normalized(name))),
+    );
+    const matchesCurrent = current && (names.includes(normalized(current)) || legacy?.value === current);
+    return {
+      value: matchesCurrent ? current : legacy?.value || headline.name_en || headline.name_ar,
+      label: lang === "ar" ? headline.name_ar || headline.name_en : headline.name_en || headline.name_ar,
+    };
+  }).filter((option) => option.value);
+  if (current && !options.some((option) => option.value === current)) {
+    options.push({ value: current, label: issueTypeLabel(current, lang === "ar") });
+  }
+  return options.filter((option, index) => options.findIndex((other) => other.value === option.value) === index);
 }
 export function buildQId(code: string, year: string, value: string, pick: string) {
   return [code.trim().toUpperCase(), year.trim(), value.trim(), pick.trim()].join("-");

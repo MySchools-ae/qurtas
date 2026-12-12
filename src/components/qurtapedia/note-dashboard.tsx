@@ -15,7 +15,8 @@ import { changeNote } from "@/lib/qurtapedia.functions";
 import { useLang } from "@/lib/i18n";
 import { toast } from "sonner";
 import { NoteForm } from "./note-form";
-export function NoteDashboard({ notes, countries }: { notes: Banknote[]; countries: Country[] }) {
+import type { SouqHeadline } from "@/lib/souq";
+export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote[]; countries: Country[]; headlines: SouqHeadline[] }) {
   const { t, pick } = useLang();
   const cache = useQueryClient(),
     change = useServerFn(changeNote);
@@ -74,6 +75,7 @@ export function NoteDashboard({ notes, countries }: { notes: Banknote[]; countri
         <NoteForm
           note={editing}
           countries={countries}
+          headlines={headlines}
           onCancel={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined);

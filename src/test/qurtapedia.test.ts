@@ -5,6 +5,7 @@ import {
   DEFAULT_MATERIAL_AR,
   DEFAULT_MATERIAL_EN,
   issueTypeLabel,
+  issueTypeOptions,
   noteImages,
   noteSchema,
   sortNotesByPickId,
@@ -32,6 +33,18 @@ const valid = {
   additional_images: [],
 };
 describe("QurtaPedia rules", () => {
+  it("takes issue types only from card headlines and uses bilingual labels", () => {
+    const headlines = [{ name_ar: "إصدار خاص", name_en: "Special issue" }];
+    expect(issueTypeOptions(headlines, "", "ar")).toEqual([{ value: "Special issue", label: "إصدار خاص" }]);
+    expect(issueTypeOptions(headlines, "", "en")).toEqual([{ value: "Special issue", label: "Special issue" }]);
+  });
+  it("preserves existing issue types even when absent from current headlines", () => {
+    expect(issueTypeOptions([], "Circulating", "ar")).toEqual([{ value: "Circulating", label: "للتداول" }]);
+    expect(issueTypeOptions([{ name_ar: "للتداول", name_en: "Circulation" }], "Circulating", "ar"))
+      .toEqual([{ value: "Circulating", label: "للتداول" }]);
+    expect(issueTypeOptions([{ name_ar: "إصدار خاص", name_en: "Special issue" }], "إصدار خاص", "en"))
+      .toEqual([{ value: "إصدار خاص", label: "Special issue" }]);
+  });
   it("generates ARE-1973-1-1a and progressive empty segments", () => {
     expect(buildQId("ARE", "1973", "", "")).toBe("ARE-1973--");
     expect(buildQId("ARE", "1973", "1", "")).toBe("ARE-1973-1-");

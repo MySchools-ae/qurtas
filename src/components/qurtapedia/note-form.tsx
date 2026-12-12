@@ -15,7 +15,7 @@ import {
   DEFAULT_ISSUE_TYPE,
   DEFAULT_MATERIAL_AR,
   DEFAULT_MATERIAL_EN,
-  ISSUE_TYPE_OPTIONS,
+  issueTypeOptions,
   noteImages,
   noteSchema,
   videoEmbed,
@@ -26,18 +26,21 @@ import { toast } from "sonner";
 import { BilingualField } from "./bilingual-field";
 import { StudioUpload, ExtraImages, PdfUpload } from "./media";
 import { CountryPicker } from "./country-picker";
+import type { SouqHeadline } from "@/lib/souq";
 export function NoteForm({
   note,
   countries,
+  headlines,
   onSaved,
   onCancel,
 }: {
   note: Banknote | null;
   countries: Country[];
+  headlines: SouqHeadline[];
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { dir, t } = useLang();
+  const { dir, t, lang } = useLang();
   const save = useServerFn(saveNote);
   const [values, setValues] = useState<Record<string, string>>(() => {
     const result: Record<string, string> = note
@@ -290,9 +293,9 @@ export function NoteForm({
                 onChange={(e) => set("issue_type", e.target.value)}
               >
                 <option value="">—</option>
-                {ISSUE_TYPE_OPTIONS.map((opt) => (
+                {issueTypeOptions(headlines, get("issue_type"), lang).map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {t(opt.ar, opt.en)}
+                    {opt.label}
                   </option>
                 ))}
               </select>
