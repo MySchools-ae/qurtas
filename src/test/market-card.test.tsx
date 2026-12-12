@@ -26,8 +26,8 @@ const note = {
   denomination: "1", year_released: 1973, pick_id: "1a",
 } as unknown as PublicNote;
 
-function show(sold: boolean) {
-  render(<MarketCard item={{ ...item, sold }} note={note} country={undefined}
+function show(sold: boolean, is_demo = false) {
+  render(<MarketCard item={{ ...item, sold, is_demo }} note={note} country={undefined}
     headlines={[]} grades={[]} conditions={[]} onAdd={() => {}} onVisit={() => {}} />);
   return screen.getByTestId("market-price-slot");
 }
@@ -48,5 +48,22 @@ describe("Sold market card prices", () => {
     expect(within(slot).getByText("125.00")).toBeInTheDocument();
     expect(within(slot).getByText("150.00")).toBeInTheDocument();
     expect(screen.queryByTestId("sold-ribbon")).not.toBeInTheDocument();
+  });
+
+  it("hides both prices for a display-only sample and prevents purchasing", () => {
+    const slot = show(false, true);
+    expect(within(slot).queryByText("125.00")).not.toBeInTheDocument();
+    expect(within(slot).queryByText("150.00")).not.toBeInTheDocument();
+    expect(within(slot).queryByText("AED")).not.toBeInTheDocument();
+    expect(within(slot).getByText("للعرض فقط")).toBeInTheDocument();
+    expect(screen.getByTestId("display-only-ribbon")).toHaveTextContent("للعرض فقط");
+    expect(screen.getByRole("button", { name: "للعرض فقط" })).toBeDisabled();
+  });
+
+  it("uses display-only status consistently when both flags are selected", () => {
+    const slot = show(true, true);
+    expect(within(slot).getByText("للعرض فقط")).toBeInTheDocument();
+    expect(screen.getByTestId("display-only-ribbon")).toHaveTextContent("للعرض فقط");
+    expect(screen.queryByText("تم البيع")).not.toBeInTheDocument();
   });
 });

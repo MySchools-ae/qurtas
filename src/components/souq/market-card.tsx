@@ -60,6 +60,7 @@ export function MarketCard({
   const { currency } = useCurrency();
   const [selectedCondition, setSelectedCondition] = useState<ConditionGuideEntry | null>(null);
   const price = salePrice(item);
+  const displayStatus = item.is_demo ? t("للعرض فقط", "Display Only") : item.sold ? t("تم البيع", "Sold") : null;
   const grade = grades.find((g) => g.id === item.grade_id);
   const gradeSummary = grade ? pick(grade.summary_ar, grade.summary_en) : "";
   const headline = headlines.find((h) => h.id === item.headline_id);
@@ -77,9 +78,6 @@ export function MarketCard({
         <h2 className="text-sm font-bold text-destructive">
           {headline ? pick(headline.name_ar, headline.name_en) : name}
         </h2>
-        {item.is_demo ? (
-          <span className="text-xs text-muted-foreground">{t("نموذج عرض", "Display sample")}</span>
-        ) : null}
       </div>
       <MarketImage
         images={images}
@@ -87,6 +85,7 @@ export function MarketCard({
         description={lang === "en" ? item.description_en : ""}
         admin={admin}
         sold={item.sold}
+        displayOnly={item.is_demo}
         onVisit={onVisit}
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -168,10 +167,10 @@ export function MarketCard({
           </div>
         </TooltipProvider>
         <div data-testid="market-price-slot" className="mt-auto flex min-h-16 flex-col items-center justify-center border-t pt-3 text-center">
-          {item.sold ? (
+          {displayStatus ? (
             <span className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
               <span aria-hidden="true" className="h-px w-8 bg-gold/40" />
-              {t("تم البيع", "Sold")}
+              {displayStatus}
               <span aria-hidden="true" className="h-px w-8 bg-gold/40" />
             </span>
           ) : (
@@ -191,7 +190,7 @@ export function MarketCard({
           <Button disabled={!canPurchase(item)} onClick={onAdd}>
             <ShoppingCart className="size-4" />
             {item.is_demo
-              ? t("غير متاح للشراء", "Not for sale")
+              ? t("للعرض فقط", "Display Only")
               : item.sold
                 ? t("تم البيع", "Sold")
                 : item.stock < 1

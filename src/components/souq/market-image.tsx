@@ -28,6 +28,7 @@ export function MarketImage({
   onVisit,
   description = "",
   sold = false,
+  displayOnly = false,
 }: {
   images: string[];
   label: string;
@@ -35,6 +36,7 @@ export function MarketImage({
   onVisit?: () => void;
   description?: string;
   sold?: boolean;
+  displayOnly?: boolean;
 }) {
   const { t, dir } = useLang();
   const [index, setIndex] = useState(0),
@@ -165,12 +167,12 @@ export function MarketImage({
         }}
       >
         {picture()}
-        {sold && (
+        {(sold || displayOnly) && (
           <span
-            data-testid="sold-ribbon"
+            data-testid={displayOnly ? "display-only-ribbon" : "sold-ribbon"}
             className="pointer-events-none absolute end-3 top-3 z-10 rounded-full border border-gold/40 bg-card/80 px-4 py-1.5 text-sm font-bold text-foreground shadow-sm backdrop-blur-sm"
           >
-            {t("تم البيع", "Sold")}
+            {displayOnly ? t("للعرض فقط", "Display Only") : t("تم البيع", "Sold")}
           </span>
         )}
         <div className="absolute inset-x-3 bottom-2 flex items-center justify-between gap-2">
