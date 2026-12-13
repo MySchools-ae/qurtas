@@ -10,6 +10,7 @@ import {
   sortGradesByQurtas,
   sortHeadlinesByName,
   profitMargin,
+  serialNumberLine,
 } from "@/lib/souq";
 import type { SouqItem } from "@/lib/souq";
 const price = {
@@ -21,6 +22,14 @@ const price = {
 };
 const available = { stock: 1, sold: false, is_demo: false, published: true, deleted_at: null };
 describe("Souq rules", () => {
+  it("places the prefix before the serial with exactly one space", () => {
+    expect(serialNumberLine({ prefix: "2F", serial: "1234567" })).toBe("2F 1234567");
+  });
+  it("shows only the serial when the prefix is blank or omitted", () => {
+    expect(serialNumberLine({ prefix: "", serial: "1234567" })).toBe("1234567");
+    expect(serialNumberLine({ prefix: "   ", serial: "0012345" })).toBe("0012345");
+    expect(serialNumberLine({ serial: "1234567" })).toBe("1234567");
+  });
   it("applies 10 percent discount to AED 150 inside inclusive date range", () => {
     expect(salePrice(price, "2026-12-01")).toBe(135);
     expect(salePrice(price, "2026-12-04")).toBe(135);

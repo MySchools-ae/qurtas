@@ -58,6 +58,7 @@ export function ItemForm({
     headline_id: item?.headline_id ?? null,
     grade_id: item?.grade_id ?? null,
     condition_ids: item?.condition_ids ?? [],
+    prefix: item?.prefix ?? "",
     serial: item?.serial ?? "",
     serial_color: item?.serial_color ?? "default",
     front_face: item?.front_face ?? "",
@@ -228,6 +229,16 @@ export function ItemForm({
             onChange={(id) => change("grade_id", id)}
             ariaLabel={t("درجة الكفاءة", "Grade")}
             placeholder="—"
+          />,
+        )}
+        {field(
+          t("البادئة", "Prefix"),
+          <Input
+            aria-label={t("البادئة", "Prefix")}
+            dir="ltr"
+            maxLength={100}
+            value={value.prefix ?? ""}
+            onChange={(e) => change("prefix", e.target.value)}
           />,
         )}
         {field(

@@ -35,6 +35,19 @@ function show(sold: boolean, is_demo = false) {
 describe("Sold market card prices", () => {
   afterEach(cleanup);
 
+  it("renders the prefix to the left of the serial in an Arabic card", () => {
+    render(<MarketCard item={{ ...item, prefix: "2F", serial: "1234567" }} note={note}
+      country={undefined} headlines={[]} grades={[]} conditions={[]}
+      onAdd={() => {}} onVisit={() => {}} />);
+    expect(screen.getByTestId("market-serial")).toHaveTextContent("2F 1234567");
+    expect(screen.getByTestId("market-serial")).toHaveAttribute("dir", "ltr");
+  });
+
+  it("renders only the serial without a blank prefix", () => {
+    show(false);
+    expect(screen.getByTestId("market-serial").textContent).toBe("123456");
+  });
+
   it("hides both the sale price and original discounted price for a sold piece", () => {
     const slot = show(true);
     expect(within(slot).queryByText("125.00")).not.toBeInTheDocument();

@@ -12,6 +12,7 @@ import { formatAmount, useCurrency } from "@/lib/currency";
 import { CurrencyMark } from "@/components/storefront/currency-mark";
 import {
   canPurchase,
+  serialNumberLine,
   salePrice,
   type SouqItem,
   type SouqHeadline,
@@ -104,6 +105,7 @@ export function MarketCard({
           </span>
         </div>
         <p
+          data-testid="market-serial"
           className={`souq-serial ${/^#[0-9a-fA-F]{6}$/.test(item.serial_color) ? "serial-custom" : `serial-${item.serial_color}`} min-h-6 break-all text-center font-semibold`}
           style={
             /^#[0-9a-fA-F]{6}$/.test(item.serial_color)
@@ -112,7 +114,7 @@ export function MarketCard({
           }
           dir="ltr"
         >
-          {item.serial || "—"}
+          {serialNumberLine(item) || "—"}
         </p>
         <div className="group/grade relative min-h-6 text-center">
           <p

@@ -19,6 +19,7 @@ export const souqSchema = z
     headline_id: z.number().int().positive().nullable(),
     grade_id: z.number().int().positive().nullable(),
     condition_ids: z.array(z.number().int().positive()).max(30),
+    prefix: z.string().trim().max(100).optional(),
     serial: z.string().max(100),
     serial_color: z.enum(SERIAL_COLORS).or(z.string().regex(/^#[0-9a-fA-F]{6}$/)),
     front_face: media,
@@ -70,6 +71,10 @@ export const souqSchema = z
       });
   });
 export type SouqInput = z.infer<typeof souqSchema>;
+/** Keep the prefix on the left and omit empty parts without extra spaces. */
+export function serialNumberLine(item: { prefix?: string | null; serial: string }): string {
+  return [item.prefix?.trim(), item.serial.trim()].filter(Boolean).join(" ");
+}
 export function salePrice(
   item: Pick<
     SouqItem,

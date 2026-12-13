@@ -494,6 +494,7 @@ export type Database = {
           id: number
           is_demo: boolean
           order_code: string
+          prefix: string
           published: boolean
           qurtapedia_id: number
           serial: string
@@ -523,6 +524,7 @@ export type Database = {
           id?: number
           is_demo?: boolean
           order_code: string
+          prefix?: string
           published?: boolean
           qurtapedia_id: number
           serial?: string
@@ -551,6 +553,7 @@ export type Database = {
           id?: number
           is_demo?: boolean
           order_code?: string
+          prefix?: string
           published?: boolean
           qurtapedia_id?: number
           serial?: string

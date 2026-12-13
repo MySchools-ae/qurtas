@@ -9,7 +9,7 @@ async function readMarket(client: SupabaseClient<Database>, admin = false) {
   const itemsQuery = client
     .from("souq_items")
     .select(
-      "id,qurtapedia_id,order_code,headline_id,grade_id,condition_ids,serial,serial_color,front_face,back_face,additional_images,description_ar,description_en,unit_price,discount,discount_type,discount_start,discount_end,stock,sold,published,featured,is_demo,created_at,updated_at,deleted_at",
+      "id,qurtapedia_id,order_code,headline_id,grade_id,condition_ids,prefix,serial,serial_color,front_face,back_face,additional_images,description_ar,description_en,unit_price,discount,discount_type,discount_start,discount_end,stock,sold,published,featured,is_demo,created_at,updated_at,deleted_at",
     )
     .is("deleted_at", null)
     .order("id");
