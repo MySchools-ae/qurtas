@@ -48,6 +48,18 @@ describe("Sold market card prices", () => {
     expect(screen.getByTestId("market-serial").textContent).toBe("123456");
   });
 
+  it("isolates an Arabic prefix from the serial so it stays on the left", () => {
+    render(<MarketCard item={{ ...item, prefix: "أ 5", serial: "701529" }} note={note}
+      country={undefined} headlines={[]} grades={[]} conditions={[]}
+      onAdd={() => {}} onVisit={() => {}} />);
+    expect(screen.getByTestId("market-serial")).toHaveTextContent("أ 5 701529");
+    const prefix = screen.getByTestId("market-serial-prefix");
+    const serial = screen.getByTestId("market-serial-number");
+    expect(prefix.tagName).toBe("BDI");
+    expect(serial).toHaveAttribute("dir", "ltr");
+    expect(prefix.parentElement).toHaveAttribute("dir", "ltr");
+  });
+
   it("hides both the sale price and original discounted price for a sold piece", () => {
     const slot = show(true);
     expect(within(slot).queryByText("125.00")).not.toBeInTheDocument();

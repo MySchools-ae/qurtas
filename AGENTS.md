@@ -31,7 +31,7 @@
 
 ## Storefront architecture
 
-- Store the serial prefix separately and join it through the shared serialNumberLine helper in LTR market text; optional fields must preserve older clients' stored prefixes.
+- Store the serial prefix separately; render prefix and serial as isolated bidi segments in a fixed LTR row, using serialNumberLine for plain text, so Arabic prefixes stay left in both languages. Optional fields must preserve older clients' stored prefixes.
 - Render sold and display-only statuses and suppress both prices in the shared MarketCard, reserving the same price-slot height; reuse MarketImage's non-interactive overlay, with display-only taking precedence, so all card surfaces stay consistent.
 - Use the reusable banknote selector with normalized Q-ID prefix matching in market forms; progressive country/year/denomination/Pick search must preserve the selected record and image assignment.
 - Sort the grades administration list with the shared numeric Qurtas percentage helper; numeric ordering avoids lexicographic ranking errors without mutating cached records.
