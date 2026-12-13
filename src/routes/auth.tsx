@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Feather, ArrowLeft, ArrowRight } from "lucide-react";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useLang } from "@/lib/i18n";
@@ -182,10 +181,6 @@ function Auth() {
                   />
                 </svg>
                 {t("المتابعة باستخدام Google", "Continue with Google")}
-              </Button>
-              <Button variant="outline" disabled={busy} onClick={() => void social("lovable")}>
-                <LovableMark />
-                {t("المتابعة باستخدام Lovable", "Continue with Lovable")}
               </Button>
             </div>
           </>

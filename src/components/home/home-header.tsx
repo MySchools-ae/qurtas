@@ -137,9 +137,6 @@ export function HomeHeader({
                 {t("تسجيل الدخول", "Sign in")}
               </Link>
             </Button>
-            <Button asChild size="sm" variant="ghost" className="px-2 text-xs">
-              <Link to="/auth">{t("تسجيل جديد", "Create account")}</Link>
-            </Button>
           </div>
         </div>
       </div>
