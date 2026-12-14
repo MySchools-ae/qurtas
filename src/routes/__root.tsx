@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider, useLang } from "@/lib/i18n";
 import { CurrencyProvider } from "@/lib/currency";
+import { SiteIdentityProvider } from "@/lib/site-identity";
+import { getSiteIdentity } from "@/lib/site-media.functions";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -97,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -110,6 +112,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
   }),
+  // The logo comes from the media library; a failed read falls back to the bundled logo.
+  staleTime: 5 * 60 * 1000,
+  loader: () => getSiteIdentity().catch(() => ({ logo: null })),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -137,6 +142,7 @@ function AppToaster() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const identity = Route.useLoaderData();
   const router = useRouter();
   useEffect(() => {
     const {
@@ -158,11 +164,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <CurrencyProvider>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <AppToaster />
-        </CurrencyProvider>
+        <SiteIdentityProvider value={identity}>
+          <CurrencyProvider>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <AppToaster />
+          </CurrencyProvider>
+        </SiteIdentityProvider>
       </LanguageProvider>
     </QueryClientProvider>
   );

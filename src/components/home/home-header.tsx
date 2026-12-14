@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Feather, Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
 import type { Geography } from "@/lib/geography";
 import { visibleCountry } from "@/lib/geography";
 import { countriesForContinent } from "@/lib/home";
@@ -9,26 +9,17 @@ import { Button } from "@/components/ui/button";
 import { CountrySelect } from "@/components/geography/country-select";
 import { LanguageToggle } from "@/components/geography/language-toggle";
 import { CurrencySelect } from "@/components/storefront/currency-select";
+import { SiteLogo } from "@/components/site-logo";
 
 export function QurtasLogo() {
   const { t } = useLang();
   return (
     <Link
       to="/"
-      className="group flex shrink-0 items-center gap-3"
+      className="group flex min-w-0 items-center"
       aria-label={t("قرطاس", "Qurtas")}
     >
-      <span className="brand-mark transition-transform group-hover:-rotate-6">
-        <Feather className="size-7" />
-      </span>
-      <span>
-        <span className="block font-display text-4xl font-bold leading-none text-gold">
-          {t("قرطاس", "Qurtas")}
-        </span>
-        <span className="mt-1 block text-[10px] tracking-[0.18em] text-muted-foreground">
-          {t("عالم العملات والمقتنيات", "BANKNOTES & COLLECTIBLES")}
-        </span>
-      </span>
+      <SiteLogo className="h-16 transition-transform group-hover:scale-[1.03]" />
     </Link>
   );
 }

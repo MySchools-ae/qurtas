@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Feather, ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { SiteLogo } from "@/components/site-logo";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useLang } from "@/lib/i18n";
@@ -97,9 +98,8 @@ function Auth() {
       <div className="absolute end-5 top-5">
         <LanguageToggle />
       </div>
-      <Link to="/" className="mb-10 flex items-center gap-3 font-display text-5xl text-gold">
-        <Feather className="size-9" />
-        {t("قرطاس", "Qurtas")}
+      <Link to="/" className="mb-10 flex items-center">
+        <SiteLogo className="h-24" />
       </Link>
       <div className="w-full max-w-md">
         <h1 className="text-center text-2xl font-bold">

@@ -384,6 +384,43 @@ export type Database = {
           },
         ]
       }
+      site_media: {
+        Row: {
+          content_type: string
+          created_at: string
+          file_name: string
+          id: string
+          kind: string
+          path: string
+          size: number
+          slot: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_type?: string
+          created_at?: string
+          file_name: string
+          id?: string
+          kind: string
+          path: string
+          size?: number
+          slot?: string | null
+          updated_at?: string
+        }
+        Update: {
+          content_type?: string
+          created_at?: string
+          file_name?: string
+          id?: string
+          kind?: string
+          path?: string
+          size?: number
+          slot?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       souq_conditions: {
         Row: {
           deleted_at: string | null

@@ -1,6 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import {
-  Feather,
+  Images,
   Globe2,
   Map,
   Compass,
@@ -18,13 +18,15 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "./language-toggle";
 import { CurrencySelect } from "@/components/storefront/currency-select";
+import { SiteLogo } from "@/components/site-logo";
 export function Shell({
   children,
   active = "countries",
   publicView = false,
 }: {
   children: ReactNode;
-  active?: "countries" | "continents" | "atlas" | "qurtapedia" | "public-qurtapedia" | "souq";
+  active?:
+    "countries" | "continents" | "atlas" | "qurtapedia" | "public-qurtapedia" | "souq" | "media";
   publicView?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,9 +56,8 @@ export function Shell({
     <div dir={dir} className={`min-h-screen bg-background ${hidden ? "nav-hidden" : ""}`}>
       <header className="mobile-header border-b bg-card p-4">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 font-display text-3xl text-gold">
-            <Feather />
-            {t("قرطاس", "Qurtas")}
+          <Link to="/" className="flex shrink-0 items-center">
+            <SiteLogo className="h-10" />
           </Link>
           <div className="flex items-center gap-2">
             <CurrencySelect compact />
@@ -73,16 +74,8 @@ export function Shell({
         </div>
       </header>
       <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
-        <Link to="/" className="flex items-center gap-3 px-6 py-7">
-          <span className="brand-mark">
-            <Feather className="size-7" />
-          </span>
-          <div>
-            <span className="block font-display text-4xl text-gold">{t("قرطاس", "Qurtas")}</span>
-            <span className="text-[11px] text-muted-foreground">
-              {t("QURTAS · عالم المقتنيات", "QURTAS · Collectibles World")}
-            </span>
-          </div>
+        <Link to="/" className="flex items-center px-6 py-7">
+          <SiteLogo className="h-16" />
         </Link>
         <div className="mx-5 border-t border-border" />
         <div className="px-6 pb-3 pt-7 text-xs text-muted-foreground">
@@ -160,6 +153,18 @@ export function Shell({
               {t("الموسوعة", "Encyclopedia")}
             </Link>
           </Button>
+          {!publicView && (
+            <Button
+              asChild
+              variant="ghost"
+              className={`nav-item ${active === "media" ? "nav-active" : ""}`}
+            >
+              <Link to="/media-library" onClick={() => setOpen(false)}>
+                <Images />
+                {t("مكتبة الوسائط والهوية", "Media & Assets")}
+              </Link>
+            </Button>
+          )}
         </nav>
         <div className="mt-auto border-t p-5">
           {publicView ? (
@@ -222,9 +227,11 @@ export function Shell({
                   ? t("البلدان", "Countries")
                   : active === "souq"
                     ? t("سوق قرطاس", "Souq Qurtas")
-                    : active === "continents"
-                      ? t("القارات والتجمعات", "Continents & Groups")
-                      : t("موسوعة قرطاس", "QurtaPedia")}
+                    : active === "media"
+                      ? t("مكتبة الوسائط والهوية", "Media & Assets")
+                      : active === "continents"
+                        ? t("القارات والتجمعات", "Continents & Groups")
+                        : t("موسوعة قرطاس", "QurtaPedia")}
               </span>
             </div>
           </div>

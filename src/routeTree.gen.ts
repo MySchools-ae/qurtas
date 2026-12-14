@@ -21,6 +21,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SouqRouteImport } from './routes/souq'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
+import { Route as AuthenticatedMediaLibraryRouteImport } from './routes/_authenticated/media-library'
 import { Route as AuthenticatedQurtapediaAdminRouteImport } from './routes/_authenticated/qurtapedia-admin'
 import { Route as AuthenticatedSouqAdminRouteImport } from './routes/_authenticated/souq-admin'
 import { Route as AuthenticatedSouqConditionsRouteImport } from './routes/_authenticated/souq-conditions'
@@ -92,6 +93,12 @@ const AuthenticatedCountriesRoute = AuthenticatedCountriesRouteImport.update({
   path: '/countries',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMediaLibraryRoute =
+  AuthenticatedMediaLibraryRouteImport.update({
+    id: '/media-library',
+    path: '/media-library',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedQurtapediaAdminRoute =
   AuthenticatedQurtapediaAdminRouteImport.update({
     id: '/qurtapedia-admin',
@@ -163,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
+  '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -185,6 +193,7 @@ export interface FileRoutesByTo {
   '/souq': typeof SouqRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
+  '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -211,6 +220,7 @@ export interface FileRoutesById {
   '/souq': typeof SouqRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
+  '/_authenticated/media-library': typeof AuthenticatedMediaLibraryRoute
   '/_authenticated/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/_authenticated/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/_authenticated/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/souq'
     | '/continents'
     | '/countries'
+    | '/media-library'
     | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/souq'
     | '/continents'
     | '/countries'
+    | '/media-library'
     | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
@@ -284,6 +296,7 @@ export interface FileRouteTypes {
     | '/souq'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
+    | '/_authenticated/media-library'
     | '/_authenticated/qurtapedia-admin'
     | '/_authenticated/souq-admin'
     | '/_authenticated/souq-conditions'
@@ -398,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCountriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/media-library': {
+      id: '/_authenticated/media-library'
+      path: '/media-library'
+      fullPath: '/media-library'
+      preLoaderRoute: typeof AuthenticatedMediaLibraryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/qurtapedia-admin': {
       id: '/_authenticated/qurtapedia-admin'
       path: '/qurtapedia-admin'
@@ -481,6 +501,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedContinentsRoute: typeof AuthenticatedContinentsRoute
   AuthenticatedCountriesRoute: typeof AuthenticatedCountriesRoute
+  AuthenticatedMediaLibraryRoute: typeof AuthenticatedMediaLibraryRoute
   AuthenticatedQurtapediaAdminRoute: typeof AuthenticatedQurtapediaAdminRoute
   AuthenticatedSouqAdminRoute: typeof AuthenticatedSouqAdminRoute
   AuthenticatedSouqConditionsRoute: typeof AuthenticatedSouqConditionsRoute
@@ -491,6 +512,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContinentsRoute: AuthenticatedContinentsRoute,
   AuthenticatedCountriesRoute: AuthenticatedCountriesRoute,
+  AuthenticatedMediaLibraryRoute: AuthenticatedMediaLibraryRoute,
   AuthenticatedQurtapediaAdminRoute: AuthenticatedQurtapediaAdminRoute,
   AuthenticatedSouqAdminRoute: AuthenticatedSouqAdminRoute,
   AuthenticatedSouqConditionsRoute: AuthenticatedSouqConditionsRoute,

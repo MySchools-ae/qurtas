@@ -52,3 +52,8 @@
 - Advance the hero specimen randomly without immediate repeats every ten seconds; pause on hover/focus, provide a visible play/pause control and respect reduced motion so browsing remains controllable.
 - Pass the origin page to encyclopedia records through the `from` search field and market deep links through `note`; back buttons and listings stay shareable by URL.
 - Read and write the local cart through the shared cart storage helper; every page that adds to the cart must stay compatible with the market page.
+
+## Site media and identity
+
+- Keep general site files in the site media library table with a stable storage path per record and build links through the shared versioned-URL helper; replacing a file must keep its name and place yet bypass cached copies.
+- Read the site logo from the root loader's identity context through the shared SiteLogo component, falling back to the bundled logo; every header shows the same replaceable logo without a flash.
