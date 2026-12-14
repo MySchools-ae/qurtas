@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, Json } from "@/integrations/supabase/types";
 import {
+  COUNTRY_CODE_MAX_LENGTH,
   sortSuggestion,
   validCountryCode,
   wikipediaLabel, type Country, type Geography } from "@/lib/geography";
@@ -68,6 +69,7 @@ export function CountryForm({
           value={field(key)}
           placeholder={placeholder}
           type={type}
+          maxLength={key === "code" ? COUNTRY_CODE_MAX_LENGTH : undefined}
           dir={
             key.endsWith("_en") || key.includes("url") || key === "currency_code" || key === "code"
               ? "ltr"
@@ -90,8 +92,8 @@ export function CountryForm({
       setTab("basic");
       toast.error(
         t(
-          "أدخل الاسم بالعربية ورمز البلد بثلاثة أحرف إنجليزية",
-          "Enter the Arabic name and a 3-letter English country code",
+          "أدخل الاسم بالعربية ورمز البلد من 2 إلى 8 أحرف إنجليزية",
+          "Enter the Arabic name and a 2 to 8-letter English country code",
         ),
       );
       return;

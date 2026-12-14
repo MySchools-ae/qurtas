@@ -150,10 +150,13 @@ describe("Qurtas geography rules", () => {
       false,
     );
   });
-  it("accepts ARE and rejects codes other than three letters", () => {
+  it("accepts country codes from 2 to 8 uppercase English letters and rejects invalid ones", () => {
     expect(validCountryCode("ARE")).toBe(true);
-    expect(validCountryCode("AE")).toBe(false);
-    expect(validCountryCode("AREA")).toBe(false);
+    expect(validCountryCode("AE")).toBe(true);
+    expect(validCountryCode("QATDU")).toBe(true);
+    expect(validCountryCode("ABCDEFGH")).toBe(true);
+    expect(validCountryCode("A")).toBe(false);
+    expect(validCountryCode("ABCDEFGHI")).toBe(false);
     expect(validCountryCode("123")).toBe(false);
   });
   it("suggests an Arabic alphabetical name", () => {

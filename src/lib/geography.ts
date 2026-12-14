@@ -70,8 +70,9 @@ export function sortSuggestion(name: string, language: "ar" | "en") {
   if (language === "en" && /^the /i.test(name)) return `${name.slice(4)} - The`;
   return name;
 }
+export const COUNTRY_CODE_MAX_LENGTH = 8;
 export function validCountryCode(code: string) {
-  return /^[A-Z]{3}$/.test(code);
+  return /^[A-Z]{2,8}$/.test(code);
 }
 export function currencyDisplay(country: Pick<Country, "currency_icon" | "currency_code">) {
   return country.currency_icon || country.currency_code || "—";

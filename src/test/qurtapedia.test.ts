@@ -52,6 +52,12 @@ describe("QurtaPedia rules", () => {
   });
   it("uses an edited country code in the generated ID", () => {
     expect(buildQId("SAU", "1973", "1", "1a")).toBe("SAU-1973-1-1a");
+    expect(buildQId("QATDU", "1966", "1", "1")).toBe("QATDU-1966-1-1");
+  });
+  it("accepts country codes up to 8 uppercase letters and rejects 9 letters", () => {
+    expect(noteSchema.safeParse({ ...valid, country_code: "QATDU" }).success).toBe(true);
+    expect(noteSchema.safeParse({ ...valid, country_code: "ABCDEFGH" }).success).toBe(true);
+    expect(noteSchema.safeParse({ ...valid, country_code: "ABCDEFGHI" }).success).toBe(false);
   });
   it("permits manual Q-ID instead of forcing the generated value", () => {
     expect(noteSchema.parse({ ...valid, q_id: "ARE-SPECIAL-1a" }).q_id).toBe("ARE-SPECIAL-1a");

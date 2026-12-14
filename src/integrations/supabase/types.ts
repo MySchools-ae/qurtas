@@ -233,6 +233,7 @@ export type Database = {
           back_info_ar: string | null
           back_info_en: string | null
           country_code: string
+          country_code_ext: string | null
           country_id: number
           created_at: string
           date_released: string | null
@@ -283,6 +284,7 @@ export type Database = {
           back_info_ar?: string | null
           back_info_en?: string | null
           country_code: string
+          country_code_ext?: string | null
           country_id: number
           created_at?: string
           date_released?: string | null
@@ -332,6 +334,7 @@ export type Database = {
           back_info_ar?: string | null
           back_info_en?: string | null
           country_code?: string
+          country_code_ext?: string | null
           country_id?: number
           created_at?: string
           date_released?: string | null

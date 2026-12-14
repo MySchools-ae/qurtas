@@ -94,7 +94,7 @@ export function NoteForm({
             set(key, key === "country_code" ? e.target.value.toUpperCase() : e.target.value)
           }
           required={required}
-          maxLength={key === "country_code" ? 3 : undefined}
+          maxLength={key === "country_code" ? 8 : undefined}
         />
       </div>
     );
@@ -234,7 +234,7 @@ export function NoteForm({
                 }}
               />
             </div>
-            {field("country_code", t("رمز الدولة ISO-3", "Country ISO-3"), "text", true, "ltr")}
+            {field("country_code", t("رمز البلد", "Country Code"), "text", true, "ltr")}
             {field("year_released", t("سنة الإصدار", "Issue Year"), "number", true, "ltr")}
             {field("denomination", t("الفئة / القيمة", "Denomination"), "text", true, "ltr")}
             {field("pick_id", "Pick ID", "text", true, "ltr")}

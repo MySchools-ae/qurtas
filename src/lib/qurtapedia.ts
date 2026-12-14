@@ -106,7 +106,7 @@ export const noteSchema = z
     q_id: z.string().trim().min(1).max(255),
     pick_id: z.string().trim().min(1).max(100),
     country_id: z.number().int().positive(),
-    country_code: z.string().regex(/^[A-Z]{3}$/),
+    country_code: z.string().regex(/^[A-Z]{2,8}$/),
     year_released: z.number().int().min(1000).max(9999),
     denomination: z.string().trim().min(1).max(100),
     slug: z
