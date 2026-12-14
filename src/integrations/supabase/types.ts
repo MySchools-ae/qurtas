@@ -386,6 +386,7 @@ export type Database = {
       }
       site_media: {
         Row: {
+          bucket: string
           content_type: string
           created_at: string
           file_name: string
@@ -394,10 +395,14 @@ export type Database = {
           path: string
           size: number
           slot: string | null
+          source_field: string | null
+          source_id: number | null
+          source_table: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          bucket?: string
           content_type?: string
           created_at?: string
           file_name: string
@@ -406,9 +411,13 @@ export type Database = {
           path: string
           size?: number
           slot?: string | null
+          source_field?: string | null
+          source_id?: number | null
+          source_table?: string | null
           updated_at?: string
         }
         Update: {
+          bucket?: string
           content_type?: string
           created_at?: string
           file_name?: string
@@ -417,6 +426,9 @@ export type Database = {
           path?: string
           size?: number
           slot?: string | null
+          source_field?: string | null
+          source_id?: number | null
+          source_table?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -726,6 +738,10 @@ export type Database = {
       save_souq_item: {
         Args: { p_cost?: number; p_data: Json }
         Returns: number
+      }
+      sync_geography_media: {
+        Args: { p_fields: Json; p_id: number; p_name: string; p_table: string }
+        Returns: undefined
       }
     }
     Enums: {

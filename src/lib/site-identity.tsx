@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { SiteIdentity } from "./site-media.functions";
 
-const SiteIdentityContext = createContext<SiteIdentity>({ logo: null });
+const SiteIdentityContext = createContext<SiteIdentity>({ logo: null, favicon: null });
 
 export function SiteIdentityProvider({
   value,

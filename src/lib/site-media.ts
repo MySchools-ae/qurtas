@@ -15,7 +15,19 @@ export const IDENTITY_SLOTS = [
     hintAr: "يظهر أعلى جميع الصفحات وفي صفحة الدخول ولوحة الإدارة.",
     hintEn: "Shown at the top of every page, on the sign-in page and in the admin panel.",
   },
+  {
+    slot: "favicon",
+    nameAr: "أيقونة التبويب",
+    nameEn: "Tab icon (favicon)",
+    hintAr: "الأيقونة الصغيرة بجانب عنوان الصفحة في تبويب المتصفح. الأنسب صورة مربعة.",
+    hintEn: "The small icon beside the page title in the browser tab. A square image works best.",
+  },
 ] as const;
+
+/** Files that belong to a country or continent: the library shows and replaces them, their form owns them. */
+export function isLinkedMedia(media: Pick<SiteMedia, "source_table">): boolean {
+  return media.source_table !== null;
+}
 
 export function mediaKind(contentType: string): MediaKind | null {
   if (contentType.startsWith("image/")) return "image";
@@ -40,11 +52,11 @@ export function safeFileName(name: string): string {
 /** The link changes whenever the file is replaced, so browsers never show the previous copy. */
 export function siteMediaUrl(
   baseUrl: string,
-  media: Pick<SiteMedia, "path" | "updated_at">,
+  media: Pick<SiteMedia, "bucket" | "path" | "updated_at">,
 ): string {
   const path = media.path.split("/").map(encodeURIComponent).join("/");
   const version = Date.parse(media.updated_at);
-  return `${baseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${SITE_MEDIA_BUCKET}/${path}?v=${Number.isNaN(version) ? 0 : version}`;
+  return `${baseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${encodeURIComponent(media.bucket)}/${path}?v=${Number.isNaN(version) ? 0 : version}`;
 }
 
 export function findByFileName(rows: readonly SiteMedia[], name: string): SiteMedia | undefined {

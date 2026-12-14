@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findByFileName,
+  isLinkedMedia,
   mediaKind,
   safeFileName,
   siteMediaUrl,
@@ -13,6 +14,10 @@ const row = (over: Partial<SiteMedia>): SiteMedia => ({
   file_name: "logo.png",
   kind: "image",
   path: "logo.png",
+  bucket: "site-media",
+  source_table: null,
+  source_id: null,
+  source_field: null,
   content_type: "image/png",
   size: 10,
   created_at: "2026-12-14T10:00:00.000Z",
@@ -35,6 +40,22 @@ describe("site media library", () => {
     );
     expect(after.split("?")[0]).toBe(before.split("?")[0]);
     expect(after).not.toBe(before);
+  });
+
+  it("links a country file in its own storage place and marks it as linked", () => {
+    const flag = row({
+      file_name: "Libya-Flag",
+      bucket: "geography-media",
+      path: "abc.png",
+      source_table: "countries",
+      source_id: 34,
+      source_field: "flag_image",
+    });
+    expect(siteMediaUrl("https://x.test", flag).split("?")[0]).toBe(
+      "https://x.test/storage/v1/object/public/geography-media/abc.png",
+    );
+    expect(isLinkedMedia(flag)).toBe(true);
+    expect(isLinkedMedia(row({}))).toBe(false);
   });
 
   it("finds an earlier upload by its name regardless of letter case", () => {

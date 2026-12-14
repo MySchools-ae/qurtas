@@ -83,7 +83,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -99,7 +99,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      // The tab icon is replaceable from the media library; the bundled icon is the fallback.
+      { rel: "icon", href: loaderData?.favicon ?? "/favicon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       {
         rel: "preconnect",
@@ -114,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   // The logo comes from the media library; a failed read falls back to the bundled logo.
   staleTime: 5 * 60 * 1000,
-  loader: () => getSiteIdentity().catch(() => ({ logo: null })),
+  loader: () => getSiteIdentity().catch(() => ({ logo: null, favicon: null })),
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
