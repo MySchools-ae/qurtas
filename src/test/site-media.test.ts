@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   findByFileName,
   isLinkedMedia,
+  isReplaceable,
+  mediaSource,
+  pageOf,
+  parseLibrarySearch,
   mediaKind,
   safeFileName,
   siteMediaUrl,
@@ -71,5 +75,35 @@ describe("site media library", () => {
     expect(safeFileName("My Logo (final).PNG")).toBe("My-Logo-final.png");
     expect(safeFileName("شعار.png")).toBe("file.png");
     expect(safeFileName("anthem")).toBe("anthem");
+  });
+
+  it("groups QurtaPedia and market images as Qurtas files that the library only shows", () => {
+    expect(mediaSource(row({ source_table: "qurtapedias" }))).toBe("qurtas");
+    expect(mediaSource(row({ source_table: "souq_items" }))).toBe("qurtas");
+    expect(mediaSource(row({ source_table: "countries" }))).toBe("geography");
+    expect(mediaSource(row({}))).toBe("general");
+    expect(isReplaceable(row({ source_table: "souq_items" }))).toBe(false);
+    expect(isReplaceable(row({ source_table: "countries" }))).toBe(true);
+  });
+
+  it("shows 50 files per page", () => {
+    const all = Array.from({ length: 120 }, (_, i) => i);
+    const first = pageOf(all, 1);
+    expect(first.rows).toHaveLength(50);
+    expect([first.from, first.to, first.pages]).toEqual([1, 50, 3]);
+    const last = pageOf(all, 3);
+    expect(last.rows).toHaveLength(20);
+    expect([last.from, last.to]).toEqual([101, 120]);
+    expect(pageOf(all, 99).page).toBe(3);
+    expect(pageOf([], 1)).toMatchObject({ page: 1, pages: 1, from: 0, to: 0 });
+  });
+
+  it("reads the library view from the link and ignores unknown values", () => {
+    expect(parseLibrarySearch({ source: "qurtas", view: "table", page: "2" })).toEqual({
+      source: "qurtas",
+      view: "table",
+      page: 2,
+    });
+    expect(parseLibrarySearch({ source: "x", kind: "video", view: "grid", page: 1 })).toEqual({});
   });
 });

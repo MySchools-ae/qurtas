@@ -70,3 +70,51 @@ export function formatBytes(size: number): string {
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export const LIBRARY_PAGE_SIZE = 50;
+export type MediaSource = "general" | "geography" | "qurtas";
+
+/** Where a library file comes from: uploaded here, a country or continent, or a QurtaPedia or market record. */
+export function mediaSource(media: Pick<SiteMedia, "source_table">): MediaSource {
+  if (media.source_table === null) return "general";
+  return media.source_table === "qurtapedias" || media.source_table === "souq_items"
+    ? "qurtas"
+    : "geography";
+}
+
+/** Banknote images pass through the masking studio in their own form, so the library only shows them. */
+export function isReplaceable(media: Pick<SiteMedia, "source_table">): boolean {
+  return mediaSource(media) !== "qurtas";
+}
+
+export function pageOf<T>(rows: readonly T[], page: number, size = LIBRARY_PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const current = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
+  const start = (current - 1) * size;
+  return {
+    page: current,
+    pages,
+    from: rows.length === 0 ? 0 : start + 1,
+    to: Math.min(start + size, rows.length),
+    rows: rows.slice(start, start + size),
+  };
+}
+
+export type LibrarySearch = {
+  source?: MediaSource;
+  kind?: MediaKind;
+  view?: "table";
+  page?: number;
+};
+
+export function parseLibrarySearch(search: Record<string, unknown>): LibrarySearch {
+  const out: LibrarySearch = {};
+  const source = search["source"];
+  if (source === "general" || source === "geography" || source === "qurtas") out.source = source;
+  const kind = search["kind"];
+  if (kind === "image" || kind === "audio") out.kind = kind;
+  if (search["view"] === "table") out.view = "table";
+  const page = Math.trunc(Number(search["page"]));
+  if (Number.isFinite(page) && page > 1) out.page = page;
+  return out;
+}

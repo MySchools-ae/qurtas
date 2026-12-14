@@ -1,8 +1,10 @@
 import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { siteMediaOptions } from "@/lib/site-media.queries";
+import { parseLibrarySearch } from "@/lib/site-media";
 import { MediaLibrary } from "@/components/media/media-library";
 
 export const Route = createFileRoute("/_authenticated/media-library")({
+  validateSearch: parseLibrarySearch,
   head: () => ({
     meta: [
       { title: "مكتبة الوسائط والهوية | إدارة قرطاس" },

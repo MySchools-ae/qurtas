@@ -1,7 +1,17 @@
 import { useMemo, useRef, useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Copy, Link2, Music, RefreshCw, Search, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  LayoutGrid,
+  Link2,
+  Music,
+  RefreshCw,
+  Search,
+  Table2,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
@@ -25,14 +35,19 @@ import {
   findByFileName,
   formatBytes,
   isLinkedMedia,
+  isReplaceable,
   mediaKind,
+  mediaSource,
+  pageOf,
   safeFileName,
   siteMediaUrl,
   type MediaKind,
+  type MediaSource,
   type SiteMedia,
 } from "@/lib/site-media";
 import { siteMediaOptions } from "@/lib/site-media.queries";
 
+const route = getRouteApi("/_authenticated/media-library");
 const BASE_URL = import.meta.env["VITE_SUPABASE_URL"] as string;
 
 function dmy(iso: string) {
@@ -42,8 +57,26 @@ function dmy(iso: string) {
   return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-function Preview({ media }: { media: SiteMedia }) {
+function Preview({ media, compact = false }: { media: SiteMedia; compact?: boolean }) {
   const url = siteMediaUrl(BASE_URL, media);
+  if (compact)
+    return media.kind === "audio" ? (
+      <audio src={url} controls preload="none" className="h-9 w-44" />
+    ) : (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="flex size-14 items-center justify-center rounded-md bg-muted p-1"
+      >
+        <img
+          src={url}
+          alt={media.file_name}
+          loading="lazy"
+          className="max-h-full max-w-full object-contain"
+        />
+      </a>
+    );
   if (media.kind === "audio")
     return (
       <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-md bg-muted p-3">
@@ -72,8 +105,12 @@ export function MediaLibrary() {
   const target = useRef<SiteMedia | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | MediaKind>("all");
-  const [scope, setScope] = useState<"all" | "general" | "geography">("all");
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
+  const section = useRef<HTMLElement>(null);
+  const filter = search.kind ?? "all";
+  const scope = search.source ?? "all";
+  const view = search.view ?? "grid";
   const [clash, setClash] = useState<{ row: SiteMedia; file: File } | null>(null);
   const [removing, setRemoving] = useState<SiteMedia | null>(null);
 
@@ -87,11 +124,40 @@ export function MediaLibrary() {
       (row) =>
         !row.slot &&
         (filter === "all" || row.kind === filter) &&
-        (scope === "all" || (scope === "geography") === isLinkedMedia(row)) &&
+        (scope === "all" || mediaSource(row) === scope) &&
         (!q || row.file_name.toLowerCase().includes(q)),
     );
   }, [rows, query, filter, scope]);
   const total = rows.filter((row) => !row.slot).length;
+  const shown = pageOf(files, search.page ?? 1);
+
+  function go(change: {
+    source?: MediaSource | "all";
+    kind?: MediaKind | "all";
+    view?: "grid" | "table";
+    page?: number;
+  }) {
+    const source = change.source ?? scope;
+    const kind = change.kind ?? filter;
+    const nextView = change.view ?? view;
+    const page = change.page ?? (change.view ? shown.page : 1);
+    void navigate({
+      to: ".",
+      replace: true,
+      resetScroll: false,
+      search: {
+        ...(source !== "all" && { source }),
+        ...(kind !== "all" && { kind }),
+        ...(nextView === "table" && { view: "table" as const }),
+        ...(page > 1 && { page }),
+      },
+    });
+  }
+
+  function turn(page: number) {
+    go({ page });
+    section.current?.scrollIntoView({ block: "start" });
+  }
 
   function choose(row: SiteMedia | null) {
     target.current = row;
@@ -212,6 +278,41 @@ export function MediaLibrary() {
   );
   const replaceLabel = (row: SiteMedia) =>
     busy === row.id ? t("جارٍ الحفظ…", "Saving…") : t("استبدال", "Replace");
+  const sourceLabel = (row: SiteMedia) =>
+    row.source_table === "qurtapedias"
+      ? t("موسوعة قرطاس", "QurtaPedia")
+      : row.source_table === "souq_items"
+        ? t("سوق قرطاس", "Qurtas market")
+        : row.source_table === "continents"
+          ? t("قارة", "Continent")
+          : row.source_table === "countries"
+            ? t("بلد", "Country")
+            : t("ملف عام", "General file");
+  const actions = (row: SiteMedia) => (
+    <div className="flex flex-wrap items-center gap-2">
+      {isReplaceable(row) && (
+        <Button size="sm" disabled={busy !== null} onClick={() => choose(row)}>
+          <RefreshCw />
+          {replaceLabel(row)}
+        </Button>
+      )}
+      <Button size="sm" variant="outline" onClick={() => void copy(row)}>
+        <Copy />
+        {t("نسخ الرابط", "Copy link")}
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        hidden={isLinkedMedia(row)}
+        className="ms-auto size-8 text-destructive"
+        disabled={busy !== null}
+        aria-label={t(`حذف ${row.file_name}`, `Delete ${row.file_name}`)}
+        onClick={() => setRemoving(row)}
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  );
 
   return (
     <Shell active="media">
@@ -233,8 +334,8 @@ export function MediaLibrary() {
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           {t(
-            "استعرض صور الموقع وملفاته الصوتية ووسائط البلدان والقارات، واستبدل أي ملف بآخر مع بقاء اسمه ومكانه. يظهر الملف الجديد للزوار فورًا.",
-            "Browse the site's images and audio, including country and continent media, and replace any file while its name and place stay the same. Visitors see the new file right away.",
+            "استعرض صور الموقع وملفاته الصوتية ووسائط البلدان والقارات وصور موسوعة قرطاس وسوق قرطاس، واستبدل الملفات العامة ووسائط البلدان مع بقاء الاسم والمكان. صور العملات تُستبدل من نموذج العملة نفسه.",
+            "Browse the site's images and audio, country and continent media, and QurtaPedia and market images. Replace general files and country media while name and place stay the same; banknote images are replaced from the banknote's own form.",
           )}
         </p>
       </div>
@@ -284,7 +385,7 @@ export function MediaLibrary() {
         </div>
       </section>
 
-      <section aria-labelledby="files-title">
+      <section ref={section} aria-labelledby="files-title" className="scroll-mt-24">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="files-title" className="text-xl font-bold text-gold">
             {t("ملفات المكتبة", "Library files")}{" "}
@@ -301,7 +402,10 @@ export function MediaLibrary() {
             <Input
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                if (shown.page > 1) go({ page: 1 });
+              }}
               aria-label={t("ابحث باسم الملف", "Search by file name")}
               placeholder={t("ابحث باسم الملف…", "Search by file name…")}
               className="ps-9"
@@ -320,7 +424,7 @@ export function MediaLibrary() {
                 size="sm"
                 variant={filter === value ? "default" : "outline"}
                 aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
+                onClick={() => go({ kind: value })}
               >
                 {label}
               </Button>
@@ -332,6 +436,7 @@ export function MediaLibrary() {
                 ["all", t("كل المصادر", "All sources")],
                 ["general", t("ملفات عامة", "General")],
                 ["geography", t("البلدان والقارات", "Countries & continents")],
+                ["qurtas", t("ملفات قرطاس", "Qurtas files")],
               ] as const
             ).map(([value, label]) => (
               <Button
@@ -339,8 +444,31 @@ export function MediaLibrary() {
                 size="sm"
                 variant={scope === value ? "default" : "outline"}
                 aria-pressed={scope === value}
-                onClick={() => setScope(value)}
+                onClick={() => go({ source: value })}
               >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div
+            className="ms-auto flex gap-2"
+            role="group"
+            aria-label={t("طريقة العرض", "View")}
+          >
+            {(
+              [
+                ["grid", t("مربعات", "Grid"), LayoutGrid],
+                ["table", t("جدول", "Table"), Table2],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <Button
+                key={value}
+                size="sm"
+                variant={view === value ? "default" : "outline"}
+                aria-pressed={view === value}
+                onClick={() => go({ view: value })}
+              >
+                <Icon />
                 {label}
               </Button>
             ))}
@@ -355,9 +483,47 @@ export function MediaLibrary() {
                 )
               : t("لا توجد ملفات مطابقة", "No matching files")}
           </p>
+        ) : view === "table" ? (
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table
+              className="data-table w-full text-start text-sm"
+              aria-label={t("ملفات المكتبة", "Library files")}
+            >
+              <thead>
+                <tr>
+                  <th className="text-start">{t("معاينة", "Preview")}</th>
+                  <th className="text-start">{t("اسم الملف", "File name")}</th>
+                  <th className="text-start">{t("النوع", "Type")}</th>
+                  <th className="text-start">{t("المصدر", "Source")}</th>
+                  <th className="text-start">{t("الحجم", "Size")}</th>
+                  <th className="text-start">{t("آخر تحديث", "Updated")}</th>
+                  <th className="text-start">{t("إجراءات", "Actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.rows.map((row) => (
+                  <tr key={row.id} data-testid="media-file">
+                    <td>
+                      <Preview media={row} compact />
+                    </td>
+                    <td>
+                      <bdi className="font-medium">{row.file_name}</bdi>
+                    </td>
+                    <td>{row.kind === "audio" ? t("صوت", "Audio") : t("صورة", "Image")}</td>
+                    <td>{sourceLabel(row)}</td>
+                    <td>
+                      <bdi dir="ltr">{formatBytes(row.size)}</bdi>
+                    </td>
+                    <td>{dmy(row.updated_at)}</td>
+                    <td>{actions(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {files.map((row) => (
+            {shown.rows.map((row) => (
               <li
                 key={row.id}
                 data-testid="media-file"
@@ -372,36 +538,52 @@ export function MediaLibrary() {
                   {isLinkedMedia(row) && (
                     <p className="mt-1 flex items-center gap-1 text-xs text-gold">
                       <Link2 className="size-3.5 shrink-0" />
-                      {row.source_table === "continents"
-                        ? t("مرتبط بقارة", "Linked to a continent")
-                        : t("مرتبط ببلد", "Linked to a country")}
+                      {t("مرتبط بـ", "Linked to: ")}
+                      {sourceLabel(row)}
                     </p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" disabled={busy !== null} onClick={() => choose(row)}>
-                    <RefreshCw />
-                    {replaceLabel(row)}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => void copy(row)}>
-                    <Copy />
-                    {t("نسخ الرابط", "Copy link")}
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    hidden={isLinkedMedia(row)}
-                    className="ms-auto size-8 text-destructive"
-                    disabled={busy !== null}
-                    aria-label={t(`حذف ${row.file_name}`, `Delete ${row.file_name}`)}
-                    onClick={() => setRemoving(row)}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
+                {actions(row)}
               </li>
             ))}
           </ul>
+        )}
+        {files.length > 0 && (
+          <nav
+            aria-label={t("صفحات الملفات", "File pages")}
+            className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm"
+          >
+            <p className="text-muted-foreground" data-testid="media-range">
+              {t(
+                `عرض ${shown.from}–${shown.to} من ${files.length}`,
+                `Showing ${shown.from}–${shown.to} of ${files.length}`,
+              )}
+            </p>
+            <div className="flex items-center gap-3">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={shown.page <= 1}
+                onClick={() => turn(shown.page - 1)}
+              >
+                {t("السابق", "Previous")}
+              </Button>
+              <span data-testid="media-page">
+                {t(
+                  `صفحة ${shown.page} من ${shown.pages}`,
+                  `Page ${shown.page} of ${shown.pages}`,
+                )}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={shown.page >= shown.pages}
+                onClick={() => turn(shown.page + 1)}
+              >
+                {t("التالي", "Next")}
+              </Button>
+            </div>
+          </nav>
         )}
       </section>
 

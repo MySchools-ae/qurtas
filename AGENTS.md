@@ -56,6 +56,8 @@
 ## Site media and identity
 
 - Keep general site files in the site media library table with a stable storage path per record and build links through the shared versioned-URL helper; replacing a file must keep its name and place yet bypass cached copies.
-- Read the site logo from the root loader's identity context through the shared SiteLogo component, falling back to the bundled logo; every header shows the same replaceable logo without a flash.
-- Register country and continent media in the library via database triggers, named in English as Name-Field, and push a replaced file's versioned link to its owner row; forms own the files, one library replaces them.
-- Resolve the tab icon from the identity context in the root head, bundled icon as fallback.
+- Read the site logo from the root loader's identity context through the shared SiteLogo, bundled logo as fallback; headers share one replaceable logo without a flash.
+- Country and continent media join the library by trigger, named Name-Field in English; a replaced file's versioned link goes to its owner row.
+- Resolve the tab icon from identity context in the root head; bundled icon is the fallback.
+- Banknote and market images are view-only library rows added by trigger; replace them in their forms so images pass the masking studio.
+- Library filters, view and page live in the URL; only admins read the full list.

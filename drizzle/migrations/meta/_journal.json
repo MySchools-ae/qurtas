@@ -127,6 +127,13 @@
       "when": 1797260532989,
       "tag": "0017_site_media_sync_inline",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797261193852,
+      "tag": "0018_site_media_qurtas_files",
+      "breakpoints": true
     }
   ]
 }

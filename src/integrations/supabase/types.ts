@@ -743,6 +743,17 @@ export type Database = {
         Args: { p_fields: Json; p_id: number; p_name: string; p_table: string }
         Returns: undefined
       }
+      sync_qurtas_media: {
+        Args: {
+          p_back: string
+          p_extra: Json
+          p_front: string
+          p_id: number
+          p_name: string
+          p_table: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"
