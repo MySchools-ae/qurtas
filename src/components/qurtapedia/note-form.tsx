@@ -12,7 +12,7 @@ import { displayBanknoteIssueDate, resolveBanknoteIssueDate } from "@/lib/date";
 import type { Country } from "@/lib/geography";
 import {
   buildQId,
-  banknoteArabicName,
+  banknoteName,
   updateNoteFormField,
   DEFAULT_ISSUE_TYPE,
   DEFAULT_MATERIAL_AR,
@@ -56,8 +56,10 @@ export function NoteForm({
       for (const [key, value] of Object.entries(note))
         if (typeof value === "string" || typeof value === "number") result[key] = String(value);
       result["date_released_input"] = displayBanknoteIssueDate(note);
-      if (!result["name_ar"]?.trim()) {
-        result["name_ar"] = banknoteArabicName(result["denomination"] || "", result["unit_ar"] || "");
+      for (const lang of ["ar", "en"] as const) {
+        if (!result[`name_${lang}`]?.trim()) {
+          result[`name_${lang}`] = banknoteName(result["denomination"] || "", result[`unit_${lang}`] || "");
+        }
       }
     }
     return result;

@@ -45,17 +45,20 @@ export function issueTypeOptions(
 export function buildQId(code: string, year: string, value: string, pick: string) {
   return [code.trim().toUpperCase(), year.trim(), value.trim(), pick.trim()].join("-");
 }
-export function banknoteArabicName(denomination: string, unit: string): string {
+export function banknoteName(denomination: string, unit: string): string {
   return [denomination.trim(), unit.trim()].filter(Boolean).join(" ");
 }
 /** Refresh automatic names without overwriting an administrator's custom name. */
 export function updateNoteFormField(values: Record<string, string>, key: string, value: string) {
   const next = { ...values, [key]: value };
-  if (key === "denomination" || key === "unit_ar") {
-    const currentName = values["name_ar"] || "";
-    const previousAutomatic = banknoteArabicName(values["denomination"] || "", values["unit_ar"] || "");
+  for (const lang of ["ar", "en"] as const) {
+    const unitKey = `unit_${lang}`;
+    const nameKey = `name_${lang}`;
+    if (key !== "denomination" && key !== unitKey) continue;
+    const currentName = values[nameKey] || "";
+    const previousAutomatic = banknoteName(values["denomination"] || "", values[unitKey] || "");
     if (!currentName.trim() || currentName === previousAutomatic) {
-      next["name_ar"] = banknoteArabicName(next["denomination"] || "", next["unit_ar"] || "");
+      next[nameKey] = banknoteName(next["denomination"] || "", next[unitKey] || "");
     }
   }
   return next;

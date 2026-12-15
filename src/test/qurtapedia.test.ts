@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildQId,
-  banknoteArabicName,
+  banknoteName,
   updateNoteFormField,
   DEFAULT_ISSUE_TYPE,
   DEFAULT_MATERIAL_AR,
@@ -36,7 +36,7 @@ const valid = {
 };
 describe("QurtaPedia rules", () => {
   it("automatically names the Arabic banknote using denomination then a space then unit", () => {
-    expect(banknoteArabicName("5", "دينار")).toBe("5 دينار");
+    expect(banknoteName("5", "دينار")).toBe("5 دينار");
     let values = updateNoteFormField({}, "denomination", "5");
     values = updateNoteFormField(values, "unit_ar", "دينار");
     expect(values["name_ar"]).toBe("5 دينار");
@@ -51,6 +51,28 @@ describe("QurtaPedia rules", () => {
     expect(values.name_ar).toBe("خمسة دنانير تذكارية");
     expect(updateNoteFormField(values, "denomination", "10")["name_ar"]).toBe("خمسة دنانير تذكارية");
     expect(updateNoteFormField(values, "unit_ar", "درهم")["name_ar"]).toBe("خمسة دنانير تذكارية");
+  });
+  it("automatically names the English banknote and updates denomination and English unit", () => {
+    let values = updateNoteFormField({}, "denomination", "5");
+    values = updateNoteFormField(values, "unit_en", "Dinar");
+    expect(values["name_en"]).toBe("5 Dinar");
+    values = updateNoteFormField(values, "denomination", "10");
+    expect(values["name_en"]).toBe("10 Dinar");
+    values = updateNoteFormField(values, "unit_en", "Dirham");
+    expect(values["name_en"]).toBe("10 Dirham");
+  });
+  it("preserves custom English names independently of automatic Arabic names", () => {
+    let values = { denomination: "5", unit_ar: "دينار", unit_en: "Dinar", name_ar: "5 دينار", name_en: "5 Dinar" };
+    values = updateNoteFormField(values, "name_en", "Five commemorative dinars") as typeof values;
+    values = updateNoteFormField(values, "denomination", "10") as typeof values;
+    expect(values.name_en).toBe("Five commemorative dinars");
+    expect(values.name_ar).toBe("10 دينار");
+    expect(updateNoteFormField(values, "unit_en", "Dirham")["name_en"]).toBe("Five commemorative dinars");
+  });
+  it("keeps custom Arabic names while continuing to update automatic English names", () => {
+    const values = updateNoteFormField({ denomination: "5", unit_ar: "دينار", unit_en: "Dinar", name_ar: "خمسة دنانير", name_en: "5 Dinar" }, "denomination", "10");
+    expect(values["name_ar"]).toBe("خمسة دنانير");
+    expect(values["name_en"]).toBe("10 Dinar");
   });
   it("takes issue types only from card headlines and uses bilingual labels", () => {
     const headlines = [{ name_ar: "إصدار خاص", name_en: "Special issue" }];
