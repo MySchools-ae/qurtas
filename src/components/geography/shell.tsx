@@ -151,7 +151,7 @@ export function Shell({
           </aside>
         </>
       )}
-      <div className="workspace">
+      <div className={`workspace ${publicView ? "workspace-public" : ""}`}>
         {publicView ? (
           <PublicNavigation />
         ) : (

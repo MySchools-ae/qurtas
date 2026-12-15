@@ -959,8 +959,8 @@ button.condition-badge:hover {
   color: var(--foreground);
   border-inline-start-color: var(--gold);
 }
-/* Visitor pages: the side navigation is an off-canvas drawer at every width. */
-.nav-drawer .workspace {
+/* Visitor pages use the full width; their side navigation is an off-canvas drawer. */
+.workspace-public {
   margin-inline-start: 0;
 }
 .nav-drawer .sidebar {
