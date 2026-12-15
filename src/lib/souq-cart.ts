@@ -2,6 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { StoredCartEntry } from "./souq";
 
 export const CART_STORAGE_KEY = "qurtas-cart";
+/** Fired after every cart write so the site-wide cart follows pages that add to it. */
+export const CART_CHANGE_EVENT = "qurtas-cart-change";
 
 /** Browser-only: reads the locally saved purchase request. */
 export function readStoredCart(): StoredCartEntry[] {
@@ -21,6 +23,7 @@ export function readStoredCart(): StoredCartEntry[] {
 export function writeStoredCart(entries: StoredCartEntry[]) {
   try {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(entries));
+    window.dispatchEvent(new Event(CART_CHANGE_EVENT));
   } catch {}
 }
 

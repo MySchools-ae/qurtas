@@ -1,4 +1,5 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { normalizeSearchText } from "./site-search";
 export type Continent = Tables<"continents">;
 export type Country = Tables<"countries">;
 export type CountrySearchName = Pick<Country, "name_ar" | "name_en"> &
@@ -108,4 +109,51 @@ export function countryWikipediaLink(
   if (!url) return null;
   const name = lang === "ar" ? country.name_ar || country.name_en : country.name_en || country.name_ar;
   return { label: wikipediaLabel(name, lang), url };
+}
+
+/** Every Arabic and English name a country can be searched by. */
+export function countrySearchNames(country: CountrySearchName): string[] {
+  return [
+    country.name_ar,
+    country.name_en,
+    country.search_sort_name_ar,
+    country.search_sort_name_en,
+  ].flatMap((name) => (name?.trim() ? [name] : []));
+}
+/**
+ * The single country a typed search names, in Arabic or English, with or without
+ * the Arabic article. Null while the text is too short or still fits several countries.
+ */
+export function findCountryBySearch<T extends CountrySearchName>(
+  countries: T[],
+  search: string,
+): T | null {
+  const query = normalizeSearchText(search);
+  if (query.length < 2) return null;
+  const forms = (country: T) =>
+    countrySearchNames(country).flatMap((name) => {
+      const text = normalizeSearchText(name);
+      return text.startsWith("ال") ? [text, text.slice(2)] : [text];
+    });
+  const exact = countries.filter((country) => forms(country).includes(query));
+  if (exact.length === 1) return exact[0] ?? null;
+  const starts = countries.filter((country) => forms(country).some((f) => f.startsWith(query)));
+  return starts.length === 1 ? (starts[0] ?? null) : null;
+}
+/** The continent shown for a country: a real continent first, a group only without one. */
+export function primaryContinentId(
+  countryId: number,
+  continents: Pick<Continent, "id" | "show_as_continent" | "sort">[],
+  links: Pick<Tables<"continent_countries">, "country_id" | "continent_id">[],
+): number | null {
+  const linked = new Set(
+    links.filter((link) => link.country_id === countryId).map((link) => link.continent_id),
+  );
+  const candidates = continents
+    .filter((continent) => linked.has(continent.id))
+    .sort(
+      (a, b) =>
+        Number(b.show_as_continent) - Number(a.show_as_continent) || a.sort - b.sort || a.id - b.id,
+    );
+  return candidates[0]?.id ?? null;
 }

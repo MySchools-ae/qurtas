@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider, useLang } from "@/lib/i18n";
 import { CurrencyProvider } from "@/lib/currency";
+import { ThemeProvider, THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { CartProvider } from "@/components/souq/cart-context";
 import { SiteIdentityProvider } from "@/lib/site-identity";
 import { getSiteIdentity } from "@/lib/site-media.functions";
 
@@ -124,9 +126,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Applies the saved day/night choice before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -165,13 +169,17 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        <SiteIdentityProvider value={identity}>
-          <CurrencyProvider>
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
-            <AppToaster />
-          </CurrencyProvider>
-        </SiteIdentityProvider>
+        <ThemeProvider>
+          <SiteIdentityProvider value={identity}>
+            <CurrencyProvider>
+              <CartProvider>
+                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                <Outlet />
+              </CartProvider>
+              <AppToaster />
+            </CurrencyProvider>
+          </SiteIdentityProvider>
+        </ThemeProvider>
       </LanguageProvider>
     </QueryClientProvider>
   );

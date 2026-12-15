@@ -134,7 +134,7 @@ export function LookupEditor({ table }: { table: LookupTable }) {
       <div className="mb-7 flex flex-wrap justify-between gap-3">
         <h1 className="text-3xl font-bold">{title}</h1>
         <Button asChild variant="outline">
-          <Link to="/souq-admin">{t("إدارة السوق", "Manage market")}</Link>
+          <Link to="/souq-admin">{t("سوق قرطاس", "Souq Qurtas")}</Link>
         </Button>
       </div>
       <form

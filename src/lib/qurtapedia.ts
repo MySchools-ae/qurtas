@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatIsoToDmy, isValidIsoDate, isYearOnly, parseDmyToIso } from "./date";
 import { sortHeadlinesByName, type SouqHeadline } from "./souq";
+import { normalizeSearchText } from "./site-search";
 export type Banknote = Tables<"qurtapedias">;
 export type NoteImage = { url: string; thumbnail: string; label_ar: string; label_en: string };
 export const DEFAULT_MATERIAL_AR = "ورقية";
@@ -215,7 +216,8 @@ function sameDenomination(value: string, wanted: string) {
 }
 /**
  * Encyclopedia list filters. A lone "from" year matches that exact year;
- * "from" with "to" is an inclusive range.
+ * "from" with "to" is an inclusive range. The text search also matches the
+ * country's Arabic and English names when they are passed.
  */
 export function matchesNoteFilters(
   note: Pick<
@@ -223,8 +225,9 @@ export function matchesNoteFilters(
     "q_id" | "name_ar" | "name_en" | "pick_id" | "tags" | "denomination" | "year_released"
   >,
   filters: NoteFilters,
+  countryNames: readonly string[] = [],
 ): boolean {
-  const text = filters.search.trim().toLowerCase();
+  const text = normalizeSearchText(filters.search);
   const from = filters.yearFrom.trim() ? Number(filters.yearFrom) : null;
   const to = filters.yearTo.trim() ? Number(filters.yearTo) : null;
   const yearOk =
@@ -240,8 +243,8 @@ export function matchesNoteFilters(
     (!filters.denomination.trim() ||
       sameDenomination(String(note.denomination ?? ""), filters.denomination)) &&
     (!text ||
-      [note.q_id, note.name_ar, note.name_en, note.pick_id, note.tags].some((value) =>
-        value?.toLowerCase().includes(text),
+      [note.q_id, note.name_ar, note.name_en, note.pick_id, note.tags, ...countryNames].some(
+        (value) => value && normalizeSearchText(value).includes(text),
       ))
   );
 }

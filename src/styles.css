@@ -28,6 +28,7 @@
   --color-link: var(--link);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
+  --color-paper-surface: var(--paper-surface);
   --color-topbar: var(--topbar);
   --color-pagination: var(--pagination);
   --color-pagination-foreground: var(--primary-foreground);
@@ -65,7 +66,10 @@
   --scrim: oklch(0.2 0.02 165 / 55%);
   --ink: oklch(0.255 0.035 165);
   --paper: oklch(0.975 0.008 90);
+  --paper-surface: oklch(0.975 0.008 90);
   --topbar: oklch(0.95 0.006 90);
+  --admin-nav: oklch(0.955 0.04 88);
+  --admin-nav-border: oklch(0.86 0.07 85);
   --shadow: 0 8px 24px oklch(0.2 0.02 165 / 5%);
   --nav-w: 248px;
   --serial-default: oklch(0.15 0 0);
@@ -179,7 +183,13 @@ button.condition-badge:hover {
   --border: oklch(0.36 0.012 165);
   --ink: oklch(0.16 0.02 165);
   --paper: oklch(0.94 0.006 90);
+  --paper-surface: oklch(0.225 0.016 165);
   --topbar: oklch(0.24 0.018 165);
+  --admin-nav: oklch(0.29 0.04 85);
+  --admin-nav-border: oklch(0.42 0.07 85);
+  --gold: oklch(0.76 0.115 82);
+  --serial-default: oklch(0.94 0 0);
+  --shadow: 0 8px 24px oklch(0 0 0 / 30%);
 }
 @layer base {
   * {
@@ -583,7 +593,7 @@ button.condition-badge:hover {
 .home-hero {
   position: relative;
   border-bottom: 1px solid var(--border);
-  background-color: var(--paper);
+  background-color: var(--paper-surface);
   background-image: radial-gradient(
     color-mix(in oklab, var(--gold) 12%, transparent) 0.7px,
     transparent 0.7px
@@ -934,4 +944,74 @@ button.condition-badge:hover {
 .country-identity-btn:hover .country-identity-tip,
 .country-identity-btn:focus-visible .country-identity-tip {
   opacity: 1;
+}
+
+/* Admin panel: light-gold side navigation. */
+.sidebar-admin {
+  background: var(--admin-nav);
+  border-inline-end-color: var(--admin-nav-border);
+}
+.sidebar-admin .nav-item:hover {
+  background: color-mix(in oklch, var(--card) 70%, transparent);
+}
+.sidebar-admin .nav-active {
+  background: var(--card);
+  color: var(--foreground);
+  border-inline-start-color: var(--gold);
+}
+/* Visitor pages: the side navigation is an off-canvas drawer at every width. */
+.nav-drawer .workspace {
+  margin-inline-start: 0;
+}
+.nav-drawer .sidebar {
+  display: flex;
+  top: 0;
+  width: min(280px, 86vw);
+  z-index: 50;
+  visibility: hidden;
+  transform: translateX(-100%);
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.28s ease,
+    visibility 0s linear 0.28s;
+}
+.nav-drawer[dir="rtl"] .sidebar {
+  transform: translateX(100%);
+}
+.nav-drawer .sidebar.sidebar-open {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform 0.28s ease,
+    visibility 0s;
+}
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  padding: 0;
+  cursor: default;
+  background: var(--scrim);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+.nav-backdrop-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer .sidebar,
+  .nav-drawer .sidebar.sidebar-open,
+  .nav-backdrop,
+  .nav-backdrop-open {
+    transition: none;
+  }
 }

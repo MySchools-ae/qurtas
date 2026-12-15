@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
 import { isValidIsoDate } from "./date";
+import { normalizeSearchText } from "./site-search";
 export type SouqItem = Tables<"souq_items">;
 export type SouqHeadline = Tables<"souq_headlines">;
 export type SouqGrade = Tables<"souq_grades">;
@@ -209,4 +210,18 @@ export function purchasableNoteIds(
   >[],
 ): Set<number> {
   return new Set(items.filter(canPurchase).map((item) => item.qurtapedia_id));
+}
+
+/** Admin market search: item code, serial, Q-ID, Pick or the country's Arabic or English name. */
+export function matchesAdminSouqSearch(
+  item: Pick<SouqItem, "order_code" | "serial">,
+  note: { q_id: string; pick_id: string } | undefined,
+  countryNames: readonly string[],
+  search: string,
+): boolean {
+  const query = normalizeSearchText(search);
+  if (!query) return true;
+  return [item.order_code, item.serial, note?.q_id, note?.pick_id, ...countryNames].some(
+    (value) => value && normalizeSearchText(value).includes(query),
+  );
 }

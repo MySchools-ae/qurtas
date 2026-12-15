@@ -200,7 +200,7 @@ function SearchPage() {
     <div dir={dir} className="min-h-screen bg-background">
       <HomeHeader key={q} geography={geography} showSearch={false} initialQuery={q} />
       <main>
-        <section className="border-b bg-paper">
+        <section className="border-b bg-paper-surface">
           <div className="home-container py-8 md:py-10">
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-primary">
               <Search className="size-4" />

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, Image, LayoutGrid, Rows3, ShoppingCart } from "lucide-react";
 import { publicSouqOptions } from "@/lib/souq.queries";
 import { purchasableNoteIds } from "@/lib/souq";
@@ -14,7 +14,13 @@ import {
 } from "@/components/ui/table";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
-import { countryName, pageItems } from "@/lib/geography";
+import {
+  countryName,
+  countrySearchNames,
+  findCountryBySearch,
+  pageItems,
+  primaryContinentId,
+} from "@/lib/geography";
 import { matchesNoteFilters, sortNotesByPickId } from "@/lib/qurtapedia";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
@@ -66,10 +72,19 @@ function Page() {
   const inMarket = purchasableNoteIds(market.items);
   const initialSearch = Route.useSearch();
   const navigate = useNavigate({ from: "/qurtapedia/" });
+  // A country always shows its continent; a group is used only when it has no continent.
+  function continentFor(countryId: number | undefined, chosen: number | undefined): string {
+    if (chosen) return String(chosen);
+    const derived = countryId
+      ? primaryContinentId(countryId, geography.continents, geography.links)
+      : null;
+    return derived ? String(derived) : "";
+  }
+  const pickedBySearch = useRef(false);
   const [search, setSearch] = useState(""),
     [country, setCountry] = useState(initialSearch.country ? String(initialSearch.country) : ""),
     [continent, setContinent] = useState(
-      initialSearch.continent ? String(initialSearch.continent) : "",
+      continentFor(initialSearch.country, initialSearch.continent),
     ),
     [denomination, setDenomination] = useState(""),
     [yearFrom, setYearFrom] = useState(""),
@@ -77,7 +92,7 @@ function Page() {
     [page, setPage] = useState(1);
   useEffect(() => {
     setCountry(initialSearch.country ? String(initialSearch.country) : "");
-    setContinent(initialSearch.continent ? String(initialSearch.continent) : "");
+    setContinent(continentFor(initialSearch.country, initialSearch.continent));
     setPage(1);
   }, [initialSearch.country, initialSearch.continent]);
   const selectedCountry = country
@@ -86,6 +101,11 @@ function Page() {
   const countryNotesCount = selectedCountry
     ? notes.filter((n) => n.country_id === selectedCountry.id).length
     : 0;
+  const countryById = new Map(geography.countries.map((c) => [c.id, c]));
+  const namesOf = (id: number) => {
+    const owner = countryById.get(id);
+    return owner ? countrySearchNames(owner) : [];
+  };
   const filteredRows = notes.filter(
     (n) =>
       (!country || n.country_id === Number(country)) &&
@@ -93,7 +113,7 @@ function Page() {
         geography.links.some(
           (link) => link.country_id === n.country_id && link.continent_id === Number(continent),
         )) &&
-      matchesNoteFilters(n, { search, denomination, yearFrom, yearTo }),
+      matchesNoteFilters(n, { search, denomination, yearFrom, yearTo }, namesOf(n.country_id)),
   );
   const rows = selectedCountry ? sortNotesByPickId(filteredRows) : filteredRows;
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
@@ -103,7 +123,6 @@ function Page() {
     continent ? Number(continent) : null,
   );
   const view = initialSearch.view === "table" ? "table" : "grid";
-  const countryById = new Map(geography.countries.map((c) => [c.id, c]));
   const marketLabel = t("متوفرة للبيع في سوق قرطاس", "Available for sale in Souq Qurtas");
   function syncRouteSearch(
     nextCountry: string,
@@ -125,16 +144,31 @@ function Page() {
     <Shell active="public-qurtapedia" publicView>
       <h1 className="text-3xl font-bold">{t("موسوعة قرطاس", "QurtaPedia")}</h1>
       <div className="mt-7 flex flex-wrap gap-3 border-y py-4">
-        <div className="relative w-full sm:w-52">
+        <div className="relative w-full sm:w-64">
           <Search className="absolute start-3 top-3 size-4 text-muted-foreground" />
           <Input
             className="ps-10"
             aria-label={t("البحث في العملات", "Search banknotes")}
             value={search}
-            placeholder={t("الاسم أو Q-ID أو Pick…", "Name, Q-ID or Pick…")}
+            placeholder={t("البلد أو الاسم أو Q-ID أو Pick…", "Country, name, Q-ID or Pick…")}
             onChange={(e) => {
-              setSearch(e.target.value);
+              const value = e.target.value;
+              setSearch(value);
               setPage(1);
+              // Typing a country's Arabic or English name selects it and its continent.
+              const hit = findCountryBySearch(geography.countries, value);
+              if (hit) {
+                const nextContinent = continentFor(hit.id, undefined);
+                pickedBySearch.current = true;
+                setCountry(String(hit.id));
+                setContinent(nextContinent);
+                syncRouteSearch(String(hit.id), nextContinent);
+              } else if (pickedBySearch.current) {
+                pickedBySearch.current = false;
+                setCountry("");
+                setContinent("");
+                syncRouteSearch("", "");
+              }
             }}
           />
         </div>
@@ -144,6 +178,7 @@ function Page() {
           value={continent}
           onChange={(e) => {
             const nextContinent = e.target.value;
+            pickedBySearch.current = false;
             setContinent(nextContinent);
             setCountry("");
             setPage(1);
@@ -168,9 +203,13 @@ function Page() {
           countries={filteredCountries}
           value={country}
           onChange={(next) => {
+            const nextContinent =
+              continent || continentFor(next ? Number(next) : undefined, undefined);
+            pickedBySearch.current = false;
             setCountry(next);
+            setContinent(nextContinent);
             setPage(1);
-            syncRouteSearch(next, continent);
+            syncRouteSearch(next, nextContinent);
           }}
         />
         <Input
@@ -407,9 +446,6 @@ function Page() {
         </p>
       )}
       <Pagination total={rows.length} page={current} onChange={setPage} />
-      <Button asChild variant="outline">
-        <Link to="/">{t("البلدان والقارات", "Countries & Continents")}</Link>
-      </Button>
     </Shell>
   );
 }

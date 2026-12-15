@@ -61,7 +61,7 @@ function Auth() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await router.navigate({ to: "/countries" });
+        await router.navigate({ to: "/admin" });
       }
     } catch {
       setMessage(
@@ -82,7 +82,7 @@ function Auth() {
         redirect_uri: window.location.origin,
       });
       if (result.error) throw result.error;
-      if (!result.redirected) await router.navigate({ to: "/countries" });
+      if (!result.redirected) await router.navigate({ to: "/admin" });
     } catch {
       setMessage(t("تعذر تسجيل الدخول، حاول مجدداً.", "Could not sign in, please try again."));
     } finally {

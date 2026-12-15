@@ -8,6 +8,8 @@ import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { CountrySelect } from "@/components/geography/country-select";
 import { LanguageToggle } from "@/components/geography/language-toggle";
+import { ThemeToggle } from "@/components/geography/theme-toggle";
+import { CartButton } from "@/components/souq/cart-context";
 import { CurrencySelect } from "@/components/storefront/currency-select";
 import { SiteLogo } from "@/components/site-logo";
 
@@ -120,8 +122,10 @@ export function HomeHeader({
             </button>
           </form>
           <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
+            <CartButton />
             <CurrencySelect compact />
             <LanguageToggle />
+            <ThemeToggle />
             <Button asChild size="sm" className="bg-gold text-primary-foreground hover:bg-gold/90">
               <Link to="/auth">
                 <UserRound className="size-4" />

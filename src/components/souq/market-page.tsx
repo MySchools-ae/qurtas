@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
 import { SlidersHorizontal, Search, ShoppingCart, RotateCcw, Store, BookOpen } from "lucide-react";
 import { toast } from "sonner";
@@ -15,15 +14,13 @@ import { publicNotesOptions } from "@/lib/qurtapedia.queries";
 import { publicGeographyOptions } from "@/lib/geography.queries";
 import { useLang } from "@/lib/i18n";
 import { DISPLAY_CURRENCIES, useCurrency } from "@/lib/currency";
-import { emptyFilters, matchesSouq, addCartEntry, cartQuantity } from "@/lib/souq";
-import { readStoredCart, recordSouqVisit, writeStoredCart } from "@/lib/souq-cart";
+import { emptyFilters, matchesSouq, addCartEntry } from "@/lib/souq";
+import { recordSouqVisit } from "@/lib/souq-cart";
 import { noteDisplayName } from "@/lib/home";
 import { countriesForContinent } from "@/lib/home";
 import { pageItems } from "@/lib/geography";
-import { supabase } from "@/integrations/supabase/client";
-import { getSouqAccess } from "@/lib/souq.functions";
 import { MarketCard } from "./market-card";
-import { MarketCart, type CartEntry } from "./cart";
+import { useCart, useSouqAccess } from "./cart-context";
 import { ConditionGuideDialog } from "./condition-guide";
 export function MarketPage() {
   const { data: market } = useSuspenseQuery(publicSouqOptions),
@@ -37,27 +34,9 @@ export function MarketPage() {
     [filters, setFilters] = useState({ ...emptyFilters }),
     [expanded, setExpanded] = useState(false),
     [page, setPage] = useState(1),
-    [cartOpen, setCartOpen] = useState(false),
-    [guideOpen, setGuideOpen] = useState(false),
-    [entries, setEntries] = useState<CartEntry[]>([]),
-    [hydrated, setHydrated] = useState(false);
-  const accessFn = useServerFn(getSouqAccess);
-  const { data: access } = useQuery({
-    queryKey: ["souq", "access"],
-    queryFn: async () => {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) return { admin: false, views: [] };
-      return accessFn();
-    },
-    retry: false,
-  });
-  useEffect(() => {
-    setEntries(readStoredCart());
-    setHydrated(true);
-  }, []);
-  useEffect(() => {
-    if (hydrated) writeStoredCart(entries);
-  }, [entries, hydrated]);
+    [guideOpen, setGuideOpen] = useState(false);
+  const cart = useCart();
+  const { data: access } = useSouqAccess();
   const rows = market.items
     .flatMap((item) => {
       const note = notes.find((n) => n.id === item.qurtapedia_id);
@@ -91,8 +70,8 @@ export function MarketPage() {
   function add(id: number) {
     const item = market.items.find((i) => i.id === id);
     if (!item) return;
-    setEntries((v) => addCartEntry(v, item));
-    setCartOpen(true);
+    cart.setEntries(addCartEntry(cart.entries, item));
+    cart.setOpen(true);
   }
   const visit = recordSouqVisit;
   const select = (
@@ -148,23 +127,13 @@ export function MarketPage() {
               <BookOpen />
               {t("دليل المواصفات والرموز", "Specifications & symbols guide")}
             </Button>
-            {access?.admin && (
-              <Button asChild variant="outline">
-                <Link to="/souq-admin">{t("إدارة السوق", "Manage market")}</Link>
-              </Button>
-            )}
             <Button
               variant="outline"
-              onClick={() => setCartOpen(true)}
+              onClick={() => cart.setOpen(true)}
               aria-label={t("فتح العربة", "Open cart")}
             >
               <ShoppingCart />
-              <span>
-                {entries.reduce((s, e) => {
-                  const i = market.items.find((i) => i.id === e.id);
-                  return s + (i ? cartQuantity(i, e.quantity) : 0);
-                }, 0)}
-              </span>
+              <span>{cart.count}</span>
             </Button>
           </div>
         </div>
@@ -333,14 +302,6 @@ export function MarketPage() {
         conditions={market.conditions}
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-      />
-      <MarketCart
-        admin={access?.admin ?? false}
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        entries={entries}
-        items={market.items}
-        onChange={setEntries}
       />
     </div>
   );

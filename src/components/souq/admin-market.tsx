@@ -9,17 +9,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Pagination } from "@/components/geography/pagination";
-import { pageItems } from "@/lib/geography";
+import { countrySearchNames, pageItems } from "@/lib/geography";
+import { adminGeographyOptions } from "@/lib/geography.queries";
 import { adminSouqOptions } from "@/lib/souq.queries";
 import { adminNotesOptions } from "@/lib/qurtapedia.queries";
 import { archiveSouqItem } from "@/lib/souq.functions";
-import { type SouqItem, salePrice } from "@/lib/souq";
+import { type SouqItem, matchesAdminSouqSearch, salePrice } from "@/lib/souq";
 import { useLang } from "@/lib/i18n";
 import { useCurrency, formatMoney } from "@/lib/currency";
 import { ItemForm } from "./item-form";
 export function AdminMarket() {
   const { data: market } = useSuspenseQuery(adminSouqOptions),
-    { data: notes } = useSuspenseQuery(adminNotesOptions);
+    { data: notes } = useSuspenseQuery(adminNotesOptions),
+    { data: geography } = useSuspenseQuery(adminGeographyOptions);
   const { t, pick } = useLang();
   const { currency } = useCurrency();
   const { lang } = useLang();
@@ -33,11 +35,12 @@ export function AdminMarket() {
   async function refresh() {
     await cache.invalidateQueries({ queryKey: ["souq"] });
   }
-  const rows = market.items.filter((i) =>
-    [i.order_code, i.serial, notes.find((n) => n.id === i.qurtapedia_id)?.q_id].some((v) =>
-      v?.toLowerCase().includes(search.toLowerCase()),
-    ),
-  );
+  const countryById = new Map(geography.countries.map((c) => [c.id, c]));
+  const rows = market.items.filter((i) => {
+    const note = notes.find((n) => n.id === i.qurtapedia_id);
+    const country = note ? countryById.get(note.country_id) : undefined;
+    return matchesAdminSouqSearch(i, note, country ? countrySearchNames(country) : [], search);
+  });
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
   return (
     <Shell active="souq">
@@ -61,7 +64,7 @@ export function AdminMarket() {
             <div>
               <span className="text-xs text-gold">{t("لوحة الإدارة", "ADMINISTRATION")}</span>
               <h1 className="mt-2 text-3xl font-bold">
-                {t("إدارة سوق قرطاس", "Manage Souq Qurtas")}
+                {t("سوق قرطاس", "Souq Qurtas")}
               </h1>
             </div>
             <Button onClick={() => setEditing(null)}>
@@ -80,7 +83,7 @@ export function AdminMarket() {
               <Link to="/souq-conditions">{t("رموز الحالة", "Condition tags")}</Link>
             </Button>
             <Button asChild variant="ghost">
-              <Link to="/souq">{t("عرض السوق", "View market")}</Link>
+              <Link to="/souq">{t("عرض سوق قرطاس", "View Souq Qurtas")}</Link>
             </Button>
           </nav>
           <div className="flex items-center gap-3 border-y py-4">
@@ -88,7 +91,10 @@ export function AdminMarket() {
             <Input
               className="max-w-lg"
               aria-label={t("البحث في قطع السوق", "Search market items")}
-              placeholder={t("رمز القطعة أو الرقم التسلسلي أو Q-ID", "Item code, serial or Q-ID")}
+              placeholder={t(
+                "رمز القطعة أو الرقم التسلسلي أو Q-ID أو اسم البلد",
+                "Item code, serial, Q-ID or country name",
+              )}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

@@ -42,7 +42,7 @@ function EfficienciesPage() {
     <div dir={dir} className="min-h-screen bg-background">
       <HomeHeader geography={geography} showSearch={false} />
       <main>
-        <section className="border-b bg-paper">
+        <section className="border-b bg-paper-surface">
           <div className="home-container py-10 md:py-14">
             <div className="flex max-w-3xl items-start gap-4">
               <span className="hidden size-14 shrink-0 place-items-center rounded-lg border border-gold/40 text-gold sm:grid">

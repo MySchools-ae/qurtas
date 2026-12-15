@@ -45,13 +45,12 @@
 - Keep condition names as bilingual short descriptions and the detail fields as the full guide text; share the vector symbols and example gallery between the market cards, quick guide, and full reference page.
 - Resolve condition colors through the shared icon-based tone helper and semantic CSS tokens across all surfaces; color must distinguish benefits from physical observations without changing stored categories.
 
-## Homepage motion
+## Navigation and theme
 
-- Build moving strips with the shared home marquee and its visible pause button; direction follows the language and reduced-motion visitors get a still, scrollable row.
-- Pick the hero banknote from a seed returned by the route loader, never at render; server and browser must agree on the first banknote.
-- Advance the hero specimen randomly without immediate repeats every ten seconds; pause on hover/focus, provide a visible play/pause control and respect reduced motion so browsing remains controllable.
-- Pass the origin page to encyclopedia records through the `from` search field and market deep links through `note`; back buttons and listings stay shareable by URL.
-- Read and write the local cart through the shared cart storage helper; every page that adds to the cart must stay compatible with the market page.
+- The shell reads separate visitor and admin tab lists; visitors get an off-canvas drawer, admins a gold sidebar. /admin redirects to the first admin tab, so audiences never share navigation.
+- The root cart provider owns the cart and its drawer; headers share its button, and storage-helper writes reach it by the change event.
+- Day/night is the `dark` class on `<html>` set by the head boot script; section backgrounds use `paper-surface` because `paper`/`ink` stay fixed.
+- Use the shared primary-continent and country search-name helpers on every filter; continent-before-group must not vary.
 
 ## Site media and identity
 
