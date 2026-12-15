@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   buildQId,
+  banknoteArabicName,
+  updateNoteFormField,
   DEFAULT_ISSUE_TYPE,
   DEFAULT_MATERIAL_AR,
   DEFAULT_MATERIAL_EN,
@@ -33,6 +35,23 @@ const valid = {
   additional_images: [],
 };
 describe("QurtaPedia rules", () => {
+  it("automatically names the Arabic banknote using denomination then a space then unit", () => {
+    expect(banknoteArabicName("5", "دينار")).toBe("5 دينار");
+    let values = updateNoteFormField({}, "denomination", "5");
+    values = updateNoteFormField(values, "unit_ar", "دينار");
+    expect(values["name_ar"]).toBe("5 دينار");
+    values = updateNoteFormField(values, "denomination", "10");
+    expect(values["name_ar"]).toBe("10 دينار");
+    values = updateNoteFormField(values, "unit_ar", "درهم");
+    expect(values["name_ar"]).toBe("10 درهم");
+  });
+  it("keeps the administrator's edited Arabic name when denomination or unit changes", () => {
+    let values = { denomination: "5", unit_ar: "دينار", name_ar: "5 دينار" };
+    values = updateNoteFormField(values, "name_ar", "خمسة دنانير تذكارية") as typeof values;
+    expect(values.name_ar).toBe("خمسة دنانير تذكارية");
+    expect(updateNoteFormField(values, "denomination", "10")["name_ar"]).toBe("خمسة دنانير تذكارية");
+    expect(updateNoteFormField(values, "unit_ar", "درهم")["name_ar"]).toBe("خمسة دنانير تذكارية");
+  });
   it("takes issue types only from card headlines and uses bilingual labels", () => {
     const headlines = [{ name_ar: "إصدار خاص", name_en: "Special issue" }];
     expect(issueTypeOptions(headlines, "", "ar")).toEqual([{ value: "Special issue", label: "إصدار خاص" }]);

@@ -45,6 +45,21 @@ export function issueTypeOptions(
 export function buildQId(code: string, year: string, value: string, pick: string) {
   return [code.trim().toUpperCase(), year.trim(), value.trim(), pick.trim()].join("-");
 }
+export function banknoteArabicName(denomination: string, unit: string): string {
+  return [denomination.trim(), unit.trim()].filter(Boolean).join(" ");
+}
+/** Refresh automatic names without overwriting an administrator's custom name. */
+export function updateNoteFormField(values: Record<string, string>, key: string, value: string) {
+  const next = { ...values, [key]: value };
+  if (key === "denomination" || key === "unit_ar") {
+    const currentName = values["name_ar"] || "";
+    const previousAutomatic = banknoteArabicName(values["denomination"] || "", values["unit_ar"] || "");
+    if (!currentName.trim() || currentName === previousAutomatic) {
+      next["name_ar"] = banknoteArabicName(next["denomination"] || "", next["unit_ar"] || "");
+    }
+  }
+  return next;
+}
 const pickCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 export function comparePickId(a: string, b: string): number {
   return pickCollator.compare(a.trim(), b.trim());

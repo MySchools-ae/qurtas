@@ -12,6 +12,8 @@ import { displayBanknoteIssueDate, resolveBanknoteIssueDate } from "@/lib/date";
 import type { Country } from "@/lib/geography";
 import {
   buildQId,
+  banknoteArabicName,
+  updateNoteFormField,
   DEFAULT_ISSUE_TYPE,
   DEFAULT_MATERIAL_AR,
   DEFAULT_MATERIAL_EN,
@@ -54,6 +56,9 @@ export function NoteForm({
       for (const [key, value] of Object.entries(note))
         if (typeof value === "string" || typeof value === "number") result[key] = String(value);
       result["date_released_input"] = displayBanknoteIssueDate(note);
+      if (!result["name_ar"]?.trim()) {
+        result["name_ar"] = banknoteArabicName(result["denomination"] || "", result["unit_ar"] || "");
+      }
     }
     return result;
   });
@@ -68,7 +73,7 @@ export function NoteForm({
     [busy, setBusy] = useState(false),
     [tab, setTab] = useState("basic");
   const get = (key: string) => values[key] || "";
-  const set = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
+  const set = (key: string, value: string) => setValues((prev) => updateNoteFormField(prev, key, value));
   const generated = buildQId(
     get("country_code"),
     get("year_released"),
@@ -236,8 +241,6 @@ export function NoteForm({
             </div>
             {field("country_code", t("رمز البلد", "Country Code"), "text", true, "ltr")}
             {field("year_released", t("سنة الإصدار", "Issue Year"), "number", true, "ltr")}
-            {field("denomination", t("الفئة / القيمة", "Denomination"), "text", true, "ltr")}
-            {field("pick_id", "Pick ID", "text", true, "ltr")}
             <div className="min-w-0 space-y-2">
               <label htmlFor="note-date_released" className="text-sm font-medium">
                 {t("تاريخ الإصدار", "Issue Date")}
@@ -249,8 +252,8 @@ export function NoteForm({
                 {...(parsedYear ? { defaultYear: parsedYear } : {})}
               />
             </div>
-            {field("name_ar", t("اسم العملة بالعربية", "Arabic Name"), "text", false, "rtl")}
-            {field("name_en", t("اسم العملة بالإنجليزية", "English Name"), "text", false, "ltr")}
+            {field("pick_id", "Pick ID", "text", true, "ltr")}
+            {field("denomination", t("الفئة", "Denomination"), "text", true, "ltr")}
             {field(
               "unit_ar",
               t("وحدة العملة بالعربية", "Arabic Currency Unit"),
@@ -265,6 +268,8 @@ export function NoteForm({
               false,
               "ltr",
             )}
+            {field("name_ar", t("اسم العملة بالعربية", "Arabic Name"), "text", false, "rtl")}
+            {field("name_en", t("اسم العملة بالإنجليزية", "English Name"), "text", false, "ltr")}
             {field("material_ar", t("الخامة بالعربية", "Arabic Material"), "text", false, "rtl")}
             {field(
               "material_en",
