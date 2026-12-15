@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BookOpen, Search, SearchX, Store } from "lucide-react";
 import { useMemo } from "react";
@@ -76,6 +76,7 @@ function SearchPage() {
   const { data: geography } = useSuspenseQuery(publicGeographyOptions);
   const { t, pick, dir, lang, isAr } = useLang();
   const { currency } = useCurrency();
+  const navigate = useNavigate();
   const Arrow = isAr ? ArrowLeft : ArrowRight;
 
   const hits = useMemo(() => {
@@ -198,7 +199,7 @@ function SearchPage() {
 
   return (
     <div dir={dir} className="min-h-screen bg-background">
-      <HomeHeader key={q} geography={geography} showSearch={false} initialQuery={q} />
+      <HomeHeader geography={geography} showSearch={false} />
       <main>
         <section className="border-b bg-paper-surface">
           <div className="home-container py-8 md:py-10">
@@ -223,10 +224,36 @@ function SearchPage() {
                     `${hits.length} results: ${count("qurtapedia")} in QurtaPedia and ${count("souq")} in Souq Qurtas`,
                   )
                 : t(
-                    "اكتب كلمة في شريط البحث أعلى الصفحة، مثل: صقر، قلعة، درهم.",
-                    "Type a word in the search bar above, such as falcon, fort or dirham.",
+                    "اكتب كلمة مثل: صقر، قلعة، درهم، ثم اعرض مواضعها في الموسوعة والسوق.",
+                    "Type a word such as falcon, fort or dirham, then see where it appears.",
                   )}
             </p>
+            <form
+              role="search"
+              className="relative mt-6 max-w-xl"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+                void navigate({ to: "/search", search: value ? { q: value } : {} });
+              }}
+            >
+              <input
+                key={q}
+                type="search"
+                name="q"
+                defaultValue={q}
+                aria-label={t("البحث في قرطاس", "Search Qurtas")}
+                placeholder={t("أخبرني عن ماذا تبحث ؟", "Tell me, what are you looking for?")}
+                className="h-11 w-full rounded-full border border-gold/40 bg-card pe-12 ps-4 text-sm outline-hidden transition-shadow placeholder:text-muted-foreground focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/25"
+              />
+              <button
+                type="submit"
+                aria-label={t("ابحث", "Search")}
+                className="absolute inset-y-1 end-1 grid w-9 place-items-center rounded-full bg-gold text-primary-foreground transition-colors hover:bg-gold/90"
+              >
+                <Search className="size-4" />
+              </button>
+            </form>
           </div>
         </section>
         {q && (

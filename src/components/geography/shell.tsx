@@ -1,18 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import {
-  Images,
-  Globe2,
-  Map,
-  BookOpen,
-  Home,
-  Store,
-  ArrowUpLeft,
-  ArrowUpRight,
-  LogOut,
-  Menu,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Images, Globe2, Map, BookOpen, Store, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,25 +7,24 @@ import { toast } from "sonner";
 import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
-import { CurrencySelect } from "@/components/storefront/currency-select";
-import { CartButton } from "@/components/souq/cart-context";
+import { PublicNavigation } from "./public-navigation";
 import { SiteLogo } from "@/components/site-logo";
 
 type Active =
-  "countries" | "continents" | "atlas" | "qurtapedia" | "public-qurtapedia" | "souq" | "media";
+  | "countries"
+  | "continents"
+  | "atlas"
+  | "qurtapedia"
+  | "public-qurtapedia"
+  | "souq"
+  | "media";
 type NavEntry = {
-  key: Active | "home";
-  to: "/" | "/qurtapedia" | "/souq" | "/continents" | "/countries" | "/qurtapedia-admin" | "/souq-admin" | "/media-library";
+  key: Active;
+  to: "/continents" | "/countries" | "/qurtapedia-admin" | "/souq-admin" | "/media-library";
   icon: LucideIcon;
   ar: string;
   en: string;
 };
-/** Visitors see the public pages only; administration tabs never appear here. */
-const VISITOR_NAV: NavEntry[] = [
-  { key: "home", to: "/", icon: Home, ar: "الرئيسية", en: "Home" },
-  { key: "public-qurtapedia", to: "/qurtapedia", icon: BookOpen, ar: "موسوعة قرطاس", en: "QurtaPedia" },
-  { key: "souq", to: "/souq", icon: Store, ar: "سوق قرطاس", en: "Souq Qurtas" },
-];
 /** The admin panel lists administration tabs only, in the owner's order. */
 const ADMIN_NAV: NavEntry[] = [
   { key: "continents", to: "/continents", icon: Map, ar: "القارات والتجمعات", en: "Continents & Groups" },
@@ -64,13 +50,13 @@ export function Shell({
     setHidden(localStorage.getItem("qurtas-nav") === "hidden");
   }, []);
   useEffect(() => {
-    if (!open) return;
+    if (!open || publicView) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, publicView]);
   function toggleNav() {
     setHidden((prev) => {
       const next = !prev;
@@ -78,10 +64,8 @@ export function Shell({
       return next;
     });
   }
-  const { dir, isAr, t } = useLang();
-  const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
-  const entries = publicView ? VISITOR_NAV : ADMIN_NAV;
-  const current = entries.find((entry) => entry.key === active);
+  const { dir, t } = useLang();
+  const current = ADMIN_NAV.find((entry) => entry.key === active);
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -90,99 +74,60 @@ export function Shell({
     }
     await router.navigate({ to: "/auth" });
   }
-  const menuLabel = open
-    ? t("إغلاق شريط التنقل", "Close navigation")
-    : t("فتح شريط التنقل", "Open navigation");
   return (
-    <div
-      dir={dir}
-      className={`min-h-screen bg-background ${publicView ? "nav-drawer" : hidden ? "nav-hidden" : ""}`}
-    >
-      {publicView ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={t("إغلاق شريط التنقل", "Close navigation")}
-          data-testid="nav-backdrop"
-          className={`nav-backdrop ${open ? "nav-backdrop-open" : ""}`}
-          onClick={() => setOpen(false)}
-        />
-      ) : (
-        <header className="mobile-header border-b bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link to="/" className="flex shrink-0 items-center">
-              <SiteLogo className="h-10" />
-            </Link>
-            <div className="flex items-center gap-2">
-              <LanguageToggle />
-              <ThemeToggle />
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={t("قائمة التنقل", "Navigation menu")}
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              >
-                {open ? <X /> : <Menu />}
-              </Button>
+    <div dir={dir} className={`min-h-screen bg-background ${!publicView && hidden ? "nav-hidden" : ""}`}>
+      {!publicView && (
+        <>
+          <header className="mobile-header border-b bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link to="/" className="flex shrink-0 items-center">
+                <SiteLogo className="h-10" />
+              </Link>
+              <div className="flex items-center gap-2">
+                <LanguageToggle />
+                <ThemeToggle />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("قائمة التنقل", "Navigation menu")}
+                  aria-expanded={open}
+                  onClick={() => setOpen(!open)}
+                >
+                  {open ? <X /> : <Menu />}
+                </Button>
+              </div>
             </div>
-          </div>
-        </header>
-      )}
-      <aside
-        data-testid="site-sidebar"
-        aria-label={t("شريط التنقل الجانبي", "Side navigation")}
-        className={`sidebar ${publicView ? "" : "sidebar-admin"} ${open ? "sidebar-open" : ""}`}
-      >
-        <div className="flex items-center justify-between gap-2 px-6 py-7">
-          <Link to="/" className="flex min-w-0 items-center" onClick={() => setOpen(false)}>
-            <SiteLogo className="h-16" />
-          </Link>
-          {publicView && (
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={t("إغلاق شريط التنقل", "Close navigation")}
-              onClick={() => setOpen(false)}
-            >
-              <X />
-            </Button>
-          )}
-        </div>
-        <div className="mx-5 border-t border-border" />
-        <div className="px-6 pb-3 pt-7 text-xs text-muted-foreground">
-          {publicView ? t("تصفح قرطاس", "Browse Qurtas") : t("لوحة الإدارة", "Admin Panel")}
-        </div>
-        <nav
-          className="space-y-2 px-3"
-          aria-label={
-            publicView ? t("تنقل الموقع", "Site navigation") : t("تنقل الإدارة", "Admin navigation")
-          }
-        >
-          {entries.map((entry) => (
-            <Button
-              key={entry.key}
-              asChild
-              variant="ghost"
-              className={`nav-item ${active === entry.key ? "nav-active" : ""}`}
-            >
-              <Link to={entry.to} onClick={() => setOpen(false)}>
-                <entry.icon />
-                {t(entry.ar, entry.en)}
+          </header>
+          <aside
+            data-testid="site-sidebar"
+            aria-label={t("شريط التنقل الجانبي", "Side navigation")}
+            className={`sidebar sidebar-admin ${open ? "sidebar-open" : ""}`}
+          >
+            <div className="flex items-center justify-between gap-2 px-6 py-7">
+              <Link to="/" className="flex min-w-0 items-center" onClick={() => setOpen(false)}>
+                <SiteLogo className="h-16" />
               </Link>
-            </Button>
-          ))}
-        </nav>
-        <div className="mt-auto border-t p-5">
-          {publicView ? (
-            <Button asChild variant="outline" className="w-full">
-              <Link to="/admin">
-                {t("دخول المسؤول", "Admin Sign In")}
-                <NavArrow />
-              </Link>
-            </Button>
-          ) : (
-            <>
+            </div>
+            <div className="mx-5 border-t border-border" />
+            <div className="px-6 pb-3 pt-7 text-xs text-muted-foreground">
+              {t("لوحة الإدارة", "Admin Panel")}
+            </div>
+            <nav className="space-y-2 px-3" aria-label={t("تنقل الإدارة", "Admin navigation")}>
+              {ADMIN_NAV.map((entry) => (
+                <Button
+                  key={entry.key}
+                  asChild
+                  variant="ghost"
+                  className={`nav-item ${active === entry.key ? "nav-active" : ""}`}
+                >
+                  <Link to={entry.to} onClick={() => setOpen(false)}>
+                    <entry.icon />
+                    {t(entry.ar, entry.en)}
+                  </Link>
+                </Button>
+              ))}
+            </nav>
+            <div className="mt-auto border-t p-5">
               <div className="mb-3 flex items-center gap-3">
                 <span className="flex size-9 items-center justify-center rounded-full bg-card text-gold">
                   {t("ق", "Q")}
@@ -202,37 +147,13 @@ export function Shell({
                 <LogOut />
                 {t("تسجيل الخروج", "Sign Out")}
               </Button>
-            </>
-          )}
-        </div>
-      </aside>
+            </div>
+          </aside>
+        </>
+      )}
       <div className="workspace">
         {publicView ? (
-          <header className="sticky top-0 z-20 border-b bg-card">
-            <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 md:px-8">
-              <div className="flex min-w-0 items-center gap-2">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label={menuLabel}
-                  aria-expanded={open}
-                  data-testid="nav-toggle"
-                  onClick={() => setOpen(!open)}
-                >
-                  <Menu />
-                </Button>
-                <Link to="/" className="flex shrink-0 items-center">
-                  <SiteLogo className="h-10" />
-                </Link>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <CartButton />
-                <CurrencySelect compact />
-                <LanguageToggle />
-                <ThemeToggle />
-              </div>
-            </div>
-          </header>
+          <PublicNavigation />
         ) : (
           <header className="desktop-header flex h-20 items-center justify-between gap-3 border-b bg-card px-8">
             <div className="flex min-w-0 items-center gap-2">

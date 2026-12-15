@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import type { Geography } from "@/lib/geography";
 import { visibleCountry } from "@/lib/geography";
 import { countriesForContinent } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { CountrySelect } from "@/components/geography/country-select";
-import { LanguageToggle } from "@/components/geography/language-toggle";
-import { ThemeToggle } from "@/components/geography/theme-toggle";
-import { CartButton } from "@/components/souq/cart-context";
-import { CurrencySelect } from "@/components/storefront/currency-select";
+import { PublicNavigation } from "@/components/geography/public-navigation";
 import { SiteLogo } from "@/components/site-logo";
 
 export function QurtasLogo() {
@@ -29,16 +26,12 @@ export function QurtasLogo() {
 export function HomeHeader({
   geography,
   showSearch = true,
-  initialQuery = "",
 }: {
   geography: Geography;
   showSearch?: boolean;
-  initialQuery?: string;
 }) {
   const { t, pick, dir } = useLang();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [query, setQuery] = useState(initialQuery);
   const [continent, setContinent] = useState<number | null>(null);
   const [country, setCountry] = useState<number | null>(null);
 
@@ -58,116 +51,15 @@ export function HomeHeader({
     });
   }
 
-  const navLinks = (
-    <>
-      <Link to="/" className="home-nav-link" onClick={() => setMenuOpen(false)}>
-        {t("الرئيسية", "Home")}
-      </Link>
-      <Link to="/qurtapedia" className="home-nav-link" onClick={() => setMenuOpen(false)}>
-        {t("موسوعة قرطاس", "QurtaPedia")}
-      </Link>
-      <Link to="/souq" className="home-nav-link" onClick={() => setMenuOpen(false)}>
-        {t("سوق قرطاس", "Souq Qurtas")}
-      </Link>
-      <Link
-        to="/guide/$slug"
-        params={{ slug: "grading" }}
-        className="home-nav-link"
-        onClick={() => setMenuOpen(false)}
-      >
-        {t("دليل المقتني", "Collector's Guide")}
-      </Link>
-      <Link to="/efficiencies" className="home-nav-link" onClick={() => setMenuOpen(false)}>
-        {t("دليل الرموز", "Symbols Guide")}
-      </Link>
-      <Link
-        to="/guide/$slug"
-        params={{ slug: "faq" }}
-        className="home-nav-link"
-        onClick={() => setMenuOpen(false)}
-      >
-        {t("الأسئلة المتكررة", "FAQ")}
-      </Link>
-    </>
-  );
-
   return (
-    <header dir={dir} className="relative z-40">
-      <div className="bg-topbar">
-        <div className="home-container flex min-h-12 flex-wrap items-center justify-between gap-3 py-2">
-          <form
-            role="search"
-            className="relative w-full min-w-0 sm:w-auto sm:max-w-md sm:flex-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const q = query.trim();
-              if (q) void navigate({ to: "/search", search: { q } });
-            }}
-          >
-            <input
-              type="search"
-              name="q"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label={t("البحث في قرطاس", "Search Qurtas")}
-              placeholder={t("أخبرني عن ماذا تبحث ؟", "Tell me, what are you looking for?")}
-              className="h-9 w-full rounded-full border border-gold/40 bg-card pe-11 ps-4 text-sm outline-hidden transition-shadow placeholder:text-muted-foreground focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/25"
-            />
-            <button
-              type="submit"
-              aria-label={t("ابحث", "Search")}
-              className="absolute inset-y-1 end-1 grid w-8 place-items-center rounded-full bg-gold text-primary-foreground transition-colors hover:bg-gold/90"
-            >
-              <Search className="size-4" />
-            </button>
-          </form>
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-            <CartButton />
-            <CurrencySelect compact />
-            <LanguageToggle />
-            <ThemeToggle />
-            <Button asChild size="sm" className="bg-gold text-primary-foreground hover:bg-gold/90">
-              <Link to="/auth">
-                <UserRound className="size-4" />
-                {t("تسجيل الدخول", "Sign in")}
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="border-b bg-card">
-        <div className="home-container flex min-h-24 items-center justify-between gap-5 py-4">
-          <QurtasLogo />
-          <nav
-            className="hidden items-center gap-7 lg:flex"
-            aria-label={t("التنقل الرئيسي", "Main navigation")}
-          >
-            {navLinks}
-          </nav>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-label={menuOpen ? t("إغلاق القائمة", "Close menu") : t("فتح القائمة", "Open menu")}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? <X /> : <Menu />}
-          </Button>
-        </div>
-        {menuOpen && (
-          <nav
-            className="home-container flex flex-col border-t py-3 lg:hidden"
-            aria-label={t("تنقل الجوال", "Mobile navigation")}
-          >
-            {navLinks}
-          </nav>
-        )}
-      </div>
-
+    <>
+      <PublicNavigation />
       {showSearch && (
-        <div className="border-b bg-card shadow-sm">
+        <section
+          dir={dir}
+          className="border-b bg-card shadow-sm"
+          aria-label={t("استكشاف الموسوعة", "Explore the encyclopedia")}
+        >
           <div className="home-container py-4">
             <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
               <label className="home-filter">
@@ -211,8 +103,8 @@ export function HomeHeader({
               </Button>
             </div>
           </div>
-        </div>
+        </section>
       )}
-    </header>
+    </>
   );
 }
