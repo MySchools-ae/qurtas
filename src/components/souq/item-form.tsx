@@ -406,7 +406,7 @@ export function ItemForm({
           )}
         </div>
         {margin && (
-          <p data-testid="profit-margin" className="mt-4 text-sm font-semibold text-finance-ink">
+          <p data-testid="profit-margin" className={`mt-4 text-sm font-semibold ${margin.amount < 0 ? "text-destructive" : "text-finance-ink"}`}>
             {margin.amount >= 0
               ? t("هامش الربح المتوقع", "Expected margin")
               : t("خسارة متوقعة", "Expected loss")}

@@ -169,8 +169,8 @@ export function MemberDashboard() {
             <Coins className="size-5 text-gold" />
             {t("مكافآت قرطاس Q-Points", "Qurtas rewards Q-Points")}
           </h2>
-          <p className="mt-4 text-3xl font-extrabold" data-testid="points-balance">
-            {Number(totals.points.toFixed(2))}
+          <p className={`mt-4 text-3xl font-extrabold ${totals.points < 0 ? "text-destructive" : ""}`} data-testid="points-balance">
+            <bdi dir="ltr">{Number(totals.points.toFixed(2))}</bdi>
           </p>
           <p className="mt-2 text-sm">
             {t("نسبتك الحالية", "Your current rate")}: <b>{percentText(rateNow)}</b>

@@ -184,19 +184,19 @@ export function CartRedeem({
           {totals.discount > 0 && (
             <p className={row}>
               <span>{t("خصم الكوبون", "Coupon discount")}</span>
-              <bdi dir="ltr">-<Money value={totals.discount} /></bdi>
+              <bdi dir="ltr" className="text-destructive">-<Money value={totals.discount} /></bdi>
             </p>
           )}
           {totals.pointsUsed > 0 && (
             <p className={row}>
               <span>{t("مكافآت Q-Points", "Q-Points rewards")}</span>
-              <bdi dir="ltr">-<Money value={totals.pointsUsed} /></bdi>
+              <bdi dir="ltr" className="text-destructive">-<Money value={totals.pointsUsed} /></bdi>
             </p>
           )}
           {totals.walletUsed > 0 && (
             <p className={row}>
               <span>{t("رصيد Q-Account", "Q-Account balance")}</span>
-              <bdi dir="ltr">-<Money value={totals.walletUsed} /></bdi>
+              <bdi dir="ltr" className="text-destructive">-<Money value={totals.walletUsed} /></bdi>
             </p>
           )}
           <p className={`${row} border-t pt-1.5 font-bold`} data-testid="cart-net">

@@ -228,7 +228,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
                     {m.purchases} {t("قطعة", "items")}
                   </span>
                 </td>
-                <td className="p-3">{Number(m.points.toFixed(2))}</td>
+                <td className={`p-3 ${m.points < 0 ? "text-destructive" : ""}`}><bdi dir="ltr">{Number(m.points.toFixed(2))}</bdi></td>
                 <td className="p-3">
                   <Money value={m.wallet} />
                 </td>
