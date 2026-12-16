@@ -109,11 +109,18 @@ export function listingBenefitText(tier: Tier, lang: Lang) {
     : `${percentText(tier.listing_fee_percent)} listing fee`;
 }
 
+export function yearsText(n: number, lang: Lang) {
+  if (lang === "en") return n === 1 ? "1 year" : `${n} years`;
+  if (n === 1) return "سنة";
+  if (n === 2) return "سنتان";
+  return n >= 3 && n <= 10 ? `${n} سنوات` : `${n} سنة`;
+}
+
 export function timeUpgradeText(tier: Tier, lang: Lang) {
   const a = tier.years_with_purchases;
   const b = tier.years_without_purchases;
   if (a === null || b === null) return "—";
-  const years = (n: number) => (lang === "ar" ? `${n} سنوات` : `${n} years`);
+  const years = (n: number) => yearsText(n, lang);
   if (a === b) return years(a);
   return lang === "ar"
     ? `${years(a)} مع مشتريات، ${years(b)} بدونها`

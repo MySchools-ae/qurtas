@@ -24,6 +24,7 @@ import {
   tierName,
   timeUpgradeDate,
   wholeDays,
+  yearsText,
 } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
 
@@ -136,8 +137,8 @@ export function MemberDashboard() {
               {splitYears && (
                 <p className="mt-3 text-xs text-muted-foreground">
                   {t(
-                    `في هذا المستوى: ${tier.years_with_purchases} سنوات عند وجود مشتريات، و${tier.years_without_purchases} سنوات بدونها.`,
-                    `On this tier: ${tier.years_with_purchases} years with purchases, ${tier.years_without_purchases} years without.`,
+                    `في هذا المستوى: ${yearsText(tier.years_with_purchases ?? 0, "ar")} عند وجود مشتريات، و${yearsText(tier.years_without_purchases ?? 0, "ar")} بدونها.`,
+                    `On this tier: ${yearsText(tier.years_with_purchases ?? 0, "en")} with purchases, ${yearsText(tier.years_without_purchases ?? 0, "en")} without.`,
                   )}
                 </p>
               )}
