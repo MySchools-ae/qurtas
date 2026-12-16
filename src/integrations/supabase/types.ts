@@ -206,6 +206,77 @@ export type Database = {
         }
         Relationships: []
       }
+      coupon_members: {
+        Row: {
+          coupon_id: number
+          member_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_id: number
+          member_id: string
+        }
+        Update: {
+          coupon_id?: number
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_members_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coupon_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          discount_type: string
+          expires_on: string | null
+          for_all: boolean
+          id: number
+          note: string
+          starts_on: string | null
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          discount_type: string
+          expires_on?: string | null
+          for_all?: boolean
+          id?: never
+          note?: string
+          starts_on?: string | null
+          value: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          discount_type?: string
+          expires_on?: string | null
+          for_all?: boolean
+          id?: never
+          note?: string
+          starts_on?: string | null
+          value?: number
+        }
+        Relationships: []
+      }
       member_events: {
         Row: {
           created_at: string
@@ -238,6 +309,122 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "member_events_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_ledger: {
+        Row: {
+          account: string
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: number
+          kind: string
+          member_id: string
+          note: string
+          order_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          kind: string
+          member_id: string
+          note?: string
+          order_id?: number | null
+        }
+        Update: {
+          account?: string
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: never
+          kind?: string
+          member_id?: string
+          note?: string
+          order_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_ledger_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "member_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_orders: {
+        Row: {
+          cancelled_at: string | null
+          coupon_code: string
+          coupon_discount: number
+          coupon_id: number | null
+          created_at: string
+          id: number
+          items: NonNullable<Json>
+          member_id: string
+          net_due: number
+          points_used: number
+          status: string
+          subtotal: number
+          wallet_used: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          coupon_code?: string
+          coupon_discount?: number
+          coupon_id?: number | null
+          created_at?: string
+          id?: never
+          items?: NonNullable<Json>
+          member_id: string
+          net_due: number
+          points_used?: number
+          status?: string
+          subtotal: number
+          wallet_used?: number
+        }
+        Update: {
+          cancelled_at?: string | null
+          coupon_code?: string
+          coupon_discount?: number
+          coupon_id?: number | null
+          created_at?: string
+          id?: never
+          items?: NonNullable<Json>
+          member_id?: string
+          net_due?: number
+          points_used?: number
+          status?: string
+          subtotal?: number
+          wallet_used?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_orders_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_orders_member_id_fkey"
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -961,9 +1148,38 @@ export type Database = {
     }
     Functions: {
       admin_approve_member: { Args: { p_member: string }; Returns: undefined }
+      admin_cancel_order: { Args: { p_order: number }; Returns: undefined }
+      admin_credit_member: {
+        Args: {
+          p_account: string
+          p_amount: number
+          p_member_no: string
+          p_note: string
+        }
+        Returns: Json
+      }
       admin_members: {
         Args: { p_limit: number; p_offset: number; p_search: string }
         Returns: Json
+      }
+      admin_save_coupon: {
+        Args: {
+          p_active: boolean
+          p_code: string
+          p_expires: string
+          p_for_all: boolean
+          p_id: number
+          p_member_nos: string
+          p_note: string
+          p_starts: string
+          p_type: string
+          p_value: number
+        }
+        Returns: Json
+      }
+      admin_set_member_joined: {
+        Args: { p_joined_at: string; p_member: string }
+        Returns: undefined
       }
       admin_set_member_no: {
         Args: { p_member: string; p_member_no: string }
@@ -1000,6 +1216,25 @@ export type Database = {
         }
         Returns: boolean
       }
+      member_balance: {
+        Args: { p_account: string; p_member: string }
+        Returns: number
+      }
+      member_checkout: {
+        Args: {
+          p_coupon: string
+          p_items: Json
+          p_member: string
+          p_points: number
+          p_subtotal: number
+          p_wallet: number
+        }
+        Returns: Json
+      }
+      member_coupon: {
+        Args: { p_code: string; p_member: string; p_subtotal: number }
+        Returns: Record<string, unknown>
+      }
       member_level_for_spend: {
         Args: { p_level: number; p_total: number }
         Returns: number
@@ -1017,6 +1252,7 @@ export type Database = {
         }
         Returns: number
       }
+      my_checkout_info: { Args: Record<PropertyKey, never>; Returns: Json }
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_no: { Args: Record<PropertyKey, never>; Returns: string }
       record_souq_visit: {

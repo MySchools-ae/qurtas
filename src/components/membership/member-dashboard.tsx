@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CalendarClock, Coins, ShieldCheck, Store, TrendingUp } from "lucide-react";
+import { AlertTriangle, CalendarClock, Coins, ShieldCheck, Store, TicketPercent, TrendingUp, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { SiteLogo } from "@/components/site-logo";
 import { useLang } from "@/lib/i18n";
+import { Money } from "@/components/storefront/money";
+import { couponLabel, LEDGER_LABELS, whatsappUrl } from "@/lib/checkout";
 import { formatMoney, useCurrency } from "@/lib/currency";
 import { updateMyProfile } from "@/lib/membership.functions";
 import { myMembershipOptions } from "@/lib/membership.queries";
@@ -33,7 +35,7 @@ export function MemberDashboard() {
   const { lang, t } = useLang();
   const { currency } = useCurrency();
   const money = (value: number) => formatMoney(value, currency, lang);
-  const { profile, totals, tiers, sections, purchases, events } = data;
+  const { profile, totals, tiers, sections, purchases, events, ledger, coupons } = data;
   const tier = tiers.find((x) => x.level === profile.tier_level) ?? tiers[0];
   if (!tier) return null;
   const next = tiers.find((x) => x.level === tier.level + 1);
@@ -87,8 +89,8 @@ export function MemberDashboard() {
         <dl className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs opacity-80">{t("رقم العضوية", "Membership no.")}</dt>
-            <dd dir="ltr" className="text-start text-xl font-extrabold tracking-wider" data-testid="member-no">
-              {profile.member_no}
+            <dd className="text-start text-xl font-extrabold tracking-wider" data-testid="member-no">
+              <bdi dir="ltr">{profile.member_no}</bdi>
             </dd>
           </div>
           <div>
@@ -111,17 +113,14 @@ export function MemberDashboard() {
           {spend && next ? (
             <>
               <p className="mt-4 text-sm leading-relaxed" data-testid="spend-progress">
-                {t(
-                  `أنفقت ${money(totals.total_spend)} من أصل ${money(spend.target)} للوصول إلى العضوية ${next.name_ar}.`,
-                  `You have spent ${money(totals.total_spend)} of ${money(spend.target)} needed for ${next.name_en}.`,
-                )}
+                {t("أنفقت", "You have spent")} <Money value={totals.total_spend} className="font-bold" />{" "}
+                {t("من أصل", "of")} <Money value={spend.target} className="font-bold" />{" "}
+                {t(`للوصول إلى العضوية ${next.name_ar}.`, `needed for ${next.name_en}.`)}
               </p>
               <Progress value={spend.percent} className="mt-4" />
               <p className="mt-3 text-xs text-muted-foreground">
-                {t(
-                  `المتبقي: أكثر من ${money(spend.remaining)} للترقية الفورية.`,
-                  `Remaining: more than ${money(spend.remaining)} for an instant upgrade.`,
-                )}
+                {t("المتبقي: أكثر من", "Remaining: more than")} <Money value={spend.remaining} />{" "}
+                {t("للترقية الفورية.", "for an instant upgrade.")}
               </p>
             </>
           ) : (
@@ -168,15 +167,19 @@ export function MemberDashboard() {
         <article className="rounded-xl border bg-card p-5">
           <h2 className="flex items-center gap-2 font-bold">
             <Coins className="size-5 text-gold" />
-            {t("نقاط Q-Points", "Q-Points")}
+            {t("مكافآت قرطاس Q-Points", "Qurtas rewards Q-Points")}
           </h2>
           <p className="mt-4 text-3xl font-extrabold" data-testid="points-balance">
             {Number(totals.points.toFixed(2))}
           </p>
           <p className="mt-2 text-sm">
             {t("نسبتك الحالية", "Your current rate")}: <b>{percentText(rateNow)}</b>
-            {tier.points_min_order > 0 &&
-              ` ${t(`للطلب فوق ${money(tier.points_min_order)}`, `on orders above ${money(tier.points_min_order)}`)}`}
+            {tier.points_min_order > 0 && (
+              <>
+                {" "}
+                {t("للطلب فوق", "on orders above")} <Money value={tier.points_min_order} />
+              </>
+            )}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
             {activeSections.length
@@ -228,6 +231,96 @@ export function MemberDashboard() {
         </article>
       </section>
 
+      <section className="grid gap-5 md:grid-cols-2">
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <Wallet className="size-5 text-gold" />
+            {t("رصيد حسابي Q-Account", "My Q-Account balance")}
+          </h2>
+          <p className="mt-4 text-3xl font-extrabold" data-testid="wallet-balance">
+            <Money value={totals.wallet} />
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t(
+              "حوّل المبلغ إلى قرطاس فيُضاف إلى رصيدك لتستخدمه عند الشراء، ويبقى الباقي في حسابك.",
+              "Transfer an amount to Qurtas and it is added to your balance to use when buying; the remainder stays in your account.",
+            )}
+          </p>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <a
+              href={whatsappUrl(
+                t(
+                  `أرغب في تعبئة رصيد Q-Account لرقم العضوية ${profile.member_no}`,
+                  `I would like to top up the Q-Account of membership no. ${profile.member_no}`,
+                ),
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("طلب تعبئة الرصيد", "Request a top-up")}
+            </a>
+          </Button>
+        </article>
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <TicketPercent className="size-5 text-gold" />
+            {t("كوبوناتي", "My coupons")}
+          </h2>
+          {coupons.length ? (
+            <ul className="mt-4 space-y-2 text-sm" data-testid="my-coupons">
+              {coupons.map((c) => (
+                <li key={c.code} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
+                  <bdi dir="ltr" className="font-bold tracking-wider">{c.code}</bdi>
+                  <span>
+                    {t("خصم", "Discount")} <b>{couponLabel(c, money)}</b>
+                    {c.expires_on && (
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        {t("حتى", "until")} {formatDay(c.expires_on)}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">{t("لا كوبونات متاحة حالياً.", "No coupons available right now.")}</p>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("اختر الكوبون من سلة قرطاس عند إرسال طلب الشراء.", "Pick the coupon in the Qurtas cart when sending a purchase request.")}
+          </p>
+        </article>
+      </section>
+
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="font-bold">{t("حركات الرصيد", "Balance movements")}</h2>
+        {ledger.length ? (
+          <ul className="mt-4 divide-y text-sm" data-testid="my-ledger">
+            {ledger.map((l) => {
+              const label = LEDGER_LABELS[l.kind];
+              return (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">
+                      {label ? t(label.ar, label.en) : l.kind} · {l.account === "points" ? "Q-Points" : "Q-Account"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDay(l.created_at)}
+                      {l.note && ` · ${l.note}`}
+                    </span>
+                  </span>
+                  <bdi dir="ltr" className={`font-bold ${l.amount < 0 ? "text-destructive" : "text-finance-ink"}`}>
+                    {l.amount > 0 ? "+" : ""}
+                    {Number(l.amount.toFixed(2))}
+                  </bdi>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">{t("لا حركات بعد.", "No movements yet.")}</p>
+        )}
+      </section>
+
       <section>
         <h2 className="mb-4 text-xl font-bold">{t("مقارنة المستويات", "Tier comparison")}</h2>
         <TierTable tiers={tiers} current={tier.level} />
@@ -247,7 +340,7 @@ export function MemberDashboard() {
                     <span className="text-xs text-muted-foreground">{formatDay(p.sold_at)}</span>
                   </span>
                   <span className="text-end">
-                    <span className="block font-bold">{money(p.amount)}</span>
+                    <Money value={p.amount} className="font-bold" />
                     <span className="text-xs text-finance-ink">
                       +{Number(p.points.toFixed(2))} {t("نقطة", "pts")} ({percentText(p.points_rate)})
                     </span>

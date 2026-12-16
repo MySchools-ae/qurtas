@@ -192,3 +192,33 @@ describe("mandatory phone number", () => {
     expect(hasPhone("+974 5643 2879")).toBe(true);
   });
 });
+
+import { checkoutTotals, couponDiscount, deductionLines } from "@/lib/checkout";
+
+describe("cart deductions: coupon, Q-Points and Q-Account", () => {
+  const none = { coupon: null, points: 0, wallet: 0, pointsBalance: 0, walletBalance: 0 };
+  it("keeps the remainder in the Q-Account: a 35 dirham purchase from an 80 dirham balance leaves 45", () => {
+    const r = checkoutTotals({ ...none, subtotal: 35, wallet: 80, walletBalance: 80 });
+    expect(r.walletUsed).toBe(35);
+    expect(r.walletLeft).toBe(45);
+    expect(r.net).toBe(0);
+  });
+  it("lets the member use part or all of the Q-Points, one point for one dirham", () => {
+    expect(checkoutTotals({ ...none, subtotal: 100, points: 30, pointsBalance: 50 })).toMatchObject({ pointsUsed: 30, pointsLeft: 20, net: 70 });
+    expect(checkoutTotals({ ...none, subtotal: 100, points: 999, pointsBalance: 50 })).toMatchObject({ pointsUsed: 50, pointsLeft: 0, net: 50 });
+  });
+  it("applies the coupon first and never deducts more than the order", () => {
+    expect(couponDiscount({ discount_type: "percent", value: 10 }, 200)).toBe(20);
+    expect(couponDiscount({ discount_type: "amount", value: 500 }, 200)).toBe(200);
+    const r = checkoutTotals({ subtotal: 200, coupon: { discount_type: "percent", value: 10 }, points: 100, wallet: 500, pointsBalance: 100, walletBalance: 500 });
+    expect(r).toMatchObject({ discount: 20, pointsUsed: 100, walletUsed: 80, net: 0, walletLeft: 420 });
+  });
+  it("lists each deduction and the net amount in the WhatsApp request", () => {
+    const lines = deductionLines(
+      { ref: "QO-000007", coupon_code: "EID10", coupon_discount: 20, points_used: 100, wallet_used: 0, net_due: 80 },
+      (n) => `${n} AED`,
+      "ar",
+    );
+    expect(lines).toEqual(["رقم الطلب: QO-000007", "كوبون EID10: -20 AED", "مكافآت Q-Points: -100 AED", "الصافي المطلوب: 80 AED"]);
+  });
+});

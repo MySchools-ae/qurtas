@@ -176,6 +176,20 @@
       "when": 1797431830064,
       "tag": "0024_member_phone_numbers_and_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797432708628,
+      "tag": "0025_member_wallet_rewards_coupons",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797432750038,
+      "tag": "0026_member_rewards_fk_indexes",
+      "breakpoints": true
     }
   ]
 }

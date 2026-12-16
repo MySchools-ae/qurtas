@@ -1028,15 +1028,15 @@ button.condition-badge:hover {
 
 /* Membership tier colours: one pair per tier, picked by data-tier on any element. */
 :root {
-  --tier: oklch(0.52 0.012 255);
-  --tier-ink: oklch(0.99 0 0);
+  --tier: #808080;
+  --tier-ink: #ffffff;
 }
-[data-tier="gray"] { --tier: oklch(0.52 0.012 255); --tier-ink: oklch(0.99 0 0); }
-[data-tier="blue"] { --tier: oklch(0.5 0.13 255); --tier-ink: oklch(0.99 0 0); }
-[data-tier="green"] { --tier: oklch(0.52 0.12 160); --tier-ink: oklch(0.99 0 0); }
-[data-tier="orange"] { --tier: oklch(0.62 0.16 55); --tier-ink: oklch(0.99 0 0); }
-[data-tier="bronze"] { --tier: oklch(0.52 0.09 55); --tier-ink: oklch(0.99 0 0); }
-[data-tier="silver"] { --tier: oklch(0.8 0.012 250); --tier-ink: oklch(0.24 0.02 255); }
-[data-tier="gold"] { --tier: oklch(0.74 0.12 82); --tier-ink: oklch(0.24 0.04 80); }
-[data-tier="permanent"] { --tier: oklch(0.3 0.03 265); --tier-ink: oklch(0.86 0.1 85); }
-[data-tier="permanent_plus"] { --tier: oklch(0.2 0.02 265); --tier-ink: oklch(0.82 0.12 82); }
+[data-tier="gray"] { --tier: #808080; --tier-ink: #ffffff; }
+[data-tier="blue"] { --tier: #3eacb5; --tier-ink: #0c2a2d; }
+[data-tier="green"] { --tier: #1a9c4e; --tier-ink: #ffffff; }
+[data-tier="orange"] { --tier: #ffa400; --tier-ink: #2e1d00; }
+[data-tier="bronze"] { --tier: #967444; --tier-ink: #ffffff; }
+[data-tier="silver"] { --tier: #c0c0c0; --tier-ink: #1f2328; }
+[data-tier="gold"] { --tier: #b68a35; --tier-ink: #221803; }
+[data-tier="permanent"] { --tier: #b68a35; --tier-ink: #221803; }
+[data-tier="permanent_plus"] { --tier: #b68a35; --tier-ink: #221803; }

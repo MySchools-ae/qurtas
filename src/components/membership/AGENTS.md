@@ -2,7 +2,7 @@
 
 - Tier values (thresholds, years, fees, point rates) live in the membership_tiers table and are edited by admins; code reads them and never hard-codes them, so the owner can retune tiers without a release.
 - Member purchases are written only by sync_member_sale, called from save_souq_item; a sold item whose buyer number matches a member becomes one purchase row, and undoing the sale removes the row and its points.
-- Balances and cumulative spend are sums over member_purchases, never stored counters, so refunds cannot leave stale totals.
+- Balances are sums, never stored counters: cumulative spend over member_purchases, Q-Points over purchase points plus member_ledger, Q-Account over member_ledger; read them through member_balance so refunds cannot leave stale totals.
 - Tier changes go through database functions (spend upgrade, daily job, admin RPC) and each writes a member_events row; members can update only name, phone and interests through column grants.
 - The daily job runs run_membership_daily through the managed schedule route; inactivity archives accounts and never deletes them.
 - src/lib/membership.ts mirrors the database rate and upgrade rules for display only; change both together and keep the tests on the owner's table.
@@ -15,3 +15,6 @@
 - Self-registered members stay pending (approved_at null) until admin_approve_member; trigger-created profiles are never auto-approved because sign-up metadata is user-controlled, so admin-created and invited accounts are approved in their server functions.
 - Sign-in by membership number resolves the email in a server function and returns only session tokens; never expose a number-to-email lookup to the browser.
 - Registration fields live in the shared JoinForm used by the home dialog and /join; both paths must send dial_code and phone_national metadata.
+- member_ledger, member_orders and coupons are written only by database functions; cart deductions go through the checkoutCart server function, which prices the cart from inventory and calls the service-role-only member_checkout, so the browser never supplies a subtotal.
+- src/lib/checkout.ts mirrors member_checkout and member_coupon for display only; change both together and keep the tests.
+- Undo a deduction by cancelling its order (admin_cancel_order), which writes refund ledger rows; never delete ledger rows.

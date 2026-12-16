@@ -1,0 +1,102 @@
+import type { Lang } from "./i18n";
+
+export type Coupon = {
+  code: string;
+  discount_type: "percent" | "amount";
+  value: number;
+  expires_on: string | null;
+};
+export type CheckoutInfo = { approved: boolean; points: number; wallet: number; coupons: Coupon[] };
+
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/** A coupon never takes more than the order is worth; mirrors member_coupon in the database. */
+export function couponDiscount(coupon: Pick<Coupon, "discount_type" | "value">, subtotal: number) {
+  const raw = coupon.discount_type === "percent" ? (subtotal * coupon.value) / 100 : coupon.value;
+  return Math.min(round2(subtotal), round2(Math.max(0, raw)));
+}
+
+export type CheckoutTotals = {
+  discount: number;
+  pointsUsed: number;
+  walletUsed: number;
+  net: number;
+  pointsLeft: number;
+  walletLeft: number;
+};
+/**
+ * Order of deductions: coupon first, then Q-Points (1 point = 1 AED), then the Q-Account balance.
+ * Requested amounts are capped by the balance and by what is still due; mirrors member_checkout.
+ */
+export function checkoutTotals(input: {
+  subtotal: number;
+  coupon: Pick<Coupon, "discount_type" | "value"> | null;
+  points: number;
+  wallet: number;
+  pointsBalance: number;
+  walletBalance: number;
+}): CheckoutTotals {
+  const subtotal = round2(Math.max(0, input.subtotal));
+  const discount = input.coupon ? couponDiscount(input.coupon, subtotal) : 0;
+  const afterCoupon = round2(subtotal - discount);
+  const ask = (n: number) => (Number.isFinite(n) ? Math.max(0, n) : 0);
+  const pointsUsed = round2(Math.min(ask(input.points), Math.max(0, input.pointsBalance), afterCoupon));
+  const afterPoints = round2(afterCoupon - pointsUsed);
+  const walletUsed = round2(Math.min(ask(input.wallet), Math.max(0, input.walletBalance), afterPoints));
+  return {
+    discount,
+    pointsUsed,
+    walletUsed,
+    net: round2(afterPoints - walletUsed),
+    pointsLeft: round2(input.pointsBalance - pointsUsed),
+    walletLeft: round2(input.walletBalance - walletUsed),
+  };
+}
+
+export const hasDeductions = (t: Pick<CheckoutTotals, "discount" | "pointsUsed" | "walletUsed">) =>
+  t.discount + t.pointsUsed + t.walletUsed > 0;
+
+/** Deduction lines of the WhatsApp purchase request, so the owner sees the net amount due. */
+export function deductionLines(
+  order: {
+    ref: string;
+    coupon_code: string;
+    coupon_discount: number;
+    points_used: number;
+    wallet_used: number;
+    net_due: number;
+  },
+  money: (aed: number) => string,
+  lang: Lang,
+): string[] {
+  const ar = lang === "ar";
+  return [
+    `${ar ? "رقم الطلب" : "Order ref"}: ${order.ref}`,
+    ...(order.coupon_discount > 0
+      ? [`${ar ? "كوبون" : "Coupon"} ${order.coupon_code}: -${money(order.coupon_discount)}`]
+      : []),
+    ...(order.points_used > 0
+      ? [`${ar ? "مكافآت Q-Points" : "Q-Points rewards"}: -${money(order.points_used)}`]
+      : []),
+    ...(order.wallet_used > 0
+      ? [`${ar ? "رصيد Q-Account" : "Q-Account balance"}: -${money(order.wallet_used)}`]
+      : []),
+    `${ar ? "الصافي المطلوب" : "Net due"}: ${money(order.net_due)}`,
+  ];
+}
+
+export const QURTAS_WHATSAPP = "971555222050";
+export const whatsappUrl = (text: string) =>
+  `https://wa.me/${QURTAS_WHATSAPP}?text=${encodeURIComponent(text)}`;
+
+export const LEDGER_LABELS: Record<string, { ar: string; en: string }> = {
+  reward: { ar: "مكافأة من إدارة قرطاس", en: "Reward from Qurtas administration" },
+  deposit: { ar: "تعبئة رصيد", en: "Balance top-up" },
+  adjustment: { ar: "تعديل من إدارة قرطاس", en: "Adjustment by Qurtas administration" },
+  redeem: { ar: "خصم على طلب شراء", en: "Used on a purchase request" },
+  refund: { ar: "استرجاع بعد إلغاء الطلب", en: "Refund after order cancellation" },
+};
+
+export function couponLabel(coupon: Pick<Coupon, "discount_type" | "value">, money: (aed: number) => string) {
+  return coupon.discount_type === "percent" ? `${Number(coupon.value.toFixed(2))}%` : money(coupon.value);
+}

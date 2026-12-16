@@ -7,6 +7,7 @@ import { useLang } from "@/lib/i18n";
 import { cartQuantity, type StoredCartEntry } from "@/lib/souq";
 import { CART_CHANGE_EVENT, readStoredCart, writeStoredCart } from "@/lib/souq-cart";
 import { getSouqAccess } from "@/lib/souq.functions";
+import { getCheckoutInfo } from "@/lib/rewards.functions";
 import { publicSouqOptions } from "@/lib/souq.queries";
 import { MarketCart } from "./cart";
 
@@ -81,6 +82,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return r.data ?? null;
     },
   });
+  const checkoutFn = useServerFn(getCheckoutInfo);
+  const { data: checkout } = useQuery({
+    queryKey: ["membership", "checkout"],
+    enabled: open && Boolean(member),
+    queryFn: () => checkoutFn(),
+    retry: false,
+  });
   const items = market?.items ?? [];
   const count = entries.reduce((sum, entry) => {
     const item = items.find((i) => i.id === entry.id);
@@ -96,6 +104,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         entries={entries}
         items={items}
         onChange={setEntries}
+        checkout={member ? (checkout ?? null) : null}
         member={
           member
             ? {

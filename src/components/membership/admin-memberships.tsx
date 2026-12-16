@@ -27,6 +27,9 @@ import { membershipTiersOptions } from "@/lib/membership.queries";
 import { formatDay, memberStatus, tierName, type MemberStatus, type Tier } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
 import { MemberActions } from "./member-actions";
+import { Balances, Coupons } from "./admin-rewards";
+import { Money } from "@/components/storefront/money";
+import { BadgeCheck, CircleAlert } from "lucide-react";
 
 const route = getRouteApi("/_authenticated/memberships-admin");
 const PAGE = 25;
@@ -48,11 +51,19 @@ export function AdminMemberships() {
       <Tabs defaultValue="members" dir={dir}>
         <TabsList>
           <TabsTrigger value="members">{t("الأعضاء", "Members")}</TabsTrigger>
+          <TabsTrigger value="balances">{t("الأرصدة والمكافآت", "Balances & rewards")}</TabsTrigger>
+          <TabsTrigger value="coupons">{t("الكوبونات", "Coupons")}</TabsTrigger>
           <TabsTrigger value="tiers">{t("المستويات", "Tiers")}</TabsTrigger>
           <TabsTrigger value="sections">{t("أقسام المكافآت", "Reward sections")}</TabsTrigger>
         </TabsList>
         <TabsContent value="members">
           <Members tiers={data.tiers} />
+        </TabsContent>
+        <TabsContent value="balances">
+          <Balances />
+        </TabsContent>
+        <TabsContent value="coupons">
+          <Coupons />
         </TabsContent>
         <TabsContent value="tiers">
           <Tiers tiers={data.tiers} />
@@ -130,15 +141,17 @@ function Members({ tiers }: { tiers: Tier[] }) {
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1400px] text-sm" data-testid="members-table">
+        <table className="w-full min-w-[1640px] text-sm" data-testid="members-table">
           <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="p-3 text-start">{t("رقم العضوية", "Membership no.")}</th>
               <th className="p-3 text-start">{t("العضو", "Member")}</th>
+              <th className="p-3 text-start">{t("البريد المؤكد", "Email Verified")}</th>
               <th className="p-3 text-start">{t("رقم التواصل", "Contact number")}</th>
               <th className="p-3 text-start">{t("المستوى", "Tier")}</th>
               <th className="p-3 text-start">{t("المشتريات", "Purchases")}</th>
-              <th className="p-3 text-start">{t("النقاط", "Points")}</th>
+              <th className="p-3 text-start">Q-Points</th>
+              <th className="p-3 text-start">Q-Account</th>
               <th className="p-3 text-start">{t("الانضمام", "Joined")}</th>
               <th className="p-3 text-start">{t("آخر نشاط", "Last activity")}</th>
               <th className="p-3 text-start">{t("آخر ظهور", "Last seen")}</th>
@@ -171,6 +184,19 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   </span>
                 </td>
                 <td className="p-3">
+                  {m.email_verified ? (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-finance-ink">
+                      <BadgeCheck className="size-4" />
+                      {t("مؤكد", "Verified")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-destructive">
+                      <CircleAlert className="size-4" />
+                      {t("غير مؤكد", "Not verified")}
+                    </span>
+                  )}
+                </td>
+                <td className="p-3">
                   <span dir="ltr" className="whitespace-nowrap">
                     {m.phone || "—"}
                   </span>
@@ -181,7 +207,8 @@ function Members({ tiers }: { tiers: Tier[] }) {
                     onValueChange={(v) => tierMutation.mutate({ data: { member: m.id, level: Number(v) } })}
                   >
                     <SelectTrigger
-                      className="w-44"
+                      data-tier={tiers.find((tier) => tier.level === m.tier_level)?.color}
+                      className="w-36 border-transparent bg-tier font-bold text-tier-ink [&_svg]:text-tier-ink [&_svg]:opacity-80"
                       aria-label={t(`مستوى العضو ${m.member_no}`, `Tier of member ${m.member_no}`)}
                     >
                       <SelectValue />
@@ -189,7 +216,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
                     <SelectContent>
                       {tiers.map((tier) => (
                         <SelectItem key={tier.level} value={String(tier.level)}>
-                          {tier.code} · {tierName(tier, lang)}
+                          {t("المستوى", "Level")} {tier.code}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -202,6 +229,9 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   </span>
                 </td>
                 <td className="p-3">{Number(m.points.toFixed(2))}</td>
+                <td className="p-3">
+                  <Money value={m.wallet} />
+                </td>
                 <td className="p-3">{formatDay(m.joined_at)}</td>
                 <td className="p-3">{formatDay(m.last_activity_at)}</td>
                 <td className="p-3">{m.last_seen_at ? formatDay(m.last_seen_at) : "—"}</td>
@@ -215,21 +245,21 @@ function Members({ tiers }: { tiers: Tier[] }) {
             ))}
             {data && !data.rows.length && (
               <tr>
-                <td colSpan={11} className="p-8 text-center text-muted-foreground">
+                <td colSpan={13} className="p-8 text-center text-muted-foreground">
                   {t("لا أعضاء مطابقون.", "No matching members.")}
                 </td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={11} className="p-8 text-center text-muted-foreground">
+                <td colSpan={13} className="p-8 text-center text-muted-foreground">
                   {t("جارٍ التحميل…", "Loading…")}
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={11} className="p-8 text-center text-destructive">
+                <td colSpan={13} className="p-8 text-center text-destructive">
                   {t("تعذر تحميل الأعضاء.", "Could not load members.")}
                 </td>
               </tr>

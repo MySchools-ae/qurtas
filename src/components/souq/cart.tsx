@@ -5,6 +5,8 @@ import { useLang } from "@/lib/i18n";
 import { formatAmount, formatMoney, useCurrency } from "@/lib/currency";
 import { CurrencyMark } from "@/components/storefront/currency-mark";
 import { salePrice, cartQuantity, type SouqItem } from "@/lib/souq";
+import { whatsappUrl, type CheckoutInfo } from "@/lib/checkout";
+import { CartRedeem } from "./cart-redeem";
 export type CartMember = { no: string; code: string; nameAr: string; nameEn: string };
 /** Line that tells the owner which member is asking, so the sale can be credited. */
 export function memberRequestLine(member: CartMember, lang: "ar" | "en") {
@@ -21,6 +23,7 @@ export function MarketCart({
   onChange,
   admin = false,
   member = null,
+  checkout = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -29,6 +32,8 @@ export function MarketCart({
   onChange: (entries: CartEntry[]) => void;
   admin?: boolean;
   member?: CartMember | null;
+  /** Balances and coupons of an approved member; null for visitors. */
+  checkout?: CheckoutInfo | null;
 }) {
   const { t, lang, dir, isAr } = useLang();
   const { currency } = useCurrency();
@@ -44,19 +49,22 @@ export function MarketCart({
       entries.map((e) => (e.id === id ? { ...e, quantity: q } : e)).filter((e) => e.quantity > 0),
     );
   }
-  const text = [
+  const headLines = [
     t("طلب شراء من سوق قرطاس", "Souq Qurtas purchase request"),
     ...rows.map(
       (r) =>
         `${r.item.order_code} × ${r.quantity} — ${formatMoney(salePrice(r.item) * r.quantity, currency, lang)}`,
     ),
     `${t("الإجمالي", "Total")}: ${formatMoney(total, currency, lang)}`,
+  ];
+  const tailLines = [
     ...(member ? [memberRequestLine(member, lang)] : []),
     t(
       "يرجى تأكيد التوفر والشحن قبل الدفع.",
       "Please confirm availability and shipping before payment.",
     ),
-  ].join("\n");
+  ];
+  const text = [...headLines, ...tailLines].join("\n");
   return (
     <Sheet
       open={open}
@@ -152,18 +160,24 @@ export function MarketCart({
               <CurrencyMark />
             </span>
           </div>
-          {rows.length > 0 && (
-            <Button asChild className="w-full">
-              <a
-                href={`https://wa.me/971555222050?text=${encodeURIComponent(text)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle />
-                {t("إرسال طلب الشراء", "Send purchase request")}
-              </a>
-            </Button>
-          )}
+          {rows.length > 0 &&
+            (checkout?.approved ? (
+              <CartRedeem
+                info={checkout}
+                subtotal={total}
+                entries={rows.map((r) => ({ id: r.item.id, quantity: r.quantity }))}
+                headLines={headLines}
+                tailLines={tailLines}
+                onDone={() => onChange([])}
+              />
+            ) : (
+              <Button asChild className="w-full">
+                <a href={whatsappUrl(text)} target="_blank" rel="noreferrer">
+                  <MessageCircle />
+                  {t("إرسال طلب الشراء", "Send purchase request")}
+                </a>
+              </Button>
+            ))}
         </div>
       </SheetContent>
     </Sheet>

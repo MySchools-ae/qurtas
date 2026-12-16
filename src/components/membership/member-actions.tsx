@@ -20,6 +20,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLang } from "@/lib/i18n";
 import { memberStatus, tierName, type Tier } from "@/lib/membership";
+import { DateInput } from "@/components/ui/date-input";
+import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
 import {
   approveMember,
   deleteMember,
@@ -119,6 +121,8 @@ function MemberEditDialog({ member, tiers, onClose }: { member: AdminMember; tie
   const [phone, setPhone] = useState(member.phone);
   const [interests, setInterests] = useState(member.interests);
   const [level, setLevel] = useState(String(member.tier_level));
+  const joinedBefore = formatIsoToDmy(member.joined_at.slice(0, 10));
+  const [joined, setJoined] = useState(joinedBefore);
   const queryClient = useQueryClient();
   const save = useServerFn(updateMember);
   const mutation = useMutation({
@@ -138,8 +142,14 @@ function MemberEditDialog({ member, tiers, onClose }: { member: AdminMember; tie
   });
   function submit(e: FormEvent) {
     e.preventDefault();
+    const joinedIso = parseDmyToIso(joined);
+    if (!joinedIso) {
+      toast.error(t("اكتب تاريخ الانضمام بصيغة يوم/شهر/سنة.", "Enter the join date as dd/mm/yyyy."));
+      return;
+    }
     mutation.mutate({
       data: {
+        ...(joined !== joinedBefore ? { joined_on: joinedIso } : {}),
         member: member.id,
         member_no: memberNo.trim(),
         full_name: fullName.trim(),
@@ -179,7 +189,11 @@ function MemberEditDialog({ member, tiers, onClose }: { member: AdminMember; tie
             {t("رقم التواصل", "Contact number")}
             <Input dir="ltr" type="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
-          <label className="grid gap-2 text-sm sm:col-span-2">
+          <div className="grid gap-2 text-sm">
+            {t("تاريخ الانضمام", "Join date")}
+            <DateInput value={joined} onChange={setJoined} ariaLabel={t("تاريخ الانضمام", "Join date")} />
+          </div>
+          <label className="grid gap-2 text-sm">
             {t("المستوى", "Tier")}
             <Select value={level} onValueChange={setLevel}>
               <SelectTrigger aria-label={t("مستوى العضو في نموذج التعديل", "Member tier in edit form")}>

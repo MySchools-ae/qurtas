@@ -15,6 +15,7 @@ const SECTION_COLUMNS = "key,name_ar,name_en,enabled";
 const totalsSchema = z.object({
   total_spend: z.coerce.number(),
   points: z.coerce.number(),
+  wallet: z.coerce.number(),
   purchases: z.coerce.number(),
 });
 const memberRowSchema = z.object({
@@ -33,9 +34,17 @@ const memberRowSchema = z.object({
   last_seen_at: z.string().nullable().optional(),
   invited_at: z.string().nullable().optional(),
   is_current: z.boolean(),
+  email_verified: z.boolean(),
+  wallet: z.coerce.number(),
   total_spend: z.coerce.number(),
   points: z.coerce.number(),
   purchases: z.coerce.number(),
+});
+const couponSchema = z.object({
+  code: z.string(),
+  discount_type: z.enum(["percent", "amount"]),
+  value: z.coerce.number(),
+  expires_on: z.string().nullable(),
 });
 const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema) });
 export type AdminMember = z.infer<typeof memberRowSchema>;
@@ -114,7 +123,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const totals = await context.supabase.rpc("my_membership");
     if (totals.error) throw new Error(totals.error.message);
-    const [profile, tiers, sections, purchases, events] = await Promise.all([
+    const [profile, tiers, sections, purchases, events, ledger, info] = await Promise.all([
       context.supabase
         .from("profiles")
         .select(
@@ -138,8 +147,16 @@ export const getMyMembership = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(30),
+      context.supabase
+        .from("member_ledger")
+        .select("id,account,amount,kind,note,created_at")
+        .eq("member_id", context.userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+      context.supabase.rpc("my_checkout_info"),
     ]);
-    if (profile.error || tiers.error || sections.error || purchases.error || events.error)
+    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error)
       throw new Error("تعذر قراءة بيانات العضوية");
     return {
       profile: profile.data,
@@ -148,6 +165,11 @@ export const getMyMembership = createServerFn({ method: "GET" })
       sections: sections.data,
       purchases: purchases.data,
       events: events.data,
+      ledger: ledger.data,
+      coupons: z
+        .object({ coupons: z.array(couponSchema) })
+        .catch({ coupons: [] })
+        .parse(info.data).coupons,
     };
   });
 
@@ -369,6 +391,7 @@ export const updateMember = createServerFn({ method: "POST" })
         phone: z.string().trim().max(30),
         interests: z.string().trim().max(500),
         tier_level: z.number().int().min(1).max(9),
+        joined_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       })
       .parse(v),
   )
@@ -405,6 +428,13 @@ export const updateMember = createServerFn({ method: "POST" })
       });
       if (rollback.error) console.error("updateMember Auth rollback failed");
       throw new Error(saved.error.message);
+    }
+    if (data.joined_on) {
+      const joined = await context.supabase.rpc("admin_set_member_joined", {
+        p_member: data.member,
+        p_joined_at: `${data.joined_on}T00:00:00Z`,
+      });
+      if (joined.error) throw new Error(joined.error.message);
     }
     return { ok: true };
   });
