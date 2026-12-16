@@ -142,17 +142,25 @@ export const EVENT_LABELS: Record<string, { ar: string; en: string }> = {
   warning_7: { ar: "تنبيه خمول: بقي 7 أيام", en: "Inactivity notice: 7 days left" },
   archived: { ar: "أرشفة الحساب للخمول", en: "Account archived for inactivity" },
   admin_change: { ar: "تعديل من إدارة قرطاس", en: "Changed by Qurtas administration" },
+  account_disabled: { ar: "تعطيل الحساب من إدارة قرطاس", en: "Account disabled by Qurtas administration" },
+  account_activated: { ar: "إعادة تنشيط الحساب", en: "Account reactivated" },
 };
 
 export type MemberStatus = "active" | "disabled" | "invited";
-/** Disabled wins; an invitation nobody opened yet is shown as pending, not as an active account. */
+/** Manual disabling and inactivity archiving both win over the invitation state. */
 export function memberStatus(m: {
   archived_at: string | null;
+  disabled_at?: string | null | undefined;
   last_seen_at?: string | null | undefined;
   invited_at?: string | null | undefined;
 }): MemberStatus {
-  if (m.archived_at) return "disabled";
+  if (m.archived_at || m.disabled_at) return "disabled";
   return m.invited_at && !m.last_seen_at ? "invited" : "active";
+}
+
+/** Administrators must never lock themselves out or delete the account performing the action. */
+export function canChangeAccountAccess(actorId: string, targetId: string) {
+  return actorId !== targetId;
 }
 
 const PUBLISHED_SITE = "https://qurtas.lovable.app";

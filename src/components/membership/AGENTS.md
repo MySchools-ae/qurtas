@@ -9,3 +9,6 @@
 - Membership numbers come from next_member_no(); admins may reassign a number through the admin RPC, which enforces uniqueness.
 - Session-driven controls read the shared session query; the root auth listener clears it on sign-out.
 - Admin-created and invited accounts go through server functions that verify the admin role before using the privileged client; the profile and number still come from the new-user trigger, so every path numbers members the same way.
+- Admin profile edits synchronize the Auth email and metadata before admin_update_member writes the profile; a failed profile write rolls the Auth edit back.
+- Manual disabling uses disabled_at plus an Auth ban, while inactivity keeps using archived_at; reactivation clears both, and admins cannot disable or delete their own current account.
+- Explicit admin deletion permanently removes the Auth user and cascades to the profile, purchases, points and events; the daily inactivity job still archives and never deletes.

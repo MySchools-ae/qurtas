@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activityStatus,
+  canChangeAccountAccess,
   inviteRedirectUrl,
   memberStatus,
   levelForSpend,
@@ -132,11 +133,16 @@ describe("member benefits and requests", () => {
 describe("member status in the admin table", () => {
   it("shows a disabled account as disabled even after it was seen", () => {
     expect(memberStatus({ archived_at: "2026-01-01T00:00:00Z", last_seen_at: "2025-01-01T00:00:00Z" })).toBe("disabled");
+    expect(memberStatus({ archived_at: null, disabled_at: "2026-12-16T00:00:00Z", last_seen_at: "2026-12-16T00:00:00Z" })).toBe("disabled");
   });
   it("shows an account as active, and an unopened invitation as pending", () => {
     expect(memberStatus({ archived_at: null, last_seen_at: null })).toBe("active");
     expect(memberStatus({ archived_at: null, invited_at: "2026-12-16T00:00:00Z", last_seen_at: null })).toBe("invited");
     expect(memberStatus({ archived_at: null, invited_at: "2026-12-16T00:00:00Z", last_seen_at: "2026-12-17T00:00:00Z" })).toBe("active");
+  });
+  it("lets an administrator manage another account but never lock out or delete their own", () => {
+    expect(canChangeAccountAccess("admin-1", "member-2")).toBe(true);
+    expect(canChangeAccountAccess("admin-1", "admin-1")).toBe(false);
   });
 });
 

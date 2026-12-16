@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { inviteRedirectUrl } from "./membership";
+import { canChangeAccountAccess, inviteRedirectUrl } from "./membership";
 import { getRequest } from "@tanstack/react-start/server";
 
 const TIER_COLUMNS =
@@ -20,12 +20,15 @@ const memberRowSchema = z.object({
   email: z.string(),
   full_name: z.string(),
   phone: z.string(),
+  interests: z.string(),
   tier_level: z.number(),
   joined_at: z.string(),
   last_activity_at: z.string(),
   archived_at: z.string().nullable(),
+  disabled_at: z.string().nullable(),
   last_seen_at: z.string().nullable().optional(),
   invited_at: z.string().nullable().optional(),
+  is_current: z.boolean(),
   total_spend: z.coerce.number(),
   points: z.coerce.number(),
   purchases: z.coerce.number(),
@@ -302,4 +305,98 @@ export const inviteMember = createServerFn({ method: "POST" })
       .eq("id", invited.data.user.id)
       .maybeSingle();
     return { ok: true, member_no: profile.data?.member_no ?? "" };
+  });
+
+/** Updates both the login account and the membership profile, rolling Auth back if the profile write fails. */
+export const updateMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        member: z.string().uuid(),
+        member_no: z.string().trim().regex(/^[A-Za-z0-9-]{3,20}$/),
+        email: z.string().trim().toLowerCase().email().max(255),
+        full_name: z.string().trim().min(2).max(120),
+        phone: z.string().trim().max(30),
+        interests: z.string().trim().max(500),
+        tier_level: z.number().int().min(1).max(9),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const current = await supabaseAdmin.auth.admin.getUserById(data.member);
+    if (current.error || !current.data.user) throw new Error("Member not found");
+    const previousEmail = current.data.user.email ?? "";
+    const previousMetadata = current.data.user.user_metadata ?? {};
+    const emailChanged = data.email !== previousEmail.toLowerCase();
+    const changed = await supabaseAdmin.auth.admin.updateUserById(data.member, {
+      ...(emailChanged
+        ? { email: data.email, email_confirm: Boolean(current.data.user.email_confirmed_at) }
+        : {}),
+      user_metadata: { ...previousMetadata, full_name: data.full_name, phone: data.phone },
+    });
+    if (changed.error) throw new Error("Could not update the login account");
+    const saved = await context.supabase.rpc("admin_update_member", {
+      p_member: data.member,
+      p_member_no: data.member_no,
+      p_email: data.email,
+      p_full_name: data.full_name,
+      p_phone: data.phone,
+      p_interests: data.interests,
+      p_tier_level: data.tier_level,
+    });
+    if (saved.error) {
+      const rollback = await supabaseAdmin.auth.admin.updateUserById(data.member, {
+        ...(emailChanged
+          ? { email: previousEmail, email_confirm: Boolean(current.data.user.email_confirmed_at) }
+          : {}),
+        user_metadata: previousMetadata,
+      });
+      if (rollback.error) console.error("updateMember Auth rollback failed");
+      throw new Error(saved.error.message);
+    }
+    return { ok: true };
+  });
+
+/** A manual ban prevents sign-in; the matching profile flag makes the state visible and effective immediately. */
+export const setMemberActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ member: z.string().uuid(), active: z.boolean() }).parse(v))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (!canChangeAccountAccess(context.userId, data.member))
+      throw new Error("You cannot change your own account status");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const changed = await supabaseAdmin.auth.admin.updateUserById(data.member, {
+      ban_duration: data.active ? "none" : "876000h",
+    });
+    if (changed.error) throw new Error("Could not change account access");
+    const saved = await context.supabase.rpc("admin_set_member_status", {
+      p_member: data.member,
+      p_active: data.active,
+    });
+    if (saved.error) {
+      const rollback = await supabaseAdmin.auth.admin.updateUserById(data.member, {
+        ban_duration: data.active ? "876000h" : "none",
+      });
+      if (rollback.error) console.error("setMemberActive Auth rollback failed");
+      throw new Error(saved.error.message);
+    }
+    return { ok: true };
+  });
+
+/** Hard deletion is intentional: Auth cascades to the profile and its purchase, points and event history. */
+export const deleteMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ member: z.string().uuid() }).parse(v))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (!canChangeAccountAccess(context.userId, data.member))
+      throw new Error("You cannot delete your own account");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const removed = await supabaseAdmin.auth.admin.deleteUser(data.member);
+    if (removed.error) throw new Error("Could not delete the member");
+    return { ok: true };
   });

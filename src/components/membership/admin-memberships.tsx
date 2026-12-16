@@ -26,6 +26,7 @@ import {
 import { membershipTiersOptions } from "@/lib/membership.queries";
 import { formatDay, memberStatus, tierName, type MemberStatus, type Tier } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
+import { MemberActions } from "./member-actions";
 
 const route = getRouteApi("/_authenticated/memberships-admin");
 const PAGE = 25;
@@ -129,7 +130,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1250px] text-sm" data-testid="members-table">
+        <table className="w-full min-w-[1400px] text-sm" data-testid="members-table">
           <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="p-3 text-start">{t("رقم العضوية", "Membership no.")}</th>
@@ -142,6 +143,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
               <th className="p-3 text-start">{t("آخر نشاط", "Last activity")}</th>
               <th className="p-3 text-start">{t("آخر ظهور", "Last seen")}</th>
               <th className="p-3 text-start">{t("الحالة", "Status")}</th>
+              <th className="p-3 text-start">{t("الإجراءات", "Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -206,25 +208,28 @@ function Members({ tiers }: { tiers: Tier[] }) {
                 <td className="p-3">
                   <StatusBadge status={memberStatus(m)} />
                 </td>
+                <td className="p-3">
+                  <MemberActions member={m} tiers={tiers} />
+                </td>
               </tr>
             ))}
             {data && !data.rows.length && (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-muted-foreground">
+                <td colSpan={11} className="p-8 text-center text-muted-foreground">
                   {t("لا أعضاء مطابقون.", "No matching members.")}
                 </td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-muted-foreground">
+                <td colSpan={11} className="p-8 text-center text-muted-foreground">
                   {t("جارٍ التحميل…", "Loading…")}
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-destructive">
+                <td colSpan={11} className="p-8 text-center text-destructive">
                   {t("تعذر تحميل الأعضاء.", "Could not load members.")}
                 </td>
               </tr>

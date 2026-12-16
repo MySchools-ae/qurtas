@@ -374,6 +374,7 @@ export type Database = {
       profiles: {
         Row: {
           archived_at: string | null
+          disabled_at: string | null
           email: string
           full_name: string
           id: string
@@ -391,6 +392,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          disabled_at?: string | null
           email?: string
           full_name?: string
           id: string
@@ -407,6 +409,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          disabled_at?: string | null
           email?: string
           full_name?: string
           id?: string
@@ -962,8 +965,24 @@ export type Database = {
         Args: { p_member: string; p_member_no: string }
         Returns: undefined
       }
+      admin_set_member_status: {
+        Args: { p_active: boolean; p_member: string }
+        Returns: undefined
+      }
       admin_set_member_tier: {
         Args: { p_level: number; p_member: string }
+        Returns: undefined
+      }
+      admin_update_member: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_interests: string
+          p_member: string
+          p_member_no: string
+          p_phone: string
+          p_tier_level: number
+        }
         Returns: undefined
       }
       apply_member_spend_upgrade: {
