@@ -7,6 +7,8 @@ import {
   CircleHelp,
   GraduationCap,
   Home,
+  IdCard,
+  LogOut,
   Menu,
   Shapes,
   Store,
@@ -16,7 +18,10 @@ import { Button } from "@/components/ui/button";
 import { CartButton } from "@/components/souq/cart-context";
 import { CurrencySelect } from "@/components/storefront/currency-select";
 import { SiteLogo } from "@/components/site-logo";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
+import { useSessionUser } from "@/lib/session";
 import { LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -26,7 +31,8 @@ export type VisitorNavigationKey =
   | "souq"
   | "collector-guide"
   | "symbols-guide"
-  | "faq";
+  | "faq"
+  | "membership";
 
 export const visitorNavigation = [
   { key: "home", path: "/", icon: Home, ar: "الرئيسية", en: "Home", link: linkOptions({ to: "/" }) },
@@ -70,6 +76,14 @@ export const visitorNavigation = [
     en: "FAQ",
     link: linkOptions({ to: "/guide/$slug", params: { slug: "faq" } }),
   },
+  {
+    key: "membership",
+    path: "/membership",
+    icon: IdCard,
+    ar: "عضوية قرطاس",
+    en: "Membership",
+    link: linkOptions({ to: "/membership" }),
+  },
 ] as const;
 
 export function isVisitorNavigationActive(pathname: string, key: VisitorNavigationKey) {
@@ -85,6 +99,16 @@ export function PublicNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [open, setOpen] = useState(false);
   const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
+  const { data: user } = useSessionUser();
+  const { data: isAdmin } = useQuery({
+    queryKey: ["session", "admin", user?.id ?? ""],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      if (!user) return false;
+      const r = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      return Boolean(r.data);
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -153,13 +177,50 @@ export function PublicNavigation() {
             );
           })}
         </nav>
-        <div className="mt-auto border-t p-5">
-          <Button asChild variant="outline" className="w-full">
-            <Link to="/admin" onClick={() => setOpen(false)}>
-              {t("دخول المسؤول", "Admin Sign In")}
-              <NavArrow />
-            </Link>
-          </Button>
+        <div className="mt-auto space-y-2 border-t p-5" data-testid="nav-account">
+          {user ? (
+            <>
+              <Button asChild className="w-full bg-gold text-primary-foreground hover:bg-gold/90">
+                <Link to="/my-membership" onClick={() => setOpen(false)}>
+                  <IdCard />
+                  {t("عضويتي والترقيات", "My membership")}
+                </Link>
+              </Button>
+              {isAdmin && (
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/admin" onClick={() => setOpen(false)}>
+                    {t("لوحة الإدارة", "Admin Panel")}
+                    <NavArrow />
+                  </Link>
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground"
+                onClick={() => {
+                  setOpen(false);
+                  void supabase.auth.signOut();
+                }}
+              >
+                <LogOut />
+                {t("تسجيل الخروج", "Sign Out")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild className="w-full bg-gold text-primary-foreground hover:bg-gold/90">
+                <Link to="/join" onClick={() => setOpen(false)}>
+                  {t("انضم إلى قرطاس", "Join Qurtas")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/auth" onClick={() => setOpen(false)}>
+                  {t("تسجيل الدخول", "Sign In")}
+                  <NavArrow />
+                </Link>
+              </Button>
+            </>
+          )}
         </div>
       </aside>
       <header className="sticky top-0 z-20 border-b bg-card">

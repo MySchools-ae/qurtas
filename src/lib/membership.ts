@@ -1,0 +1,138 @@
+import type { Lang } from "./i18n";
+
+export type Tier = {
+  level: number;
+  code: string;
+  color: string;
+  name_ar: string;
+  name_en: string;
+  spend_threshold: number | null;
+  years_with_purchases: number | null;
+  years_without_purchases: number | null;
+  listing_fee_percent: number;
+  free_listings: number;
+  points_rate_year1: number;
+  points_rate_year2: number;
+  points_rate_later: number;
+  points_min_order: number;
+};
+export type RewardSection = { key: string; name_ar: string; name_en: string; enabled: boolean };
+
+const DAY = 86_400_000;
+/** Q-Points apply to purchases from 1 January 2026 only. */
+export const POINTS_START = new Date("2026-01-01T00:00:00Z");
+export const WARNING_DAYS = [335, 358] as const;
+export const DOWNGRADE_DAYS = 365;
+export const ARCHIVE_DAYS = 730;
+
+export function wholeDays(from: Date, to: Date) {
+  return Math.floor((to.getTime() - from.getTime()) / DAY);
+}
+
+/** Percentage of Q-Points one purchase earns; mirrors the database rule. */
+export function pointsRate(tier: Tier, tierSince: Date, at: Date, amount: number): number {
+  if (at < POINTS_START || amount <= 0) return 0;
+  if (tier.points_min_order > 0 && amount <= tier.points_min_order) return 0;
+  const elapsed = at.getTime() - tierSince.getTime();
+  if (elapsed < 365 * DAY) return tier.points_rate_year1;
+  if (elapsed <= 730 * DAY) return tier.points_rate_year2;
+  return tier.points_rate_later;
+}
+
+/** Level reached once cumulative purchases exceed each tier's threshold. */
+export function levelForSpend(tiers: readonly Tier[], level: number, total: number): number {
+  let current = level;
+  for (;;) {
+    const tier = tiers.find((t) => t.level === current);
+    if (!tier || current >= 9 || tier.spend_threshold === null || total <= tier.spend_threshold)
+      return current;
+    current += 1;
+  }
+}
+
+/** Date of the automatic time-based upgrade, or null on the top tier. */
+export function timeUpgradeDate(tier: Tier, tierSince: Date, hasPurchases: boolean): Date | null {
+  const years = hasPurchases ? tier.years_with_purchases : tier.years_without_purchases;
+  if (years === null) return null;
+  const date = new Date(tierSince);
+  date.setUTCMonth(date.getUTCMonth() + Math.round(years * 12));
+  return date;
+}
+
+export type ActivityStatus = { idleDays: number; daysLeft: number; state: "safe" | "active" | "warning" };
+/** Tier 1 cannot step down; other tiers step down after 365 idle days. */
+export function activityStatus(level: number, checkedFrom: Date, now: Date): ActivityStatus {
+  const idleDays = Math.max(0, wholeDays(checkedFrom, now));
+  const daysLeft = Math.max(0, DOWNGRADE_DAYS - idleDays);
+  if (level <= 1) return { idleDays, daysLeft, state: "safe" };
+  return { idleDays, daysLeft, state: idleDays >= WARNING_DAYS[0] ? "warning" : "active" };
+}
+
+export function spendProgress(tier: Tier, total: number) {
+  if (tier.spend_threshold === null) return null;
+  return {
+    target: tier.spend_threshold,
+    remaining: Math.max(0, tier.spend_threshold - total),
+    percent: Math.min(100, Math.max(0, (total / tier.spend_threshold) * 100)),
+  };
+}
+
+export const percentText = (value: number) => `${Number(value.toFixed(2))}%`;
+
+export function tierName(tier: Pick<Tier, "name_ar" | "name_en">, lang: Lang) {
+  return lang === "ar" ? tier.name_ar : tier.name_en;
+}
+
+export function pointsRateText(tier: Tier, lang: Lang) {
+  const rates = [tier.points_rate_year1, tier.points_rate_year2, tier.points_rate_later].filter(
+    (rate, index, all) => all.indexOf(rate) === index,
+  );
+  const text = rates.map(percentText).join(lang === "ar" ? " ثم " : " → ");
+  if (tier.points_min_order <= 0) return text;
+  return lang === "ar"
+    ? `${text} للطلب فوق ${tier.points_min_order} درهم`
+    : `${text} on orders above AED ${tier.points_min_order}`;
+}
+
+export function listingBenefitText(tier: Tier, lang: Lang) {
+  if (tier.free_listings > 0) {
+    if (tier.listing_fee_percent <= 0)
+      return lang === "ar"
+        ? `عرض مجاني حتى ${tier.free_listings} قطعة سنوياً`
+        : `Free listing for up to ${tier.free_listings} items a year`;
+    return lang === "ar"
+      ? `عرض مجاني لأول ${tier.free_listings} قطعة ثم ${percentText(tier.listing_fee_percent)}`
+      : `First ${tier.free_listings} items free, then ${percentText(tier.listing_fee_percent)}`;
+  }
+  return lang === "ar"
+    ? `عمولة عرض ${percentText(tier.listing_fee_percent)}`
+    : `${percentText(tier.listing_fee_percent)} listing fee`;
+}
+
+export function timeUpgradeText(tier: Tier, lang: Lang) {
+  const a = tier.years_with_purchases;
+  const b = tier.years_without_purchases;
+  if (a === null || b === null) return "—";
+  const years = (n: number) => (lang === "ar" ? `${n} سنوات` : `${n} years`);
+  if (a === b) return years(a);
+  return lang === "ar"
+    ? `${years(a)} مع مشتريات، ${years(b)} بدونها`
+    : `${years(a)} with purchases, ${years(b)} without`;
+}
+
+export function formatDay(iso: string | Date) {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+}
+
+export const EVENT_LABELS: Record<string, { ar: string; en: string }> = {
+  joined: { ar: "الانضمام إلى قرطاس", en: "Joined Qurtas" },
+  upgrade_spend: { ar: "ترقية استثنائية بالمشتريات", en: "Exceptional upgrade by purchases" },
+  upgrade_time: { ar: "ترقية زمنية", en: "Time-based upgrade" },
+  downgrade_inactive: { ar: "تخفيض بسبب الخمول", en: "Stepped down for inactivity" },
+  warning_30: { ar: "تنبيه خمول: بقي 30 يوماً", en: "Inactivity notice: 30 days left" },
+  warning_7: { ar: "تنبيه خمول: بقي 7 أيام", en: "Inactivity notice: 7 days left" },
+  archived: { ar: "أرشفة الحساب للخمول", en: "Account archived for inactivity" },
+  admin_change: { ar: "تعديل من إدارة قرطاس", en: "Changed by Qurtas administration" },
+};

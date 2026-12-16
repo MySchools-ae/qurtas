@@ -1,0 +1,334 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, CalendarClock, Coins, ShieldCheck, Store, TrendingUp } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { SiteLogo } from "@/components/site-logo";
+import { useLang } from "@/lib/i18n";
+import { formatMoney, useCurrency } from "@/lib/currency";
+import { updateMyProfile } from "@/lib/membership.functions";
+import { myMembershipOptions } from "@/lib/membership.queries";
+import {
+  activityStatus,
+  EVENT_LABELS,
+  formatDay,
+  listingBenefitText,
+  percentText,
+  pointsRate,
+  spendProgress,
+  tierName,
+  timeUpgradeDate,
+  wholeDays,
+} from "@/lib/membership";
+import { TierBadge, TierTable } from "./tier-table";
+
+export function MemberDashboard() {
+  const { data } = useSuspenseQuery(myMembershipOptions);
+  const { lang, t } = useLang();
+  const { currency } = useCurrency();
+  const money = (value: number) => formatMoney(value, currency, lang);
+  const { profile, totals, tiers, sections, purchases, events } = data;
+  const tier = tiers.find((x) => x.level === profile.tier_level) ?? tiers[0];
+  if (!tier) return null;
+  const next = tiers.find((x) => x.level === tier.level + 1);
+  const now = new Date();
+  const tierSince = new Date(profile.tier_upgraded_at);
+  const spend = spendProgress(tier, totals.total_spend);
+  const upgradeDate = timeUpgradeDate(tier, tierSince, totals.purchases > 0);
+  const daysToUpgrade = upgradeDate ? Math.max(0, wholeDays(now, upgradeDate)) : null;
+  const activity = activityStatus(tier.level, new Date(profile.inactivity_checked_from), now);
+  // Rate for an order placed today that passes the tier's minimum order.
+  const rateNow = pointsRate(tier, tierSince, now, tier.points_min_order + 1);
+  const splitYears =
+    tier.years_with_purchases !== null &&
+    tier.years_with_purchases !== tier.years_without_purchases;
+  const activeSections = sections.filter((s) => s.enabled);
+
+  return (
+    <div className="space-y-8">
+      <section
+        data-tier={tier.color}
+        data-testid="member-card"
+        className="relative overflow-hidden rounded-2xl bg-tier p-6 text-tier-ink shadow-lg md:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs opacity-80">{t("بطاقة عضوية قرطاس", "Qurtas membership card")}</p>
+            <h1 className="mt-2 truncate text-2xl font-extrabold md:text-3xl">
+              {profile.full_name || profile.email}
+            </h1>
+            <p className="mt-2 text-lg font-bold">
+              {t("المستوى", "Level")} {tier.code} · {tierName(tier, lang)}
+            </p>
+          </div>
+          <div className="rounded-xl bg-card/90 px-3 py-2">
+            <SiteLogo className="h-10" />
+          </div>
+        </div>
+        <dl className="mt-8 grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs opacity-80">{t("رقم العضوية", "Membership no.")}</dt>
+            <dd dir="ltr" className="text-start text-xl font-extrabold tracking-wider" data-testid="member-no">
+              {profile.member_no}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs opacity-80">{t("تاريخ الانضمام", "Member since")}</dt>
+            <dd className="font-bold">{formatDay(profile.joined_at)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs opacity-80">{t("آخر نشاط", "Last activity")}</dt>
+            <dd className="font-bold">{formatDay(profile.last_activity_at)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-2">
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <TrendingUp className="size-5 text-gold" />
+            {t("الترقية الاستثنائية بالمشتريات", "Exceptional upgrade by purchases")}
+          </h2>
+          {spend && next ? (
+            <>
+              <p className="mt-4 text-sm leading-relaxed" data-testid="spend-progress">
+                {t(
+                  `أنفقت ${money(totals.total_spend)} من أصل ${money(spend.target)} للوصول إلى العضوية ${next.name_ar}.`,
+                  `You have spent ${money(totals.total_spend)} of ${money(spend.target)} needed for ${next.name_en}.`,
+                )}
+              </p>
+              <Progress value={spend.percent} className="mt-4" />
+              <p className="mt-3 text-xs text-muted-foreground">
+                {t(
+                  `المتبقي: أكثر من ${money(spend.remaining)} للترقية الفورية.`,
+                  `Remaining: more than ${money(spend.remaining)} for an instant upgrade.`,
+                )}
+              </p>
+            </>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t("أنت في أعلى مستويات العضوية.", "You are on the highest membership tier.")}
+            </p>
+          )}
+        </article>
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <CalendarClock className="size-5 text-gold" />
+            {t("الترقية الزمنية", "Time-based upgrade")}
+          </h2>
+          {upgradeDate && next && daysToUpgrade !== null ? (
+            <>
+              <p className="mt-4 text-3xl font-extrabold">
+                {daysToUpgrade}{" "}
+                <span className="text-base font-semibold">{t("يوماً متبقياً", "days left")}</span>
+              </p>
+              <p className="mt-2 text-sm">
+                {t(
+                  `ترقية تلقائية إلى العضوية ${next.name_ar} بتاريخ ${formatDay(upgradeDate)}.`,
+                  `Automatic upgrade to ${next.name_en} on ${formatDay(upgradeDate)}.`,
+                )}
+              </p>
+              {splitYears && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {t(
+                    `في هذا المستوى: ${tier.years_with_purchases} سنوات عند وجود مشتريات، و${tier.years_without_purchases} سنوات بدونها.`,
+                    `On this tier: ${tier.years_with_purchases} years with purchases, ${tier.years_without_purchases} years without.`,
+                  )}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t("لا توجد ترقية زمنية بعد هذا المستوى.", "No time-based upgrade beyond this tier.")}
+            </p>
+          )}
+        </article>
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-3">
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <Coins className="size-5 text-gold" />
+            {t("نقاط Q-Points", "Q-Points")}
+          </h2>
+          <p className="mt-4 text-3xl font-extrabold" data-testid="points-balance">
+            {Number(totals.points.toFixed(2))}
+          </p>
+          <p className="mt-2 text-sm">
+            {t("نسبتك الحالية", "Your current rate")}: <b>{percentText(rateNow)}</b>
+            {tier.points_min_order > 0 &&
+              ` ${t(`للطلب فوق ${money(tier.points_min_order)}`, `on orders above ${money(tier.points_min_order)}`)}`}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {activeSections.length
+              ? `${t("تُحتسب على", "Earned on")}: ${activeSections.map((s) => t(s.name_ar, s.name_en)).join(t("، ", ", "))}`
+              : t("احتساب النقاط متوقف حالياً.", "Points are currently paused.")}
+          </p>
+        </article>
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="flex items-center gap-2 font-bold">
+            <Store className="size-5 text-gold" />
+            {t("مزايا العرض", "Listing benefits")}
+          </h2>
+          <p className="mt-4 text-lg font-bold">{listingBenefitText(tier, lang)}</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t(
+              "تُطبق عند عرض قطعك في متجر ومزاد قرطاس.",
+              "Applies when you list items in the Qurtas shop and auction.",
+            )}
+          </p>
+        </article>
+        <article
+          data-testid="activity-status"
+          className={`rounded-xl border p-5 ${activity.state === "warning" ? "border-destructive bg-destructive/10" : "bg-card"}`}
+        >
+          <h2 className="flex items-center gap-2 font-bold">
+            {activity.state === "warning" ? (
+              <AlertTriangle className="size-5 text-destructive" />
+            ) : (
+              <ShieldCheck className="size-5 text-primary" />
+            )}
+            {t("حالة النشاط", "Activity status")}
+          </h2>
+          <p className="mt-4 text-lg font-bold">
+            {activity.state === "warning"
+              ? t(`بقي ${activity.daysLeft} يوماً`, `${activity.daysLeft} days left`)
+              : t("حسابك نشط", "Your account is active")}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {activity.state === "safe"
+              ? t(
+                  "المستوى الأول لا يتأثر بقاعدة التخفيض؛ ويُؤرشف الحساب بعد 730 يوماً من الخمول التام.",
+                  "Level 1 is not stepped down; the account is archived after 730 fully idle days.",
+                )
+              : t(
+                  "يُخفَّض المستوى درجة واحدة بعد 365 يوماً دون نشاط. تسجيل الدخول أو الشراء يعيد العدّاد.",
+                  "The tier steps down one level after 365 idle days. Signing in or buying resets the timer.",
+                )}
+          </p>
+        </article>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-bold">{t("مقارنة المستويات", "Tier comparison")}</h2>
+        <TierTable tiers={tiers} current={tier.level} />
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-2">
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="font-bold">{t("مشترياتي ونقاطي", "My purchases and points")}</h2>
+          {purchases.length ? (
+            <ul className="mt-4 divide-y text-sm">
+              {purchases.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <span className="min-w-0">
+                    <span dir="ltr" className="block break-all font-semibold">
+                      {p.label}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{formatDay(p.sold_at)}</span>
+                  </span>
+                  <span className="text-end">
+                    <span className="block font-bold">{money(p.amount)}</span>
+                    <span className="text-xs text-finance-ink">
+                      +{Number(p.points.toFixed(2))} {t("نقطة", "pts")} ({percentText(p.points_rate)})
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t(
+                "لا مشتريات مسجلة بعد. اذكر رقم عضويتك عند الشراء لتُحتسب لك.",
+                "No purchases recorded yet. Quote your membership number when you buy.",
+              )}{" "}
+              <Link to="/souq" className="font-semibold text-gold underline">
+                {t("تصفح سوق قرطاس", "Browse Souq Qurtas")}
+              </Link>
+            </p>
+          )}
+        </article>
+        <article className="rounded-xl border bg-card p-5">
+          <h2 className="font-bold">{t("سجل العضوية", "Membership history")}</h2>
+          <ul className="mt-4 divide-y text-sm">
+            {events.map((e) => {
+              const label = EVENT_LABELS[e.kind];
+              const to = tiers.find((x) => x.level === e.to_level);
+              return (
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <span>
+                    {label ? t(label.ar, label.en) : e.kind}
+                    {to && e.from_level !== e.to_level && e.kind !== "joined" && (
+                      <TierBadge tier={to} className="ms-2" />
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{formatDay(e.created_at)}</span>
+                </li>
+              );
+            })}
+            {!events.length && (
+              <li className="py-3 text-muted-foreground">{t("لا أحداث بعد.", "No events yet.")}</li>
+            )}
+          </ul>
+        </article>
+      </section>
+
+      <ProfileForm
+        fullName={profile.full_name}
+        phone={profile.phone}
+        interests={profile.interests}
+      />
+    </div>
+  );
+}
+
+function ProfileForm(props: { fullName: string; phone: string; interests: string }) {
+  const { t } = useLang();
+  const [fullName, setFullName] = useState(props.fullName);
+  const [phone, setPhone] = useState(props.phone);
+  const [interests, setInterests] = useState(props.interests);
+  const queryClient = useQueryClient();
+  const save = useServerFn(updateMyProfile);
+  const mutation = useMutation({
+    mutationFn: save,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["membership"] });
+      toast.success(t("تم حفظ بياناتك", "Your details were saved"));
+    },
+    onError: () => toast.error(t("تعذر الحفظ، تحقق من البيانات", "Could not save, check your details")),
+  });
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    mutation.mutate({ data: { full_name: fullName, phone, interests } });
+  }
+  return (
+    <section className="rounded-xl border bg-card p-5">
+      <h2 className="font-bold">{t("بياناتي", "My details")}</h2>
+      <form onSubmit={submit} className="mt-4 grid gap-4 md:grid-cols-2">
+        <label className="grid gap-2 text-sm">
+          {t("الاسم الكامل", "Full name")}
+          <Input required minLength={2} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </label>
+        <label className="grid gap-2 text-sm">
+          {t("رقم الهاتف (اختياري)", "Phone (optional)")}
+          <Input dir="ltr" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </label>
+        <label className="grid gap-2 text-sm md:col-span-2">
+          {t(
+            "اهتماماتي في الاقتناء (اختياري): بلدان، فترات، أنواع",
+            "My collecting interests (optional): countries, periods, types",
+          )}
+          <Textarea maxLength={500} rows={3} value={interests} onChange={(e) => setInterests(e.target.value)} />
+        </label>
+        <div className="md:col-span-2">
+          <Button disabled={mutation.isPending}>{t("حفظ البيانات", "Save details")}</Button>
+        </div>
+      </form>
+    </section>
+  );
+}

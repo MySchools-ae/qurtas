@@ -206,6 +206,152 @@ export type Database = {
         }
         Relationships: []
       }
+      member_events: {
+        Row: {
+          created_at: string
+          emailed_at: string | null
+          from_level: number | null
+          id: number
+          kind: string
+          member_id: string
+          to_level: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emailed_at?: string | null
+          from_level?: number | null
+          id?: never
+          kind: string
+          member_id: string
+          to_level?: number | null
+        }
+        Update: {
+          created_at?: string
+          emailed_at?: string | null
+          from_level?: number | null
+          id?: never
+          kind?: string
+          member_id?: string
+          to_level?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_events_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_purchases: {
+        Row: {
+          amount: number
+          id: number
+          item_id: number
+          label: string
+          member_id: string
+          points: number
+          points_rate: number
+          section: string
+          sold_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          id?: never
+          item_id: number
+          label?: string
+          member_id: string
+          points?: number
+          points_rate?: number
+          section: string
+          sold_at?: string
+        }
+        Update: {
+          amount?: number
+          id?: never
+          item_id?: number
+          label?: string
+          member_id?: string
+          points?: number
+          points_rate?: number
+          section?: string
+          sold_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_purchases_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_purchases_section_fkey"
+            columns: ["section"]
+            isOneToOne: false
+            referencedRelation: "reward_sections"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      membership_tiers: {
+        Row: {
+          code: string
+          color: string
+          free_listings: number
+          level: number
+          listing_fee_percent: number
+          name_ar: string
+          name_en: string
+          points_min_order: number
+          points_rate_later: number
+          points_rate_year1: number
+          points_rate_year2: number
+          spend_threshold: number | null
+          updated_at: string
+          years_with_purchases: number | null
+          years_without_purchases: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          color: string
+          free_listings?: number
+          level: number
+          listing_fee_percent?: number
+          name_ar: string
+          name_en: string
+          points_min_order?: number
+          points_rate_later?: number
+          points_rate_year1?: number
+          points_rate_year2?: number
+          spend_threshold?: number | null
+          updated_at?: string
+          years_with_purchases?: number | null
+          years_without_purchases?: number | null
+        }
+        Update: {
+          code?: string
+          color?: string
+          free_listings?: number
+          level?: number
+          listing_fee_percent?: number
+          name_ar?: string
+          name_en?: string
+          points_min_order?: number
+          points_rate_later?: number
+          points_rate_year1?: number
+          points_rate_year2?: number
+          spend_threshold?: number | null
+          updated_at?: string
+          years_with_purchases?: number | null
+          years_without_purchases?: number | null
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           created_at: string
@@ -224,6 +370,66 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      profiles: {
+        Row: {
+          archived_at: string | null
+          email: string
+          full_name: string
+          id: string
+          inactivity_checked_from: string
+          interests: string
+          joined_at: string
+          last_activity_at: string
+          last_warning_sent_at: string | null
+          member_no: string
+          phone: string
+          tier_level: number
+          tier_upgraded_at: string
+          warnings_sent: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          email?: string
+          full_name?: string
+          id: string
+          inactivity_checked_from?: string
+          interests?: string
+          joined_at?: string
+          last_activity_at?: string
+          last_warning_sent_at?: string | null
+          member_no: string
+          phone?: string
+          tier_level?: number
+          tier_upgraded_at?: string
+          warnings_sent?: number
+        }
+        Update: {
+          archived_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          inactivity_checked_from?: string
+          interests?: string
+          joined_at?: string
+          last_activity_at?: string
+          last_warning_sent_at?: string | null
+          member_no?: string
+          phone?: string
+          tier_level?: number
+          tier_upgraded_at?: string
+          warnings_sent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_tier_level_fkey"
+            columns: ["tier_level"]
+            isOneToOne: false
+            referencedRelation: "membership_tiers"
+            referencedColumns: ["level"]
+          },
+        ]
       }
       qurtapedias: {
         Row: {
@@ -386,6 +592,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      reward_sections: {
+        Row: {
+          enabled: boolean
+          key: string
+          name_ar: string
+          name_en: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          key: string
+          name_ar: string
+          name_en: string
+          sort?: number
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          name_ar?: string
+          name_en?: string
+          sort?: number
+        }
+        Relationships: []
       }
       site_media: {
         Row: {
@@ -723,6 +954,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_members: {
+        Args: { p_limit: number; p_offset: number; p_search: string }
+        Returns: Json
+      }
+      admin_set_member_no: {
+        Args: { p_member: string; p_member_no: string }
+        Returns: undefined
+      }
+      admin_set_member_tier: {
+        Args: { p_level: number; p_member: string }
+        Returns: undefined
+      }
+      apply_member_spend_upgrade: {
+        Args: { p_member: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -730,10 +977,26 @@ export type Database = {
         }
         Returns: boolean
       }
+      member_level_for_spend: {
+        Args: { p_level: number; p_total: number }
+        Returns: number
+      }
+      member_points_rate: {
+        Args: {
+          p_amount: number
+          p_at: string
+          p_level: number
+          p_tier_since: string
+        }
+        Returns: number
+      }
+      my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
+      next_member_no: { Args: Record<PropertyKey, never>; Returns: string }
       record_souq_visit: {
         Args: { p_item: number; p_visitor: string }
         Returns: undefined
       }
+      run_membership_daily: { Args: Record<PropertyKey, never>; Returns: Json }
       save_country: {
         Args: { p_continents: number[]; p_country: Json; p_id?: number }
         Returns: number
@@ -746,6 +1009,7 @@ export type Database = {
         Args: { p_fields: Json; p_id: number; p_name: string; p_table: string }
         Returns: undefined
       }
+      sync_member_sale: { Args: { p_item: number }; Returns: undefined }
       sync_qurtas_media: {
         Args: {
           p_back: string

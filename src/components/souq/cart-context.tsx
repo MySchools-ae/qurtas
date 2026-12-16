@@ -66,6 +66,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
   const { data: market } = useQuery({ ...publicSouqOptions, enabled: entries.length > 0 });
   const { data: access } = useSouqAccess(open);
+  // A signed-in member's number and tier go into the purchase request.
+  const { data: member } = useQuery({
+    queryKey: ["membership", "badge"],
+    enabled: open,
+    queryFn: async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return null;
+      const r = await supabase
+        .from("profiles")
+        .select("member_no,membership_tiers(code,name_ar,name_en)")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      return r.data ?? null;
+    },
+  });
   const items = market?.items ?? [];
   const count = entries.reduce((sum, entry) => {
     const item = items.find((i) => i.id === entry.id);
@@ -81,6 +96,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
         entries={entries}
         items={items}
         onChange={setEntries}
+        member={
+          member
+            ? {
+                no: member.member_no,
+                code: member.membership_tiers.code,
+                nameAr: member.membership_tiers.name_ar,
+                nameEn: member.membership_tiers.name_en,
+              }
+            : null
+        }
       />
     </CartContext.Provider>
   );

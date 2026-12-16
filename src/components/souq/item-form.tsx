@@ -396,6 +396,10 @@ export function ItemForm({
               maxLength={50}
               className="bg-card"
               aria-label={t("رقم عضوية المشتري", "Buyer membership no.")}
+              title={t(
+                "اكتب رقم عضوية مسجّل (مثل 9715001) مع تحديد «تم البيع» لتُحتسب القطعة في مشتريات العضو ونقاطه.",
+                "Enter a registered membership number (e.g. 9715001) and mark the item sold to credit the member's purchases and points.",
+              )}
               value={value.buyer_member_id}
               onChange={(e) => change("buyer_member_id", e.target.value)}
             />,

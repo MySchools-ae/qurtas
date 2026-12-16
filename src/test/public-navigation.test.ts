@@ -13,8 +13,9 @@ describe("visitor navigation", () => {
       "collector-guide",
       "symbols-guide",
       "faq",
+      "membership",
     ]);
-    expect(visitorNavigation.slice(3).map((item) => item.path)).toEqual([
+    expect(visitorNavigation.slice(3, 6).map((item) => item.path)).toEqual([
       "/guide/grading",
       "/efficiencies",
       "/guide/faq",

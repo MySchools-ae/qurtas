@@ -1,0 +1,224 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const TIER_COLUMNS =
+  "level,code,color,name_ar,name_en,spend_threshold,years_with_purchases,years_without_purchases,listing_fee_percent,free_listings,points_rate_year1,points_rate_year2,points_rate_later,points_min_order";
+const SECTION_COLUMNS = "key,name_ar,name_en,enabled";
+const totalsSchema = z.object({
+  total_spend: z.coerce.number(),
+  points: z.coerce.number(),
+  purchases: z.coerce.number(),
+});
+const memberRowSchema = z.object({
+  id: z.string(),
+  member_no: z.string(),
+  email: z.string(),
+  full_name: z.string(),
+  phone: z.string(),
+  tier_level: z.number(),
+  joined_at: z.string(),
+  last_activity_at: z.string(),
+  archived_at: z.string().nullable(),
+  total_spend: z.coerce.number(),
+  points: z.coerce.number(),
+  purchases: z.coerce.number(),
+});
+const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema) });
+export type AdminMember = z.infer<typeof memberRowSchema>;
+
+/** Tiers and reward sections are public reference data. */
+export const getMembershipTiers = createServerFn({ method: "GET" }).handler(async () => {
+  const url = process.env["SUPABASE_URL"],
+    key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("الاتصال غير متاح");
+  const client = createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
+          h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+  const [tiers, sections] = await Promise.all([
+    client.from("membership_tiers").select(TIER_COLUMNS).order("level"),
+    client.from("reward_sections").select(SECTION_COLUMNS).order("sort"),
+  ]);
+  if (tiers.error || sections.error) throw new Error("تعذر قراءة مستويات العضوية");
+  return { tiers: tiers.data, sections: sections.data };
+});
+
+/** The signed-in member's own record; opening it counts as activity. */
+export const getMyMembership = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const totals = await context.supabase.rpc("my_membership");
+    if (totals.error) throw new Error(totals.error.message);
+    const [profile, tiers, sections, purchases, events] = await Promise.all([
+      context.supabase
+        .from("profiles")
+        .select(
+          "member_no,email,full_name,phone,interests,tier_level,joined_at,tier_upgraded_at,last_activity_at,inactivity_checked_from",
+        )
+        .eq("id", context.userId)
+        .single(),
+      context.supabase.from("membership_tiers").select(TIER_COLUMNS).order("level"),
+      context.supabase.from("reward_sections").select(SECTION_COLUMNS).order("sort"),
+      context.supabase
+        .from("member_purchases")
+        .select("id,label,amount,points_rate,points,sold_at")
+        .eq("member_id", context.userId)
+        .order("sold_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+      context.supabase
+        .from("member_events")
+        .select("id,kind,from_level,to_level,created_at")
+        .eq("member_id", context.userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+    ]);
+    if (profile.error || tiers.error || sections.error || purchases.error || events.error)
+      throw new Error("تعذر قراءة بيانات العضوية");
+    return {
+      profile: profile.data,
+      totals: totalsSchema.parse(totals.data),
+      tiers: tiers.data,
+      sections: sections.data,
+      purchases: purchases.data,
+      events: events.data,
+    };
+  });
+
+export const updateMyProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        full_name: z.string().trim().min(2).max(120),
+        phone: z.string().trim().max(30),
+        interests: z.string().trim().max(500),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase
+      .from("profiles")
+      .update(data)
+      .eq("id", context.userId)
+      .select("id")
+      .single();
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+export const getAdminMembers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({ search: z.string().trim().max(100), page: z.number().int().min(1).max(100000) })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("admin_members", {
+      p_search: data.search,
+      p_limit: 25,
+      p_offset: (data.page - 1) * 25,
+    });
+    if (r.error) throw new Error(r.error.message);
+    return membersSchema.parse(r.data);
+  });
+
+export const setMemberTier = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z.object({ member: z.string().uuid(), level: z.number().int().min(1).max(9) }).parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("admin_set_member_tier", {
+      p_member: data.member,
+      p_level: data.level,
+    });
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+export const setMemberNo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        member: z.string().uuid(),
+        member_no: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z0-9-]{3,20}$/),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("admin_set_member_no", {
+      p_member: data.member,
+      p_member_no: data.member_no,
+    });
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+const amount = z.number().min(0).max(100_000_000);
+const percent = z.number().min(0).max(100);
+export const saveTier = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        level: z.number().int().min(1).max(9),
+        name_ar: z.string().trim().min(1).max(60),
+        name_en: z.string().trim().min(1).max(60),
+        spend_threshold: amount.nullable(),
+        years_with_purchases: z.number().min(0).max(50).nullable(),
+        years_without_purchases: z.number().min(0).max(50).nullable(),
+        listing_fee_percent: percent,
+        free_listings: z.number().int().min(0).max(100000),
+        points_rate_year1: percent,
+        points_rate_year2: percent,
+        points_rate_later: percent,
+        points_min_order: amount,
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const { level, ...values } = data;
+    // Row-level security lets only administrators update a tier.
+    const r = await context.supabase
+      .from("membership_tiers")
+      .update({ ...values, updated_at: new Date().toISOString() })
+      .eq("level", level)
+      .select("level")
+      .single();
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+export const setRewardSection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z.object({ key: z.string().min(1).max(40), enabled: z.boolean() }).parse(v),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase
+      .from("reward_sections")
+      .update({ enabled: data.enabled })
+      .eq("key", data.key)
+      .select("key")
+      .single();
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });

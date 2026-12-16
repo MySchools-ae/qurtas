@@ -159,6 +159,9 @@ function RootComponent() {
         queryClient.removeQueries({ queryKey: ["qurtapedia", "admin"] });
         queryClient.removeQueries({ queryKey: ["souq", "admin"] });
         queryClient.removeQueries({ queryKey: ["souq", "access"] });
+        queryClient.removeQueries({ queryKey: ["membership"] });
+        queryClient.setQueryData(["session"], null);
+        queryClient.removeQueries({ queryKey: ["session", "admin"] });
       }
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

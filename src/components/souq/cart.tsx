@@ -5,6 +5,13 @@ import { useLang } from "@/lib/i18n";
 import { formatAmount, formatMoney, useCurrency } from "@/lib/currency";
 import { CurrencyMark } from "@/components/storefront/currency-mark";
 import { salePrice, cartQuantity, type SouqItem } from "@/lib/souq";
+export type CartMember = { no: string; code: string; nameAr: string; nameEn: string };
+/** Line that tells the owner which member is asking, so the sale can be credited. */
+export function memberRequestLine(member: CartMember, lang: "ar" | "en") {
+  return lang === "ar"
+    ? `رقم العضوية: ${member.no} (المستوى ${member.code} · ${member.nameAr})`
+    : `Membership no.: ${member.no} (Level ${member.code} · ${member.nameEn})`;
+}
 export type CartEntry = { id: number; quantity: number };
 export function MarketCart({
   open,
@@ -13,6 +20,7 @@ export function MarketCart({
   items,
   onChange,
   admin = false,
+  member = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -20,6 +28,7 @@ export function MarketCart({
   items: SouqItem[];
   onChange: (entries: CartEntry[]) => void;
   admin?: boolean;
+  member?: CartMember | null;
 }) {
   const { t, lang, dir, isAr } = useLang();
   const { currency } = useCurrency();
@@ -42,6 +51,7 @@ export function MarketCart({
         `${r.item.order_code} × ${r.quantity} — ${formatMoney(salePrice(r.item) * r.quantity, currency, lang)}`,
     ),
     `${t("الإجمالي", "Total")}: ${formatMoney(total, currency, lang)}`,
+    ...(member ? [memberRequestLine(member, lang)] : []),
     t(
       "يرجى تأكيد التوفر والشحن قبل الدفع.",
       "Please confirm availability and shipping before payment.",

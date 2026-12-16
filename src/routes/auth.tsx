@@ -11,10 +11,10 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "دخول المسؤول | قرطاس" },
-      { name: "description", content: "تسجيل الدخول إلى إدارة موسوعة قرطاس." },
-      { property: "og:title", content: "دخول المسؤول | قرطاس" },
-      { property: "og:description", content: "إدارة القارات والبلدان في قرطاس." },
+      { title: "تسجيل الدخول | قرطاس" },
+      { name: "description", content: "تسجيل دخول أعضاء قرطاس ومسؤول الموقع." },
+      { property: "og:title", content: "تسجيل الدخول | قرطاس" },
+      { property: "og:description", content: "ادخل إلى عضويتك في قرطاس." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/auth")({
 });
 function Auth() {
   const { dir, isAr, t } = useLang();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,23 +45,10 @@ function Auth() {
             "If this email is registered, you will receive a password reset link.",
           ),
         );
-      } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin },
-        });
-        if (error) throw error;
-        setMessage(
-          t(
-            "تحقق من بريدك لتأكيد الحساب، ثم سجل الدخول. صلاحية الإدارة متاحة لبريد المسؤول المحدد فقط.",
-            "Check your email to confirm your account, then sign in. Admin access is restricted to the designated admin email.",
-          ),
-        );
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        await router.navigate({ to: "/admin" });
+        await openAccount();
       }
     } catch {
       setMessage(
@@ -74,6 +61,14 @@ function Auth() {
       setBusy(false);
     }
   }
+  /** Administrators open the admin panel; members open their membership. */
+  async function openAccount() {
+    const { data } = await supabase.auth.getUser();
+    const role = data.user
+      ? await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" })
+      : null;
+    await router.navigate({ to: role?.data ? "/admin" : "/my-membership" });
+  }
   async function social(provider: "google" | "lovable") {
     setBusy(true);
     setMessage("");
@@ -82,7 +77,7 @@ function Auth() {
         redirect_uri: window.location.origin,
       });
       if (result.error) throw result.error;
-      if (!result.redirected) await router.navigate({ to: "/admin" });
+      if (!result.redirected) await openAccount();
     } catch {
       setMessage(t("تعذر تسجيل الدخول، حاول مجدداً.", "Could not sign in, please try again."));
     } finally {
@@ -104,13 +99,11 @@ function Auth() {
       <div className="w-full max-w-md">
         <h1 className="text-center text-2xl font-bold">
           {mode === "login"
-            ? t("دخول المسؤول", "Admin Sign In")
-            : mode === "signup"
-              ? t("إنشاء حساب", "Create Account")
-              : t("استعادة كلمة المرور", "Reset Password")}
+            ? t("تسجيل الدخول", "Sign In")
+            : t("استعادة كلمة المرور", "Reset Password")}
         </h1>
         <p className="mt-3 text-center text-sm text-muted-foreground">
-          {t("إدارة موسوعة العملات الورقية العالمية", "Manage the World Banknotes Encyclopedia")}
+          {t("لأعضاء قرطاس ومسؤول الموقع", "For Qurtas members and the site admin")}
         </p>
         <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
           <label className="grid gap-2 text-sm">
@@ -132,7 +125,7 @@ function Auth() {
                 type="password"
                 required
                 minLength={8}
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -148,9 +141,7 @@ function Auth() {
               ? t("جارٍ الإرسال…", "Sending…")
               : mode === "login"
                 ? t("تسجيل الدخول", "Sign In")
-                : mode === "signup"
-                  ? t("إنشاء الحساب", "Create Account")
-                  : t("إرسال رابط الاستعادة", "Send Reset Link")}
+                : t("إرسال رابط الاستعادة", "Send Reset Link")}
           </Button>
         </form>
         {mode !== "forgot" && (
@@ -186,14 +177,8 @@ function Auth() {
           </>
         )}
         <div className="mt-5 flex justify-center gap-3">
-          <Button
-            variant="link"
-            onClick={() => {
-              setMode(mode === "signup" ? "login" : "signup");
-              setMessage("");
-            }}
-          >
-            {mode === "signup" ? t("لدي حساب", "I have an account") : t("إنشاء حساب", "Create account")}
+          <Button asChild variant="link">
+            <Link to="/join">{t("عضوية جديدة", "New membership")}</Link>
           </Button>
           <Button
             variant="link"
@@ -207,7 +192,7 @@ function Auth() {
         </div>
         <Button asChild variant="ghost" className="mt-7 w-full">
           <Link to="/">
-            {t("العودة إلى الموسوعة", "Back to Encyclopedia")}
+            {t("العودة إلى الرئيسية", "Back home")}
             <BackArrow />
           </Link>
         </Button>

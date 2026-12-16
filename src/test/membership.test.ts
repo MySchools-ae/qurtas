@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  activityStatus,
+  levelForSpend,
+  listingBenefitText,
+  pointsRate,
+  spendProgress,
+  timeUpgradeDate,
+  type Tier,
+} from "@/lib/membership";
+import { memberRequestLine } from "@/components/souq/cart";
+
+const tier = (
+  level: number,
+  spend: number | null,
+  years: [number | null, number | null],
+  fee: number,
+  free: number,
+  rates: [number, number, number],
+  min = 0,
+): Tier => ({
+  level,
+  code: level === 9 ? "8+" : String(level),
+  color: "gray",
+  name_ar: `م${level}`,
+  name_en: `L${level}`,
+  spend_threshold: spend,
+  years_with_purchases: years[0],
+  years_without_purchases: years[1],
+  listing_fee_percent: fee,
+  free_listings: free,
+  points_rate_year1: rates[0],
+  points_rate_year2: rates[1],
+  points_rate_later: rates[2],
+  points_min_order: min,
+});
+// The owner's membership table.
+const tiers: Tier[] = [
+  tier(1, 1000, [3, 5], 10, 0, [0.5, 0.5, 0.5], 500),
+  tier(2, 2000, [2, 3], 5, 0, [1, 1.5, 1.5]),
+  tier(3, 3500, [2, 2], 2.5, 0, [2, 2, 2]),
+  tier(4, 5000, [2, 2], 2, 0, [2.5, 2.5, 2.5]),
+  tier(5, 8000, [2, 2], 2, 20, [3, 3, 3]),
+  tier(6, 10000, [2, 2], 2, 50, [3.5, 3.5, 3.5]),
+  tier(7, 20000, [2, 2], 2, 70, [4, 4, 4]),
+  tier(8, 50000, [5, 5], 2, 150, [4, 4.5, 5]),
+  tier(9, null, [null, null], 0, 250, [5, 5, 5]),
+];
+const at = (level: number) => tiers[level - 1]!;
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+describe("exceptional upgrade by purchases", () => {
+  it("upgrades only once purchases exceed the tier threshold", () => {
+    expect(levelForSpend(tiers, 1, 1000)).toBe(1);
+    expect(levelForSpend(tiers, 1, 1000.01)).toBe(2);
+    expect(levelForSpend(tiers, 2, 1400)).toBe(2);
+  });
+  it("climbs several tiers at once and stops at 8+", () => {
+    expect(levelForSpend(tiers, 1, 6000)).toBe(5);
+    expect(levelForSpend(tiers, 7, 20001)).toBe(8);
+    expect(levelForSpend(tiers, 1, 999999)).toBe(9);
+  });
+  it("reports the amount left to the next tier", () => {
+    expect(spendProgress(at(2), 1400)).toEqual({ target: 2000, remaining: 600, percent: 70 });
+    expect(spendProgress(at(9), 1400)).toBeNull();
+  });
+});
+
+describe("Q-Points rate", () => {
+  const since = day("2026-03-01");
+  it("gives nothing before 1 January 2026", () => {
+    expect(pointsRate(at(3), day("2025-01-01"), day("2025-12-31"), 900)).toBe(0);
+  });
+  it("gives tier 1 its 0.5% only above 500 dirhams", () => {
+    expect(pointsRate(at(1), since, day("2026-04-01"), 500)).toBe(0);
+    expect(pointsRate(at(1), since, day("2026-04-01"), 501)).toBe(0.5);
+  });
+  it("raises tier 2 from 1% to 1.5% after the first year", () => {
+    expect(pointsRate(at(2), since, day("2026-06-01"), 100)).toBe(1);
+    expect(pointsRate(at(2), since, day("2027-03-02"), 100)).toBe(1.5);
+  });
+  it("steps tier 8 through 4%, 4.5% and 5%", () => {
+    expect(pointsRate(at(8), since, day("2026-09-01"), 100)).toBe(4);
+    expect(pointsRate(at(8), since, day("2027-09-01"), 100)).toBe(4.5);
+    expect(pointsRate(at(8), since, day("2028-09-01"), 100)).toBe(5);
+  });
+});
+
+describe("time-based upgrade", () => {
+  it("takes 3 years with purchases and 5 without on tier 1", () => {
+    expect(timeUpgradeDate(at(1), day("2026-01-10"), true)).toEqual(day("2029-01-10"));
+    expect(timeUpgradeDate(at(1), day("2026-01-10"), false)).toEqual(day("2031-01-10"));
+  });
+  it("takes 2 or 3 years on tier 2, 5 years on tier 8, none on 8+", () => {
+    expect(timeUpgradeDate(at(2), day("2026-01-10"), true)).toEqual(day("2028-01-10"));
+    expect(timeUpgradeDate(at(2), day("2026-01-10"), false)).toEqual(day("2029-01-10"));
+    expect(timeUpgradeDate(at(8), day("2026-01-10"), true)).toEqual(day("2031-01-10"));
+    expect(timeUpgradeDate(at(9), day("2026-01-10"), true)).toBeNull();
+  });
+});
+
+describe("inactivity policy", () => {
+  const from = day("2026-01-01");
+  it("warns from day 335 and counts down to day 365", () => {
+    expect(activityStatus(3, from, new Date(from.getTime() + 334 * 86400000)).state).toBe("active");
+    expect(activityStatus(3, from, new Date(from.getTime() + 335 * 86400000))).toEqual({
+      idleDays: 335,
+      daysLeft: 30,
+      state: "warning",
+    });
+  });
+  it("never steps tier 1 down", () => {
+    expect(activityStatus(1, from, new Date(from.getTime() + 400 * 86400000)).state).toBe("safe");
+  });
+});
+
+describe("member benefits and requests", () => {
+  it("describes the listing benefit of each kind of tier", () => {
+    expect(listingBenefitText(at(1), "en")).toBe("10% listing fee");
+    expect(listingBenefitText(at(5), "en")).toBe("First 20 items free, then 2%");
+    expect(listingBenefitText(at(9), "en")).toBe("Free listing for up to 250 items a year");
+  });
+  it("adds the membership number and tier to the purchase request", () => {
+    const member = { no: "9715001", code: "2", nameAr: "الزرقاء", nameEn: "Blue" };
+    expect(memberRequestLine(member, "ar")).toBe("رقم العضوية: 9715001 (المستوى 2 · الزرقاء)");
+    expect(memberRequestLine(member, "en")).toBe("Membership no.: 9715001 (Level 2 · Blue)");
+  });
+});
