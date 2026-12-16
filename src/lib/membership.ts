@@ -143,3 +143,27 @@ export const EVENT_LABELS: Record<string, { ar: string; en: string }> = {
   archived: { ar: "أرشفة الحساب للخمول", en: "Account archived for inactivity" },
   admin_change: { ar: "تعديل من إدارة قرطاس", en: "Changed by Qurtas administration" },
 };
+
+export type MemberStatus = "active" | "disabled" | "invited";
+/** Disabled wins; an invitation nobody opened yet is shown as pending, not as an active account. */
+export function memberStatus(m: {
+  archived_at: string | null;
+  last_seen_at?: string | null | undefined;
+  invited_at?: string | null | undefined;
+}): MemberStatus {
+  if (m.archived_at) return "disabled";
+  return m.invited_at && !m.last_seen_at ? "invited" : "active";
+}
+
+const PUBLISHED_SITE = "https://qurtas.lovable.app";
+/** Invitation links open the live site: a preview or local address would not open for the invited person. */
+export function inviteRedirectUrl(origin: string) {
+  let host = "";
+  try {
+    host = new URL(origin).hostname;
+  } catch {
+    host = "";
+  }
+  const live = host && host !== "localhost" && host !== "127.0.0.1" && !host.includes("preview--");
+  return `${live ? origin : PUBLISHED_SITE}/reset-password`;
+}

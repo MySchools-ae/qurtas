@@ -8,3 +8,4 @@
 - src/lib/membership.ts mirrors the database rate and upgrade rules for display only; change both together and keep the tests on the owner's table.
 - Membership numbers come from next_member_no(); admins may reassign a number through the admin RPC, which enforces uniqueness.
 - Session-driven controls read the shared session query; the root auth listener clears it on sign-out.
+- Admin-created and invited accounts go through server functions that verify the admin role before using the privileged client; the profile and number still come from the new-user trigger, so every path numbers members the same way.

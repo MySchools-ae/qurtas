@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { inviteRedirectUrl } from "./membership";
+import { getRequest } from "@tanstack/react-start/server";
 
 const TIER_COLUMNS =
   "level,code,color,name_ar,name_en,spend_threshold,years_with_purchases,years_without_purchases,listing_fee_percent,free_listings,points_rate_year1,points_rate_year2,points_rate_later,points_min_order";
@@ -22,6 +24,8 @@ const memberRowSchema = z.object({
   joined_at: z.string(),
   last_activity_at: z.string(),
   archived_at: z.string().nullable(),
+  last_seen_at: z.string().nullable().optional(),
+  invited_at: z.string().nullable().optional(),
   total_spend: z.coerce.number(),
   points: z.coerce.number(),
   purchases: z.coerce.number(),
@@ -221,4 +225,81 @@ export const setRewardSection = createServerFn({ method: "POST" })
       .single();
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
+  });
+
+type AdminContext = { supabase: { rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" }) => PromiseLike<{ data: boolean | null }> }; userId: string };
+/** Creating accounts uses the privileged client, so the caller's admin role is checked first. */
+async function requireAdmin(context: AdminContext) {
+  const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!role.data) throw new Error("Forbidden");
+}
+const exists = (message: string) => /already|registered|exists/i.test(message);
+export type MemberCreateResult =
+  | { ok: true; member_no: string }
+  | { ok: false; reason: "exists" | "failed" };
+
+/** An administrator adds a member directly; the account is confirmed and gets its number at once. */
+export const addMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        full_name: z.string().trim().min(2).max(120),
+        email: z.string().trim().toLowerCase().email().max(255),
+        phone: z.string().trim().max(30),
+        password: z.string().min(8).max(72),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }): Promise<MemberCreateResult> => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const created = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: { full_name: data.full_name, phone: data.phone },
+    });
+    if (created.error || !created.data.user) {
+      const message = created.error?.message ?? "";
+      if (!exists(message)) console.error("addMember failed:", message);
+      return { ok: false, reason: exists(message) ? "exists" : "failed" };
+    }
+    const profile = await supabaseAdmin
+      .from("profiles")
+      .select("member_no")
+      .eq("id", created.data.user.id)
+      .maybeSingle();
+    return { ok: true, member_no: profile.data?.member_no ?? "" };
+  });
+
+/** Emails an invitation; the invited person sets a password from the link and becomes a member. */
+export const inviteMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        email: z.string().trim().toLowerCase().email().max(255),
+        full_name: z.string().trim().max(120),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data, context }): Promise<MemberCreateResult> => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const invited = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
+      redirectTo: inviteRedirectUrl(new URL(getRequest().url).origin),
+      data: data.full_name ? { full_name: data.full_name } : {},
+    });
+    if (invited.error || !invited.data.user) {
+      const message = invited.error?.message ?? "";
+      if (!exists(message)) console.error("inviteMember failed:", message);
+      return { ok: false, reason: exists(message) ? "exists" : "failed" };
+    }
+    const profile = await supabaseAdmin
+      .from("profiles")
+      .select("member_no")
+      .eq("id", invited.data.user.id)
+      .maybeSingle();
+    return { ok: true, member_no: profile.data?.member_no ?? "" };
   });

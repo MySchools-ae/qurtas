@@ -27,11 +27,13 @@ function ResetPassword() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    const recovery = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
+    // An invitation link signs the invited member in the same way, so they set their first password here.
+    const type = new URLSearchParams(window.location.hash.slice(1)).get("type");
+    const recovery = type === "recovery" || type === "invite";
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setValid(true);
+      if (event === "PASSWORD_RECOVERY" || (recovery && event === "SIGNED_IN")) setValid(true);
     });
     if (recovery) void supabase.auth.getUser().then(({ data }) => setValid(!!data.user));
     return () => subscription.unsubscribe();
@@ -106,6 +108,11 @@ function ResetPassword() {
           <p role="status" className="mt-3">
             {message}
           </p>
+        )}
+        {done && (
+          <Button asChild className="mt-5 w-full">
+            <Link to="/my-membership">{t("فتح عضويتي", "Open my membership")}</Link>
+          </Button>
         )}
         <Button asChild variant="link" className="mt-5">
           <Link to="/auth">{t("العودة إلى تسجيل الدخول", "Back to Sign In")}</Link>

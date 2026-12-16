@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getRouteApi } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Pencil, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, MailPlus, Pencil, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLang } from "@/lib/i18n";
 import { formatMoney, useCurrency } from "@/lib/currency";
 import {
+  addMember,
   getAdminMembers,
+  inviteMember,
   saveTier,
   setMemberNo,
   setMemberTier,
@@ -22,7 +24,7 @@ import {
   type AdminMember,
 } from "@/lib/membership.functions";
 import { membershipTiersOptions } from "@/lib/membership.queries";
-import { formatDay, tierName, type Tier } from "@/lib/membership";
+import { formatDay, memberStatus, tierName, type MemberStatus, type Tier } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
 
 const route = getRouteApi("/_authenticated/memberships-admin");
@@ -88,6 +90,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
     onError: () => toast.error(t("تعذر تغيير المستوى", "Could not change the tier")),
   });
   const [editing, setEditing] = useState<AdminMember | null>(null);
+  const [creating, setCreating] = useState<"add" | "invite" | null>(null);
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE));
   const Prev = isAr ? ChevronRight : ChevronLeft;
   const Next = isAr ? ChevronLeft : ChevronRight;
@@ -101,29 +104,44 @@ function Members({ tiers }: { tiers: Tier[] }) {
   }
   return (
     <div className="mt-4 space-y-4">
-      <form onSubmit={submit} className="flex max-w-xl gap-2" role="search">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <form onSubmit={submit} className="flex w-full max-w-xl gap-2" role="search">
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label={t("بحث في الأعضاء", "Search members")}
-          placeholder={t("رقم العضوية أو الاسم أو البريد", "Membership no., name or email")}
+          placeholder={t("رقم العضوية أو الاسم أو البريد أو رقم التواصل", "Membership no., name, email or phone")}
         />
         <Button type="submit" variant="outline">
           <Search />
           {t("بحث", "Search")}
         </Button>
       </form>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setCreating("add")}>
+            <UserPlus />
+            {t("إضافة عضو", "Add member")}
+          </Button>
+          <Button className="bg-invite text-invite-foreground hover:bg-invite/90" onClick={() => setCreating("invite")}>
+            <MailPlus />
+            {t("دعوة للانضمام", "Invite to join")}
+          </Button>
+        </div>
+      </div>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[900px] text-sm" data-testid="members-table">
+        <table className="w-full min-w-[1250px] text-sm" data-testid="members-table">
           <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="p-3 text-start">{t("رقم العضوية", "Membership no.")}</th>
               <th className="p-3 text-start">{t("العضو", "Member")}</th>
+              <th className="p-3 text-start">{t("رقم التواصل", "Contact number")}</th>
               <th className="p-3 text-start">{t("المستوى", "Tier")}</th>
               <th className="p-3 text-start">{t("المشتريات", "Purchases")}</th>
               <th className="p-3 text-start">{t("النقاط", "Points")}</th>
               <th className="p-3 text-start">{t("الانضمام", "Joined")}</th>
               <th className="p-3 text-start">{t("آخر نشاط", "Last activity")}</th>
+              <th className="p-3 text-start">{t("آخر ظهور", "Last seen")}</th>
+              <th className="p-3 text-start">{t("الحالة", "Status")}</th>
             </tr>
           </thead>
           <tbody>
@@ -149,9 +167,11 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   <span dir="ltr" className="block text-xs text-muted-foreground">
                     {m.email}
                   </span>
-                  {m.archived_at && (
-                    <span className="text-xs font-bold text-destructive">{t("مؤرشف", "Archived")}</span>
-                  )}
+                </td>
+                <td className="p-3">
+                  <span dir="ltr" className="whitespace-nowrap">
+                    {m.phone || "—"}
+                  </span>
                 </td>
                 <td className="p-3">
                   <Select
@@ -182,25 +202,29 @@ function Members({ tiers }: { tiers: Tier[] }) {
                 <td className="p-3">{Number(m.points.toFixed(2))}</td>
                 <td className="p-3">{formatDay(m.joined_at)}</td>
                 <td className="p-3">{formatDay(m.last_activity_at)}</td>
+                <td className="p-3">{m.last_seen_at ? formatDay(m.last_seen_at) : "—"}</td>
+                <td className="p-3">
+                  <StatusBadge status={memberStatus(m)} />
+                </td>
               </tr>
             ))}
             {data && !data.rows.length && (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                <td colSpan={10} className="p-8 text-center text-muted-foreground">
                   {t("لا أعضاء مطابقون.", "No matching members.")}
                 </td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                <td colSpan={10} className="p-8 text-center text-muted-foreground">
                   {t("جارٍ التحميل…", "Loading…")}
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-destructive">
+                <td colSpan={10} className="p-8 text-center text-destructive">
                   {t("تعذر تحميل الأعضاء.", "Could not load members.")}
                 </td>
               </tr>
@@ -222,7 +246,119 @@ function Members({ tiers }: { tiers: Tier[] }) {
         </span>
       </div>
       {editing && <MemberNoDialog member={editing} onClose={() => setEditing(null)} />}
+      {creating && <MemberCreateDialog mode={creating} onClose={() => setCreating(null)} />}
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: MemberStatus }) {
+  const { t } = useLang();
+  const look =
+    status === "active"
+      ? "bg-primary/10 text-primary"
+      : status === "disabled"
+        ? "bg-destructive/10 text-destructive"
+        : "bg-invite/15 text-invite-foreground";
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${look}`}>
+      {status === "active"
+        ? t("نشط", "Active")
+        : status === "disabled"
+          ? t("معطل", "Disabled")
+          : t("دعوة لم تُقبل بعد", "Invitation pending")}
+    </span>
+  );
+}
+
+function MemberCreateDialog({ mode, onClose }: { mode: "add" | "invite"; onClose: () => void }) {
+  const { t, dir } = useLang();
+  const invite = mode === "invite";
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const queryClient = useQueryClient();
+  const add = useServerFn(addMember);
+  const send = useServerFn(inviteMember);
+  const mutation = useMutation({
+    mutationFn: () =>
+      invite
+        ? send({ data: { email, full_name: fullName } })
+        : add({ data: { email, full_name: fullName, phone, password } }),
+    onSuccess: async (result) => {
+      if (!result.ok) {
+        toast.error(
+          result.reason === "exists"
+            ? t("هذا البريد مسجل مسبقاً في قرطاس.", "This email is already registered with Qurtas.")
+            : invite
+              ? t("تعذر إرسال الدعوة، حاول مجدداً.", "Could not send the invitation, try again.")
+              : t("تعذر إضافة العضو، حاول مجدداً.", "Could not add the member, try again."),
+        );
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["membership"] });
+      toast.success(
+        invite
+          ? t(`أُرسلت الدعوة إلى ${email}`, `Invitation sent to ${email}`)
+          : t(`أُضيف العضو برقم ${result.member_no}`, `Member added with no. ${result.member_no}`),
+      );
+      onClose();
+    },
+    onError: () => toast.error(t("تعذر إتمام الطلب، تحقق من البيانات.", "Could not complete the request, check the details.")),
+  });
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent dir={dir}>
+        <DialogHeader>
+          <DialogTitle>{invite ? t("دعوة للانضمام إلى قرطاس", "Invite to join Qurtas") : t("إضافة عضو", "Add member")}</DialogTitle>
+          <DialogDescription>
+            {invite
+              ? t(
+                  "تصل المدعو رسالة بريد فيها رابط يعيّن منه كلمة المرور ويفتح عضويته. يُحجز له رقم عضوية من الآن.",
+                  "The person receives an email with a link to set a password and open their membership. A membership number is reserved now.",
+                )
+              : t(
+                  "يُنشأ حساب مؤكد برقم عضوية جديد. سلّم العضو كلمة المرور، ويمكنه تغييرها من «نسيت كلمة المرور».",
+                  "A confirmed account is created with a new membership number. Give the member the password; they can change it through “Forgot password”.",
+                )}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            mutation.mutate();
+          }}
+        >
+          <label className="grid gap-2 text-sm">
+            {invite ? t("الاسم (اختياري)", "Name (optional)") : t("الاسم الكامل", "Full name")}
+            <Input required={!invite} {...(invite ? {} : { minLength: 2 })} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </label>
+          <label className="grid gap-2 text-sm">
+            {t("البريد الإلكتروني", "Email")}
+            <Input dir="ltr" type="email" required maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          {!invite && (
+            <>
+              <label className="grid gap-2 text-sm">
+                {t("رقم التواصل", "Contact number")}
+                <Input dir="ltr" type="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+              </label>
+              <label className="grid gap-2 text-sm">
+                {t("كلمة المرور (8 أحرف على الأقل)", "Password (at least 8 characters)")}
+                <Input dir="ltr" type="text" required minLength={8} maxLength={72} autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </label>
+            </>
+          )}
+          <Button
+            disabled={mutation.isPending}
+            className={invite ? "bg-invite text-invite-foreground hover:bg-invite/90" : ""}
+          >
+            {invite ? t("إرسال الدعوة", "Send invitation") : t("إضافة العضو", "Add member")}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   activityStatus,
+  inviteRedirectUrl,
+  memberStatus,
   levelForSpend,
   listingBenefitText,
   pointsRate,
@@ -124,5 +126,24 @@ describe("member benefits and requests", () => {
     const member = { no: "9715001", code: "2", nameAr: "الزرقاء", nameEn: "Blue" };
     expect(memberRequestLine(member, "ar")).toBe("رقم العضوية: 9715001 (المستوى 2 · الزرقاء)");
     expect(memberRequestLine(member, "en")).toBe("Membership no.: 9715001 (Level 2 · Blue)");
+  });
+});
+
+describe("member status in the admin table", () => {
+  it("shows a disabled account as disabled even after it was seen", () => {
+    expect(memberStatus({ archived_at: "2026-01-01T00:00:00Z", last_seen_at: "2025-01-01T00:00:00Z" })).toBe("disabled");
+  });
+  it("shows an account as active, and an unopened invitation as pending", () => {
+    expect(memberStatus({ archived_at: null, last_seen_at: null })).toBe("active");
+    expect(memberStatus({ archived_at: null, invited_at: "2026-12-16T00:00:00Z", last_seen_at: null })).toBe("invited");
+    expect(memberStatus({ archived_at: null, invited_at: "2026-12-16T00:00:00Z", last_seen_at: "2026-12-17T00:00:00Z" })).toBe("active");
+  });
+});
+
+describe("invitation link", () => {
+  it("opens the live site when sent from a preview or local address", () => {
+    expect(inviteRedirectUrl("https://id-preview--abc.lovable.app")).toBe("https://qurtas.lovable.app/reset-password");
+    expect(inviteRedirectUrl("http://localhost:8080")).toBe("https://qurtas.lovable.app/reset-password");
+    expect(inviteRedirectUrl("https://qurtas.net")).toBe("https://qurtas.net/reset-password");
   });
 });
