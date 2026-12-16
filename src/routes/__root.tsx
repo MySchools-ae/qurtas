@@ -1,3 +1,4 @@
+import { forgetRemember, shouldEndSession } from "@/lib/remember";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -150,6 +151,11 @@ function RootComponent() {
   const identity = Route.useLoaderData();
   const router = useRouter();
   useEffect(() => {
+    // A sign-in made without "remember me" ends once the browser has been closed.
+    if (shouldEndSession()) {
+      forgetRemember();
+      void supabase.auth.signOut();
+    }
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {

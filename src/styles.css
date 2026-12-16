@@ -30,6 +30,8 @@
   --color-link: var(--link);
   --color-invite: var(--invite);
   --color-invite-foreground: var(--invite-foreground);
+  --color-join: var(--join);
+  --color-join-foreground: var(--join-foreground);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-paper-surface: var(--paper-surface);
@@ -62,6 +64,8 @@
   --link: oklch(0.5 0.2 262);
   --invite: oklch(0.68 0.17 52);
   --invite-foreground: oklch(0.2 0.03 60);
+  --join: #1a9c4e;
+  --join-foreground: #ffffff;
   --secondary: oklch(0.953 0.004 165);
   --muted: oklch(0.962 0.004 160);
   --muted-foreground: oklch(0.55 0.015 165);

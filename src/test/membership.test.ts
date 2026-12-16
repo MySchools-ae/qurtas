@@ -153,3 +153,34 @@ describe("invitation link", () => {
     expect(inviteRedirectUrl("https://qurtas.net")).toBe("https://qurtas.net/reset-password");
   });
 });
+
+import { memberNoCandidates, memberNoFor, memberNoPrefix } from "@/lib/dial-codes";
+import { endsWithBrowser } from "@/lib/remember";
+
+describe("membership number from country code and phone", () => {
+  it("joins the country code with the last four phone digits", () => {
+    expect(memberNoFor("974", "056432879", new Set())).toBe("9742879");
+  });
+  it("adds a zero after a two-digit country code", () => {
+    expect(memberNoPrefix("20")).toBe("200");
+    expect(memberNoFor("20", "1001234567", new Set())).toBe("2004567");
+  });
+  it("on a taken number leaves the last digit and uses digits 3 to 6 of a seven-digit phone", () => {
+    expect(memberNoCandidates("971", "1234567").slice(0, 2)).toEqual(["9714567", "9713456"]);
+    expect(memberNoFor("971", "1234567", new Set(["9714567"]))).toBe("9713456");
+    expect(memberNoFor("971", "1234567", new Set(["9714567", "9713456"]))).toBe("9712345");
+  });
+});
+
+describe("account approval and remember me", () => {
+  it("keeps a self-registered account pending until an administrator approves it", () => {
+    expect(memberStatus({ archived_at: null, approved_at: null, last_seen_at: "2026-12-16T00:00:00Z" })).toBe("pending");
+    expect(memberStatus({ archived_at: null, approved_at: "2026-12-16T00:00:00Z" })).toBe("active");
+  });
+  it("ends the session after the browser closed only when remember me was off", () => {
+    expect(endsWithBrowser("0", false)).toBe(true);
+    expect(endsWithBrowser("0", true)).toBe(false);
+    expect(endsWithBrowser("1", false)).toBe(false);
+    expect(endsWithBrowser(null, false)).toBe(false);
+  });
+});

@@ -26,6 +26,7 @@ const memberRowSchema = z.object({
   last_activity_at: z.string(),
   archived_at: z.string().nullable(),
   disabled_at: z.string().nullable(),
+  approved_at: z.string().nullable(),
   last_seen_at: z.string().nullable().optional(),
   invited_at: z.string().nullable().optional(),
   is_current: z.boolean(),
@@ -36,12 +37,9 @@ const memberRowSchema = z.object({
 const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema) });
 export type AdminMember = z.infer<typeof memberRowSchema>;
 
-/** Tiers and reward sections are public reference data. */
-export const getMembershipTiers = createServerFn({ method: "GET" }).handler(async () => {
-  const url = process.env["SUPABASE_URL"],
-    key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("الاتصال غير متاح");
-  const client = createClient<Database>(url, key, {
+/** Publishable-key client for server-side public reads and password checks; it keeps no session. */
+function publicClient(url: string, key: string) {
+  return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) => {
@@ -53,6 +51,52 @@ export const getMembershipTiers = createServerFn({ method: "GET" }).handler(asyn
       },
     },
   });
+}
+
+export type MemberNoSignIn =
+  | { ok: true; access_token: string; refresh_token: string }
+  | { ok: false };
+/**
+ * Signs a member in by membership number. The email is resolved on the server and never
+ * returned on its own: a wrong number and a wrong password give the same answer.
+ */
+export const signInWithMemberNo = createServerFn({ method: "POST" })
+  .inputValidator((v: unknown) =>
+    z
+      .object({
+        member_no: z.string().trim().regex(/^[A-Za-z0-9-]{3,20}$/),
+        password: z.string().min(1).max(72),
+      })
+      .parse(v),
+  )
+  .handler(async ({ data }): Promise<MemberNoSignIn> => {
+    const url = process.env["SUPABASE_URL"],
+      key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+    if (!url || !key) return { ok: false };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const profile = await supabaseAdmin
+      .from("profiles")
+      .select("email")
+      .ilike("member_no", data.member_no)
+      .limit(1)
+      .maybeSingle();
+    const email = profile.data?.email;
+    if (!email) return { ok: false };
+    const signed = await publicClient(url, key).auth.signInWithPassword({
+      email,
+      password: data.password,
+    });
+    const session = signed.data.session;
+    if (signed.error || !session) return { ok: false };
+    return { ok: true, access_token: session.access_token, refresh_token: session.refresh_token };
+  });
+
+/** Tiers and reward sections are public reference data. */
+export const getMembershipTiers = createServerFn({ method: "GET" }).handler(async () => {
+  const url = process.env["SUPABASE_URL"],
+    key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("الاتصال غير متاح");
+  const client = publicClient(url, key);
   const [tiers, sections] = await Promise.all([
     client.from("membership_tiers").select(TIER_COLUMNS).order("level"),
     client.from("reward_sections").select(SECTION_COLUMNS).order("sort"),
@@ -71,7 +115,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
       context.supabase
         .from("profiles")
         .select(
-          "member_no,email,full_name,phone,interests,tier_level,joined_at,tier_upgraded_at,last_activity_at,inactivity_checked_from",
+          "member_no,email,full_name,phone,interests,tier_level,joined_at,tier_upgraded_at,last_activity_at,inactivity_checked_from,approved_at",
         )
         .eq("id", context.userId)
         .single(),
@@ -270,8 +314,9 @@ export const addMember = createServerFn({ method: "POST" })
     }
     const profile = await supabaseAdmin
       .from("profiles")
-      .select("member_no")
+      .update({ approved_at: new Date().toISOString() })
       .eq("id", created.data.user.id)
+      .select("member_no")
       .maybeSingle();
     return { ok: true, member_no: profile.data?.member_no ?? "" };
   });
@@ -301,8 +346,9 @@ export const inviteMember = createServerFn({ method: "POST" })
     }
     const profile = await supabaseAdmin
       .from("profiles")
-      .select("member_no")
+      .update({ approved_at: new Date().toISOString() })
       .eq("id", invited.data.user.id)
+      .select("member_no")
       .maybeSingle();
     return { ok: true, member_no: profile.data?.member_no ?? "" };
   });
@@ -398,5 +444,15 @@ export const deleteMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const removed = await supabaseAdmin.auth.admin.deleteUser(data.member);
     if (removed.error) throw new Error("Could not delete the member");
+    return { ok: true };
+  });
+
+/** Approval lifts the read-only state of a self-registered member. */
+export const approveMember = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ member: z.string().uuid() }).parse(v))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("admin_approve_member", { p_member: data.member });
+    if (r.error) throw new Error(r.error.message);
     return { ok: true };
   });

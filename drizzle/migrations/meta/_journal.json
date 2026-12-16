@@ -169,6 +169,13 @@
       "when": 1797415641886,
       "tag": "0023_admin_member_account_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797431830064,
+      "tag": "0024_member_phone_numbers_and_approval",
+      "breakpoints": true
     }
   ]
 }

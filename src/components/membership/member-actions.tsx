@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Pencil, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
+import { BadgeCheck, Pencil, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLang } from "@/lib/i18n";
 import { memberStatus, tierName, type Tier } from "@/lib/membership";
 import {
+  approveMember,
   deleteMember,
   setMemberActive,
   updateMember,
@@ -46,11 +47,32 @@ export function MemberActions({ member, tiers }: { member: AdminMember; tiers: T
     },
     onError: () => toast.error(t("تعذر تغيير حالة الحساب", "Could not change the account status")),
   });
+  const approve = useServerFn(approveMember);
+  const approveMutation = useMutation({
+    mutationFn: approve,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["membership"] });
+      toast.success(t("اعتُمد الحساب", "Account approved"));
+    },
+    onError: () => toast.error(t("تعذر اعتماد الحساب", "Could not approve the account")),
+  });
   const selfTitle = member.is_current
     ? t("لا يمكنك تعطيل أو حذف حسابك الحالي", "You cannot disable or delete your current account")
     : undefined;
   return (
     <div className="flex items-center gap-1">
+      {member.approved_at === null && (
+        <Button
+          size="sm"
+          className="bg-join text-join-foreground hover:bg-join/90"
+          disabled={approveMutation.isPending}
+          aria-label={t(`اعتماد العضو ${member.member_no}`, `Approve member ${member.member_no}`)}
+          onClick={() => approveMutation.mutate({ data: { member: member.id } })}
+        >
+          <BadgeCheck />
+          {t("اعتماد", "Approve")}
+        </Button>
+      )}
       <Button
         size="icon"
         variant="ghost"

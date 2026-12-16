@@ -144,17 +144,20 @@ export const EVENT_LABELS: Record<string, { ar: string; en: string }> = {
   admin_change: { ar: "تعديل من إدارة قرطاس", en: "Changed by Qurtas administration" },
   account_disabled: { ar: "تعطيل الحساب من إدارة قرطاس", en: "Account disabled by Qurtas administration" },
   account_activated: { ar: "إعادة تنشيط الحساب", en: "Account reactivated" },
+  approved: { ar: "اعتماد الحساب من إدارة قرطاس", en: "Account approved by Qurtas administration" },
 };
 
-export type MemberStatus = "active" | "disabled" | "invited";
-/** Manual disabling and inactivity archiving both win over the invitation state. */
+export type MemberStatus = "active" | "disabled" | "invited" | "pending";
+/** Disabling and archiving win over everything; an unapproved account stays pending until an administrator approves it. */
 export function memberStatus(m: {
   archived_at: string | null;
   disabled_at?: string | null | undefined;
   last_seen_at?: string | null | undefined;
   invited_at?: string | null | undefined;
+  approved_at?: string | null | undefined;
 }): MemberStatus {
   if (m.archived_at || m.disabled_at) return "disabled";
+  if (m.approved_at === null) return "pending";
   return m.invited_at && !m.last_seen_at ? "invited" : "active";
 }
 

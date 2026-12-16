@@ -24,6 +24,7 @@ import { useLang } from "@/lib/i18n";
 import { useSessionUser } from "@/lib/session";
 import { LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
+import { JoinButton } from "@/components/membership/join-form";
 
 export type VisitorNavigationKey =
   | "home"
@@ -245,6 +246,7 @@ export function PublicNavigation() {
             <CurrencySelect compact />
             <LanguageToggle />
             <ThemeToggle />
+            {pathname === "/" && user === null && <JoinButton />}
           </div>
         </div>
       </header>

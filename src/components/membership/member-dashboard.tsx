@@ -50,8 +50,21 @@ export function MemberDashboard() {
     tier.years_with_purchases !== tier.years_without_purchases;
   const activeSections = sections.filter((s) => s.enabled);
 
+  const pending = profile.approved_at === null;
+
   return (
     <div className="space-y-8">
+      {pending && (
+        <div role="status" data-testid="pending-approval" className="rounded-xl border border-invite/40 bg-invite/10 p-5 text-center">
+          <p className="text-lg font-bold">{t("جاري اعتماد الحساب", "Your account is being approved")}</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t(
+              "في حالة لم يتم اعتماد حسابك خلال 24 ساعة راسلنا على البريد الإلكتروني",
+              "If your account is not approved within 24 hours, please email us",
+            )}
+          </p>
+        </div>
+      )}
       <section
         data-tier={tier.color}
         data-testid="member-card"
@@ -279,11 +292,13 @@ export function MemberDashboard() {
         </article>
       </section>
 
-      <ProfileForm
-        fullName={profile.full_name}
-        phone={profile.phone}
-        interests={profile.interests}
-      />
+      {!pending && (
+        <ProfileForm
+          fullName={profile.full_name}
+          phone={profile.phone}
+          interests={profile.interests}
+        />
+      )}
     </div>
   );
 }

@@ -8,6 +8,10 @@ import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/geography/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useServerFn } from "@tanstack/react-start";
+import { signInWithMemberNo } from "@/lib/membership.functions";
+import { setRemember } from "@/lib/remember";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -28,6 +32,8 @@ function Auth() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [remember, setRememberMe] = useState(true);
+  const byMemberNo = useServerFn(signInWithMemberNo);
   const router = useRouter();
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -46,8 +52,21 @@ function Auth() {
           ),
         );
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const id = email.trim();
+        if (id.includes("@")) {
+          const { error } = await supabase.auth.signInWithPassword({ email: id, password });
+          if (error) throw error;
+        } else {
+          // A membership number is resolved on the server so no email is ever exposed.
+          const result = await byMemberNo({ data: { member_no: id, password } });
+          if (!result.ok) throw new Error("sign-in failed");
+          const { error } = await supabase.auth.setSession({
+            access_token: result.access_token,
+            refresh_token: result.refresh_token,
+          });
+          if (error) throw error;
+        }
+        setRemember(remember);
         await openAccount();
       }
     } catch {
@@ -102,18 +121,18 @@ function Auth() {
             ? t("تسجيل الدخول", "Sign In")
             : t("استعادة كلمة المرور", "Reset Password")}
         </h1>
-        <p className="mt-3 text-center text-sm text-muted-foreground">
-          {t("لأعضاء قرطاس ومسؤول الموقع", "For Qurtas members and the site admin")}
-        </p>
         <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
           <label className="grid gap-2 text-sm">
-            {t("البريد الإلكتروني", "Email")}
+            {mode === "forgot"
+              ? t("البريد الإلكتروني", "Email")
+              : t("البريد الإلكتروني أو رقم العضوية", "Email or membership number")}
             <Input
               dir="ltr"
-              type="email"
+              type={mode === "forgot" ? "email" : "text"}
               required
+              maxLength={255}
               value={email}
-              autoComplete="email"
+              autoComplete="username"
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
@@ -129,6 +148,12 @@ function Auth() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+            </label>
+          )}
+          {mode !== "forgot" && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={remember} onCheckedChange={(v) => setRememberMe(v === true)} />
+              {t("تذكرني", "Remember me")}
             </label>
           )}
           {message && (

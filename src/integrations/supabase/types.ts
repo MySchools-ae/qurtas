@@ -373,6 +373,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          approved_at: string | null
           archived_at: string | null
           disabled_at: string | null
           email: string
@@ -391,6 +392,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
           archived_at?: string | null
           disabled_at?: string | null
           email?: string
@@ -408,6 +410,7 @@ export type Database = {
           warnings_sent?: number
         }
         Update: {
+          approved_at?: string | null
           archived_at?: string | null
           disabled_at?: string | null
           email?: string
@@ -957,6 +960,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_approve_member: { Args: { p_member: string }; Returns: undefined }
       admin_members: {
         Args: { p_limit: number; p_offset: number; p_search: string }
         Returns: Json
@@ -999,6 +1003,10 @@ export type Database = {
       member_level_for_spend: {
         Args: { p_level: number; p_total: number }
         Returns: number
+      }
+      member_no_from_phone: {
+        Args: { p_dial: string; p_phone: string }
+        Returns: string
       }
       member_points_rate: {
         Args: {

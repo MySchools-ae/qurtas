@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { SiteLogo } from "@/components/site-logo";
-import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useLang } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/geography/language-toggle";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { JoinForm } from "@/components/membership/join-form";
 
 export const Route = createFileRoute("/join")({
   head: () => ({
@@ -25,43 +24,8 @@ export const Route = createFileRoute("/join")({
 function Join() {
   const { dir, t } = useLang();
   const router = useRouter();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [done, setDone] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: window.location.origin,
-          data: { full_name: fullName.trim(), phone: phone.trim() },
-        },
-      });
-      if (error) throw error;
-      if (data.session) {
-        await router.navigate({ to: "/my-membership" });
-        return;
-      }
-      setDone(true);
-    } catch {
-      setMessage(
-        t(
-          "تعذر إنشاء العضوية. تحقق من البريد وكلمة المرور (8 أحرف على الأقل) ثم حاول مجدداً.",
-          "Could not create the membership. Check the email and password (at least 8 characters) and try again.",
-        ),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
   async function google() {
     setBusy(true);
     setMessage("");
@@ -93,47 +57,10 @@ function Join() {
             "Get your membership number and start from the Gray tier towards the higher ones.",
           )}
         </p>
-        {done ? (
-          <div role="status" className="mt-8 rounded-xl border bg-card p-6 text-center leading-relaxed">
-            <p className="font-bold">{t("تم إنشاء عضويتك", "Your membership was created")}</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t(
-                "أرسلنا رسالة إلى بريدك. افتح رابط التأكيد ثم سجّل الدخول لترى بطاقة عضويتك ورقمها.",
-                "We sent a message to your email. Open the confirmation link, then sign in to see your membership card and number.",
-              )}
-            </p>
-            <Button asChild className="mt-5 w-full">
-              <Link to="/auth">{t("تسجيل الدخول", "Sign in")}</Link>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <form onSubmit={(e) => void submit(e)} className="mt-8 space-y-5">
-              <label className="grid gap-2 text-sm">
-                {t("الاسم الكامل", "Full name")}
-                <Input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-              </label>
-              <label className="grid gap-2 text-sm">
-                {t("البريد الإلكتروني", "Email")}
-                <Input dir="ltr" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              <label className="grid gap-2 text-sm">
-                {t("رقم الهاتف (اختياري)", "Phone (optional)")}
-                <Input dir="ltr" type="tel" maxLength={30} autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </label>
-              <label className="grid gap-2 text-sm">
-                {t("كلمة المرور", "Password")}
-                <Input dir="ltr" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              </label>
-              {message && (
-                <p role="alert" className="rounded-md border bg-muted p-3 text-sm leading-relaxed">
-                  {message}
-                </p>
-              )}
-              <Button className="w-full" size="lg" disabled={busy}>
-                {busy ? t("جارٍ الإرسال…", "Sending…") : t("إنشاء العضوية", "Create membership")}
-              </Button>
-            </form>
+        <div className="mt-8">
+          <JoinForm
+            footer={
+              <>
             <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" />
               {t("أو", "or")}
@@ -154,8 +81,15 @@ function Join() {
                 {t("تسجيل الدخول", "Sign in")}
               </Link>
             </p>
-          </>
-        )}
+                {message && (
+                  <p role="alert" className="mt-4 rounded-md border bg-muted p-3 text-sm">
+                    {message}
+                  </p>
+                )}
+              </>
+            }
+          />
+        </div>
         <p className="mt-6 text-center text-sm">
           <Link to="/membership" className="text-muted-foreground underline">
             {t("تعرّف على مستويات العضوية ومزاياها", "See the membership tiers and benefits")}

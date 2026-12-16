@@ -264,6 +264,12 @@ function StatusBadge({ status }: { status: MemberStatus }) {
       : status === "disabled"
         ? "bg-destructive/10 text-destructive"
         : "bg-invite/15 text-invite-foreground";
+  if (status === "pending")
+    return (
+      <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${look}`}>
+        {t("قيد الاعتماد", "Pending approval")}
+      </span>
+    );
   return (
     <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${look}`}>
       {status === "active"

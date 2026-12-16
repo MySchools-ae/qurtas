@@ -6,9 +6,12 @@
 - Tier changes go through database functions (spend upgrade, daily job, admin RPC) and each writes a member_events row; members can update only name, phone and interests through column grants.
 - The daily job runs run_membership_daily through the managed schedule route; inactivity archives accounts and never deletes them.
 - src/lib/membership.ts mirrors the database rate and upgrade rules for display only; change both together and keep the tests on the owner's table.
-- Membership numbers come from next_member_no(); admins may reassign a number through the admin RPC, which enforces uniqueness.
+- Membership numbers come from member_no_from_phone() in the new-user trigger, falling back to next_member_no() without a phone; src/lib/dial-codes.ts mirrors the rule for tests only, so the database stays the single allocator and collisions are resolved atomically.
 - Session-driven controls read the shared session query; the root auth listener clears it on sign-out.
 - Admin-created and invited accounts go through server functions that verify the admin role before using the privileged client; the profile and number still come from the new-user trigger, so every path numbers members the same way.
 - Admin profile edits synchronize the Auth email and metadata before admin_update_member writes the profile; a failed profile write rolls the Auth edit back.
 - Manual disabling uses disabled_at plus an Auth ban, while inactivity keeps using archived_at; reactivation clears both, and admins cannot disable or delete their own current account.
 - Explicit admin deletion permanently removes the Auth user and cascades to the profile, purchases, points and events; the daily inactivity job still archives and never deletes.
+- Self-registered members stay pending (approved_at null) until admin_approve_member; trigger-created profiles are never auto-approved because sign-up metadata is user-controlled, so admin-created and invited accounts are approved in their server functions.
+- Sign-in by membership number resolves the email in a server function and returns only session tokens; never expose a number-to-email lookup to the browser.
+- Registration fields live in the shared JoinForm used by the home dialog and /join; both paths must send dial_code and phone_national metadata.
