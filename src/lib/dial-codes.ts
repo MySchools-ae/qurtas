@@ -63,3 +63,9 @@ export function memberNoCandidates(dial: string, phone: string): string[] {
 export function memberNoFor(dial: string, phone: string, taken: ReadonlySet<string>) {
   return memberNoCandidates(dial, phone).find((no) => !taken.has(no)) ?? null;
 }
+
+/** Every member must have a phone number: at least four digits, whatever spacing or symbols surround them. */
+export function hasPhone(value: string) {
+  const n = phoneDigits(value).length;
+  return n >= 4 && n <= 15;
+}

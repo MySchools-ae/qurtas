@@ -353,7 +353,7 @@ function MemberCreateDialog({ mode, onClose }: { mode: "add" | "invite"; onClose
             <>
               <label className="grid gap-2 text-sm">
                 {t("رقم التواصل", "Contact number")}
-                <Input dir="ltr" type="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input dir="ltr" type="tel" required minLength={4} maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
               </label>
               <label className="grid gap-2 text-sm">
                 {t("كلمة المرور (8 أحرف على الأقل)", "Password (at least 8 characters)")}

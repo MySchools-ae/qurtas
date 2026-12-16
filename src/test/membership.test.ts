@@ -154,7 +154,7 @@ describe("invitation link", () => {
   });
 });
 
-import { memberNoCandidates, memberNoFor, memberNoPrefix } from "@/lib/dial-codes";
+import { hasPhone, memberNoCandidates, memberNoFor, memberNoPrefix } from "@/lib/dial-codes";
 import { endsWithBrowser } from "@/lib/remember";
 
 describe("membership number from country code and phone", () => {
@@ -182,5 +182,13 @@ describe("account approval and remember me", () => {
     expect(endsWithBrowser("0", true)).toBe(false);
     expect(endsWithBrowser("1", false)).toBe(false);
     expect(endsWithBrowser(null, false)).toBe(false);
+  });
+});
+
+describe("mandatory phone number", () => {
+  it("rejects a missing phone and accepts a real one", () => {
+    expect(hasPhone("")).toBe(false);
+    expect(hasPhone("  -  ")).toBe(false);
+    expect(hasPhone("+974 5643 2879")).toBe(true);
   });
 });

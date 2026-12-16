@@ -331,8 +331,8 @@ function ProfileForm(props: { fullName: string; phone: string; interests: string
           <Input required minLength={2} maxLength={120} value={fullName} onChange={(e) => setFullName(e.target.value)} />
         </label>
         <label className="grid gap-2 text-sm">
-          {t("رقم الهاتف (اختياري)", "Phone (optional)")}
-          <Input dir="ltr" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          {t("رقم الهاتف", "Phone number")}
+          <Input dir="ltr" type="tel" required minLength={4} maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         <label className="grid gap-2 text-sm md:col-span-2">
           {t(

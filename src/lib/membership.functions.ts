@@ -4,6 +4,9 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canChangeAccountAccess, inviteRedirectUrl } from "./membership";
+import { hasPhone } from "./dial-codes";
+
+const requiredPhone = z.string().trim().max(30).refine(hasPhone);
 import { getRequest } from "@tanstack/react-start/server";
 
 const TIER_COLUMNS =
@@ -154,7 +157,7 @@ export const updateMyProfile = createServerFn({ method: "POST" })
     z
       .object({
         full_name: z.string().trim().min(2).max(120),
-        phone: z.string().trim().max(30),
+        phone: requiredPhone,
         interests: z.string().trim().max(500),
       })
       .parse(v),
@@ -293,7 +296,7 @@ export const addMember = createServerFn({ method: "POST" })
       .object({
         full_name: z.string().trim().min(2).max(120),
         email: z.string().trim().toLowerCase().email().max(255),
-        phone: z.string().trim().max(30),
+        phone: requiredPhone,
         password: z.string().min(8).max(72),
       })
       .parse(v),
