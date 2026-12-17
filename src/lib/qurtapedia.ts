@@ -9,7 +9,7 @@ export const DEFAULT_MATERIAL_AR = "ورقية";
 export const DEFAULT_MATERIAL_EN = "Paper";
 export const DEFAULT_ISSUE_TYPE = "Circulating";
 export const ISSUE_TYPE_OPTIONS = [
-  { value: "Circulating", ar: "للتداول", en: "Circulating" },
+  { value: "Circulating", ar: "إصدار للتداول", en: "Circulating" },
   { value: "Commemorative", ar: "تذكاري", en: "Commemorative" },
   { value: "Specimen", ar: "نموذج", en: "Specimen" },
   { value: "Proof", ar: "تجريبي", en: "Proof" },
@@ -29,7 +29,8 @@ export function issueTypeOptions(
   const options = sortHeadlinesByName(headlines, lang).map((headline) => {
     const names = [headline.name_ar, headline.name_en].filter(Boolean).map(normalized);
     const legacy = ISSUE_TYPE_OPTIONS.find((item) =>
-      [item.value, item.ar, item.en].some((name) => names.includes(normalized(name))),
+      [item.value, item.ar, item.en, ...(item.value === "Circulating" ? ["للتداول", "اصدار للتداول"] : [])]
+        .some((name) => names.includes(normalized(name))),
     );
     const matchesCurrent = current && (names.includes(normalized(current)) || legacy?.value === current);
     return {
@@ -66,6 +67,38 @@ export function updateNoteFormField(values: Record<string, string>, key: string,
 const pickCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 export function comparePickId(a: string, b: string): number {
   return pickCollator.compare(a.trim(), b.trim());
+}
+/** Standard Q-IDs sort by country, numeric year/value, then natural Pick ID. */
+export function compareQId(a: string, b: string): number {
+  const parse = (value: string) => /^([A-Za-z]{2,8})-(\d{4})-(\d+(?:\.\d+)?)-(.*)$/.exec(value.trim());
+  const left = parse(a), right = parse(b);
+  if (!left || !right) return comparePickId(a, b);
+  return comparePickId(left[1] || "", right[1] || "") ||
+    Number(left[2]) - Number(right[2]) ||
+    Number(left[3]) - Number(right[3]) ||
+    comparePickId(left[4] || "", right[4] || "");
+}
+export const NOTE_ADMIN_SORTS = ["q_id", "country", "denomination", "pick_id", "year_released", "published"] as const;
+export type NoteAdminSort = typeof NOTE_ADMIN_SORTS[number];
+export function noteAdminSort(value: unknown): NoteAdminSort {
+  return NOTE_ADMIN_SORTS.find((key) => key === value) || "q_id";
+}
+export function compareAdminNotes(a: Banknote, b: Banknote, sort: NoteAdminSort, countryName: (note: Banknote) => string): number {
+  let result = 0;
+  switch (sort) {
+    case "q_id": result = compareQId(a.q_id, b.q_id); break;
+    case "country": result = comparePickId(countryName(a), countryName(b)); break;
+    case "denomination": {
+      const left = Number(a.denomination), right = Number(b.denomination);
+      result = a.denomination.trim() && b.denomination.trim() && Number.isFinite(left) && Number.isFinite(right)
+        ? left - right : comparePickId(a.denomination, b.denomination);
+      break;
+    }
+    case "pick_id": result = comparePickId(a.pick_id, b.pick_id); break;
+    case "year_released": result = a.year_released - b.year_released; break;
+    case "published": result = Number(a.published) - Number(b.published); break;
+  }
+  return result || compareQId(a.q_id, b.q_id) || a.id - b.id;
 }
 export function sortNotesByPickId<
   T extends { pick_id: string; year_released: number; q_id: string },

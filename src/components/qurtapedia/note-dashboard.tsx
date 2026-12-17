@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Pencil, Trash2, Search, Image, Eye, EyeOff, ArrowUpDown } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Image, Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -10,7 +10,9 @@ import { Shell } from "@/components/geography/shell";
 import { CountrySelect } from "@/components/geography/country-select";
 import { Pagination } from "@/components/geography/pagination";
 import { pageItems, type Country } from "@/lib/geography";
-import type { Banknote } from "@/lib/qurtapedia";
+import { compareAdminNotes, noteAdminSort, type Banknote, type NoteAdminSort } from "@/lib/qurtapedia";
+import { getRouteApi } from "@tanstack/react-router";
+const route = getRouteApi("/_authenticated/qurtapedia-admin");
 import { changeNote } from "@/lib/qurtapedia.functions";
 import { useLang } from "@/lib/i18n";
 import { toast } from "sonner";
@@ -18,15 +20,23 @@ import { NoteForm } from "./note-form";
 import type { SouqHeadline } from "@/lib/souq";
 export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote[]; countries: Country[]; headlines: SouqHeadline[] }) {
   const { t, pick } = useLang();
+  const params = route.useSearch();
+  const navigate = route.useNavigate();
+  const search = params.q || "", country = params.country || "", year = params.year || "", visibility = params.visibility || "";
+  const sort = noteAdminSort(params.sort), descending = params.direction === "desc";
+  const page = Math.max(1, Math.floor(params.page || 1));
+  const update = (next: Partial<typeof params>) => void navigate({ search: (prev) => ({ ...prev, ...next }) });
+  const setPage = (page: number) => update({ page });
+  const countryName = (note: Banknote) => {
+    const country = countries.find((item) => item.id === note.country_id);
+    return pick(country?.name_ar, country?.name_en) || "";
+  };
+  function sortColumn(key: NoteAdminSort) {
+    update({ sort: key, direction: sort === key && !descending ? "desc" : "asc", page: 1 });
+  }
   const cache = useQueryClient(),
     change = useServerFn(changeNote);
   const [editing, setEditing] = useState<Banknote | null | undefined>(undefined),
-    [search, setSearch] = useState(""),
-    [country, setCountry] = useState(""),
-    [year, setYear] = useState(""),
-    [visibility, setVisibility] = useState(""),
-    [sort, setSort] = useState(false),
-    [page, setPage] = useState(1),
     [deleting, setDeleting] = useState<Banknote | null>(null),
     [busy, setBusy] = useState(false);
   const rows = notes
@@ -39,7 +49,7 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
           v?.toLowerCase().includes(search.toLowerCase()),
         ),
     )
-    .sort((a, b) => (sort ? a.year_released - b.year_released : b.id - a.id));
+    .sort((a, b) => compareAdminNotes(a, b, sort, countryName) * (descending ? -1 : 1));
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
   async function refresh() {
     await cache.invalidateQueries({ queryKey: ["qurtapedia"] });
@@ -125,8 +135,7 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
                   placeholder={t("المعرّف، Pick، الاسم، الوسوم…", "ID, Pick, name, tags…")}
                   value={search}
                   onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
+                    update({ q: e.target.value, page: 1 });
                   }}
                 />
               </div>
@@ -141,8 +150,7 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
                 countries={countries}
                 value={country}
                 onChange={(next) => {
-                  setCountry(next);
-                  setPage(1);
+                  update({ country: next, page: 1 });
                 }}
               />
               <Input
@@ -152,8 +160,7 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
                 placeholder={t("السنة", "Year")}
                 value={year}
                 onChange={(e) => {
-                  setYear(e.target.value);
-                  setPage(1);
+                  update({ year: e.target.value, page: 1 });
                 }}
               />
               <select
@@ -161,40 +168,41 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
                 aria-label={t("تصفية العرض", "Filter visibility")}
                 value={visibility}
                 onChange={(e) => {
-                  setVisibility(e.target.value);
-                  setPage(1);
+                  update({ visibility: e.target.value, page: 1 });
                 }}
               >
                 <option value="">{t("جميع الحالات", "All statuses")}</option>
                 <option value="show">{t("معروض", "Published")}</option>
                 <option value="hide">{t("محجوب", "Hidden")}</option>
               </select>
-              <Button
-                variant="outline"
-                title={t("ترتيب حسب السنة", "Sort by year")}
-                onClick={() => setSort(!sort)}
-              >
-                <ArrowUpDown />
-                {t("السنة", "Year")}
-              </Button>
+
             </div>
             <Pagination total={rows.length} page={current} onChange={setPage} />
             <div className="overflow-x-auto border-y">
               <table className="data-table w-full text-start text-sm">
                 <thead>
                   <tr>
-                    {[
-                      t("الصورة", "Image"),
-                      "Q-ID",
-                      t("البلد", "Country"),
-                      t("الفئة", "Value"),
-                      "Pick ID",
-                      t("السنة", "Year"),
-                      t("عرض / حجب", "Visibility"),
-                      t("إجراءات", "Actions"),
-                    ].map((label) => (
-                      <th key={label}>{label}</th>
-                    ))}
+                    <th>{t("الصورة", "Image")}</th>
+                    {([
+                      ["q_id", "Q-ID"],
+                      ["country", t("البلد", "Country")],
+                      ["denomination", t("الفئة", "Value")],
+                      ["pick_id", "Pick ID"],
+                      ["year_released", t("السنة", "Year")],
+                      ["published", t("عرض / حجب", "Visibility")],
+                    ] as const).map(([key, label]) => {
+                      const active = sort === key;
+                      const Icon = active ? (descending ? ArrowDown : ArrowUp) : ArrowUpDown;
+                      return (
+                        <th key={key} aria-sort={active ? (descending ? "descending" : "ascending") : "none"}>
+                          <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                            aria-label={t(`ترتيب حسب ${label}`, `Sort by ${label}`)} onClick={() => sortColumn(key)}>
+                            {label}<Icon aria-hidden="true" className="size-3 shrink-0" />
+                          </button>
+                        </th>
+                      );
+                    })}
+                    <th>{t("إجراءات", "Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>

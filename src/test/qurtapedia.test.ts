@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  compareQId,
+  compareAdminNotes,
+  noteAdminSort,
+  type Banknote,
   buildQId,
   banknoteName,
   updateNoteFormField,
@@ -80,7 +84,7 @@ describe("QurtaPedia rules", () => {
     expect(issueTypeOptions(headlines, "", "en")).toEqual([{ value: "Special issue", label: "Special issue" }]);
   });
   it("preserves existing issue types even when absent from current headlines", () => {
-    expect(issueTypeOptions([], "Circulating", "ar")).toEqual([{ value: "Circulating", label: "للتداول" }]);
+    expect(issueTypeOptions([], "Circulating", "ar")).toEqual([{ value: "Circulating", label: "إصدار للتداول" }]);
     expect(issueTypeOptions([{ name_ar: "للتداول", name_en: "Circulation" }], "Circulating", "ar"))
       .toEqual([{ value: "Circulating", label: "للتداول" }]);
     expect(issueTypeOptions([{ name_ar: "إصدار خاص", name_en: "Special issue" }], "إصدار خاص", "en"))
@@ -196,7 +200,7 @@ describe("QurtaPedia rules", () => {
     expect(DEFAULT_MATERIAL_AR).toBe("ورقية");
     expect(DEFAULT_MATERIAL_EN).toBe("Paper");
     expect(DEFAULT_ISSUE_TYPE).toBe("Circulating");
-    expect(issueTypeLabel("Circulating", true)).toBe("للتداول");
+    expect(issueTypeLabel("Circulating", true)).toBe("إصدار للتداول");
     expect(issueTypeLabel("Circulating", false)).toBe("Circulating");
   });
   it("preserves bilingual Arabic and English printer fields", () => {
@@ -244,5 +248,32 @@ describe("Encyclopedia list filters", () => {
     expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "5" })).toBe(true);
     expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "5.0" })).toBe(true);
     expect(matchesNoteFilters(note, { ...emptyNoteFilters, denomination: "50" })).toBe(false);
+  });
+});
+
+
+describe("Admin encyclopedia sorting", () => {
+  it("orders Q-ID by country, year, numeric denomination then natural Pick ID", () => {
+    const expected = ["ARE-1973-1-1a", "ARE-1973-5-2a", "ARE-1973-10-3a", "ARE-1973-50-4a", "ARE-1973-100-5a", "ARE-1976-1000-6a", "BHR-1964-100-1a"];
+    expect([...expected].reverse().sort(compareQId)).toEqual(expected);
+    expect(["ARE-1973-0.5-10a", "ARE-1973-0.25-2a", "ARE-1973-0.5-2a"].sort(compareQId))
+      .toEqual(["ARE-1973-0.25-2a", "ARE-1973-0.5-2a", "ARE-1973-0.5-10a"]);
+    expect(compareQId("ARE-SPECIAL-2", "ARE-SPECIAL-10")).toBeLessThan(0);
+  });
+  it("sorts every data column in either direction without changing records", () => {
+    const a = { id: 1, q_id: "ARE-1973-5-2a", denomination: "5", pick_id: "2a", year_released: 1973, published: false } as Banknote;
+    const b = { id: 2, q_id: "BHR-1980-10-10a", denomination: "10", pick_id: "10a", year_released: 1980, published: true } as Banknote;
+    for (const key of ["q_id", "country", "denomination", "pick_id", "year_released", "published"] as const) {
+      const compare = (x: Banknote, y: Banknote) => compareAdminNotes(x, y, key, n => n.id === 1 ? "A" : "B");
+      expect([b, a].sort(compare).map(n => n.id)).toEqual([1, 2]);
+      expect([a, b].sort((x, y) => -compare(x, y)).map(n => n.id)).toEqual([2, 1]);
+    }
+    expect(noteAdminSort("unknown")).toBe("q_id");
+  });
+  it("selects the circulating default using the managed إصدار للتداول headline", () => {
+    for (const name_ar of ["إصدار للتداول", "اصدار للتداول", "للتداول"]) {
+      expect(issueTypeOptions([{ name_ar, name_en: "Circulating issue" }], DEFAULT_ISSUE_TYPE, "ar"))
+        .toEqual([{ value: DEFAULT_ISSUE_TYPE, label: name_ar }]);
+    }
   });
 });

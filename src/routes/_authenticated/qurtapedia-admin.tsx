@@ -5,6 +5,15 @@ import { adminGeographyOptions } from "@/lib/geography.queries";
 import { adminSouqOptions } from "@/lib/souq.queries";
 import { NoteDashboard } from "@/components/qurtapedia/note-dashboard";
 export const Route = createFileRoute("/_authenticated/qurtapedia-admin")({
+  validateSearch: (raw: Record<string, unknown>): { q?: string; country?: string; year?: string; visibility?: string; sort?: string; direction?: string; page?: number } => ({
+    ...(typeof raw["q"] === "string" || typeof raw["q"] === "number" ? { q: String(raw["q"]) } : {}),
+    ...(typeof raw["country"] === "string" || typeof raw["country"] === "number" ? { country: String(raw["country"]) } : {}),
+    ...(typeof raw["year"] === "string" || typeof raw["year"] === "number" ? { year: String(raw["year"]) } : {}),
+    ...(typeof raw["visibility"] === "string" ? { visibility: raw["visibility"] } : {}),
+    ...(typeof raw["sort"] === "string" ? { sort: raw["sort"] } : {}),
+    ...(typeof raw["direction"] === "string" ? { direction: raw["direction"] } : {}),
+    ...(Number.isFinite(Number(raw["page"])) ? { page: Number(raw["page"]) } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "موسوعة قرطاس | إدارة العملات الورقية" },

@@ -29,6 +29,7 @@ import { BilingualField } from "./bilingual-field";
 import { StudioUpload, ExtraImages, PdfUpload } from "./media";
 import { CountryPicker } from "./country-picker";
 import type { SouqHeadline } from "@/lib/souq";
+import { splitKeywords } from "@/lib/site-search";
 export function NoteForm({
   note,
   countries,
@@ -75,6 +76,7 @@ export function NoteForm({
     [busy, setBusy] = useState(false),
     [tab, setTab] = useState("basic");
   const get = (key: string) => values[key] || "";
+  const keywords = splitKeywords(get("tags"));
   const set = (key: string, value: string) => setValues((prev) => updateNoteFormField(prev, key, value));
   const generated = buildQId(
     get("country_code"),
@@ -321,7 +323,31 @@ export function NoteForm({
               false,
               "ltr",
             )}
-            {field("tags", t("كلمات مفتاحية للبحث (مفصولة بفواصل)", "Search keywords (comma-separated)"))}
+            <div className="min-w-0 space-y-2 sm:col-span-2 lg:col-span-3">
+              <label htmlFor="note-tags" className="text-sm font-medium">
+                {t("كلمات مفتاحية للبحث", "Search keywords")}
+              </label>
+              <Textarea
+                id="note-tags"
+                dir="auto"
+                maxLength={500}
+                placeholder={t("مثال: صقر، قلعة، شارقة، United Arab Emirates", "e.g. falcon, fort, Sharjah, الإمارات")}
+                value={get("tags")}
+                onChange={(e) => set("tags", e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("افصل بين الكلمات بفاصلة. يعتمد عليها بحث الموقع ولا تظهر للزوار كوصف.", "Separate keywords with commas. Site search uses them; visitors do not see them as a description.")}
+              </p>
+              {keywords.length > 0 && (
+                <ul data-testid="keyword-chips" className="flex flex-wrap gap-2">
+                  {keywords.map((keyword) => (
+                    <li key={keyword} dir="auto" className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs">
+                      {keyword}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-6">
             <label className="relative flex items-center gap-3 overflow-hidden text-sm">
