@@ -161,6 +161,28 @@ export function memberStatus(m: {
   return m.invited_at && !m.last_seen_at ? "invited" : "active";
 }
 
+export const ADMIN_MEMBER_SORTS = [
+  "member_no",
+  "member",
+  "email_verified",
+  "phone",
+  "tier_level",
+  "total_spend",
+  "points",
+  "wallet",
+  "coupon_total",
+  "joined_at",
+  "last_activity_at",
+  "last_seen_at",
+  "status",
+] as const;
+export type AdminMemberSort = (typeof ADMIN_MEMBER_SORTS)[number];
+export function adminMemberSort(value: string | undefined): AdminMemberSort {
+  return (ADMIN_MEMBER_SORTS as readonly string[]).includes(value ?? "")
+    ? (value as AdminMemberSort)
+    : "joined_at";
+}
+
 /** Administrators must never lock themselves out or delete the account performing the action. */
 export function canChangeAccountAccess(actorId: string, targetId: string) {
   return actorId !== targetId;

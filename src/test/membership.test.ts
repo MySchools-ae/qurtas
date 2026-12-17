@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activityStatus,
+  adminMemberSort,
   canChangeAccountAccess,
   inviteRedirectUrl,
   memberStatus,
@@ -127,6 +128,15 @@ describe("member benefits and requests", () => {
     const member = { no: "9715001", code: "2", nameAr: "الزرقاء", nameEn: "Blue" };
     expect(memberRequestLine(member, "ar")).toBe("رقم العضوية: 9715001 (المستوى 2 · الزرقاء)");
     expect(memberRequestLine(member, "en")).toBe("Membership no.: 9715001 (Level 2 · Blue)");
+  });
+});
+
+describe("member table sorting", () => {
+  it("accepts coupon totals and other known columns, and falls back to newest members", () => {
+    expect(adminMemberSort("coupon_total")).toBe("coupon_total");
+    expect(adminMemberSort("total_spend")).toBe("total_spend");
+    expect(adminMemberSort("unknown")).toBe("joined_at");
+    expect(adminMemberSort(undefined)).toBe("joined_at");
   });
 });
 

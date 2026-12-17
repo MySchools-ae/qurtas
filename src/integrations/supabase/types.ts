@@ -1162,6 +1162,16 @@ export type Database = {
         Args: { p_limit: number; p_offset: number; p_search: string }
         Returns: Json
       }
+      admin_members_sorted: {
+        Args: {
+          p_desc: boolean
+          p_limit: number
+          p_offset: number
+          p_search: string
+          p_sort: string
+        }
+        Returns: Json
+      }
       admin_save_coupon: {
         Args: {
           p_active: boolean

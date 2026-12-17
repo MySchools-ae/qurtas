@@ -2,7 +2,19 @@ import { useEffect, useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getRouteApi } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, MailPlus, Pencil, Search, UserPlus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  BadgeCheck,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  CircleAlert,
+  MailPlus,
+  Pencil,
+  Search,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
@@ -12,7 +24,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLang } from "@/lib/i18n";
-import { formatMoney, useCurrency } from "@/lib/currency";
 import {
   addMember,
   getAdminMembers,
@@ -24,12 +35,19 @@ import {
   type AdminMember,
 } from "@/lib/membership.functions";
 import { membershipTiersOptions } from "@/lib/membership.queries";
-import { formatDay, memberStatus, tierName, type MemberStatus, type Tier } from "@/lib/membership";
+import {
+  adminMemberSort,
+  formatDay,
+  memberStatus,
+  tierName,
+  type AdminMemberSort,
+  type MemberStatus,
+  type Tier,
+} from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
 import { MemberActions } from "./member-actions";
 import { Balances, Coupons } from "./admin-rewards";
 import { Money } from "@/components/storefront/money";
-import { BadgeCheck, CircleAlert } from "lucide-react";
 
 const route = getRouteApi("/_authenticated/memberships-admin");
 const PAGE = 25;
@@ -77,19 +95,20 @@ export function AdminMemberships() {
 }
 
 function Members({ tiers }: { tiers: Tier[] }) {
-  const { t, lang, isAr } = useLang();
-  const { currency } = useCurrency();
+  const { t, isAr } = useLang();
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const q = search.q ?? "";
   const page = Math.max(1, search.page ?? 1);
+  const sort = adminMemberSort(search.sort);
+  const direction: "asc" | "desc" = search.direction === "asc" ? "asc" : "desc";
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
   const fetchMembers = useServerFn(getAdminMembers);
   const queryClient = useQueryClient();
   const { data, isPending, isError } = useQuery({
-    queryKey: ["membership", "admin", q, page],
-    queryFn: () => fetchMembers({ data: { search: q, page } }),
+    queryKey: ["membership", "admin", q, page, sort, direction],
+    queryFn: () => fetchMembers({ data: { search: q, page, sort, descending: direction === "desc" } }),
     placeholderData: keepPreviousData,
   });
   const changeTier = useServerFn(setMemberTier);
@@ -109,11 +128,19 @@ function Members({ tiers }: { tiers: Tier[] }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = text.trim();
-    void navigate({ to: ".", search: value ? { q: value } : {} });
+    void navigate({ to: ".", search: { ...(value ? { q: value } : {}), sort, direction } });
   }
   function go(target: number) {
-    void navigate({ to: ".", search: { ...(q ? { q } : {}), ...(target > 1 ? { page: target } : {}) } });
+    void navigate({
+      to: ".",
+      search: { ...(q ? { q } : {}), ...(target > 1 ? { page: target } : {}), sort, direction },
+    });
   }
+  function sortBy(column: AdminMemberSort) {
+    const nextDirection = sort === column && direction === "asc" ? "desc" : "asc";
+    void navigate({ to: ".", search: { ...(q ? { q } : {}), sort: column, direction: nextDirection } });
+  }
+  const sortProps = { sort, direction, onSort: sortBy };
   return (
     <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,21 +168,22 @@ function Members({ tiers }: { tiers: Tier[] }) {
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[1640px] text-sm" data-testid="members-table">
-          <thead className="bg-muted text-xs text-muted-foreground">
+        <table className="w-full min-w-[1740px] text-xs" data-testid="members-table">
+          <thead className="bg-muted text-[10px] text-muted-foreground">
             <tr>
-              <th className="p-3 text-start">{t("رقم العضوية", "Membership no.")}</th>
-              <th className="p-3 text-start">{t("العضو", "Member")}</th>
-              <th className="p-3 text-start">{t("البريد المؤكد", "Email Verified")}</th>
-              <th className="p-3 text-start">{t("رقم التواصل", "Contact number")}</th>
-              <th className="p-3 text-start">{t("المستوى", "Tier")}</th>
-              <th className="p-3 text-start">{t("المشتريات", "Purchases")}</th>
-              <th className="p-3 text-start">Q-Points</th>
-              <th className="p-3 text-start">Q-Account</th>
-              <th className="p-3 text-start">{t("الانضمام", "Joined")}</th>
-              <th className="p-3 text-start">{t("آخر نشاط", "Last activity")}</th>
-              <th className="p-3 text-start">{t("آخر ظهور", "Last seen")}</th>
-              <th className="p-3 text-start">{t("الحالة", "Status")}</th>
+              <SortableHeader {...sortProps} id="member_no" label={t("رقم العضوية", "Membership no.")} />
+              <SortableHeader {...sortProps} id="member" label={t("العضو", "Member")} />
+              <SortableHeader {...sortProps} id="email_verified" label={t("البريد المؤكد", "Email Verified")} />
+              <SortableHeader {...sortProps} id="phone" label={t("رقم التواصل", "Contact number")} />
+              <SortableHeader {...sortProps} id="tier_level" label={t("المستوى", "Tier")} />
+              <SortableHeader {...sortProps} id="total_spend" label={t("المشتريات", "Purchases")} />
+              <SortableHeader {...sortProps} id="points" label="Q-Points" />
+              <SortableHeader {...sortProps} id="wallet" label="Q-Account" />
+              <SortableHeader {...sortProps} id="coupon_total" label={t("كوبون", "Coupon")} />
+              <SortableHeader {...sortProps} id="joined_at" label={t("الانضمام", "Joined")} />
+              <SortableHeader {...sortProps} id="last_activity_at" label={t("آخر نشاط", "Last activity")} />
+              <SortableHeader {...sortProps} id="last_seen_at" label={t("آخر ظهور", "Last seen")} />
+              <SortableHeader {...sortProps} id="status" label={t("الحالة", "Status")} />
               <th className="p-3 text-start">{t("الإجراءات", "Actions")}</th>
             </tr>
           </thead>
@@ -179,7 +207,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
                 </td>
                 <td className="p-3">
                   <span className="block font-semibold">{m.full_name || "—"}</span>
-                  <span dir="ltr" className="block text-xs text-muted-foreground">
+                  <span dir="ltr" className="block text-[10px] text-muted-foreground">
                     {m.email}
                   </span>
                 </td>
@@ -208,7 +236,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   >
                     <SelectTrigger
                       data-tier={tiers.find((tier) => tier.level === m.tier_level)?.color}
-                      className="w-36 border-transparent bg-tier font-bold text-tier-ink [&_svg]:text-tier-ink [&_svg]:opacity-80"
+                      className="w-36 border-transparent bg-tier text-xs font-bold text-tier-ink [&_svg]:text-tier-ink [&_svg]:opacity-80"
                       aria-label={t(`مستوى العضو ${m.member_no}`, `Tier of member ${m.member_no}`)}
                     >
                       <SelectValue />
@@ -223,14 +251,17 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   </Select>
                 </td>
                 <td className="p-3">
-                  {formatMoney(m.total_spend, currency, lang)}
-                  <span className="block text-xs text-muted-foreground">
+                  <Money value={m.total_spend} />
+                  <span className="block text-[10px] text-muted-foreground">
                     {m.purchases} {t("قطعة", "items")}
                   </span>
                 </td>
                 <td className={`p-3 ${m.points < 0 ? "text-destructive" : ""}`}><bdi dir="ltr">{Number(m.points.toFixed(2))}</bdi></td>
                 <td className="p-3">
                   <Money value={m.wallet} />
+                </td>
+                <td className="p-3" data-testid={`coupon-total-${m.member_no}`}>
+                  <Money value={m.coupon_total} />
                 </td>
                 <td className="p-3">{formatDay(m.joined_at)}</td>
                 <td className="p-3">{formatDay(m.last_activity_at)}</td>
@@ -245,21 +276,21 @@ function Members({ tiers }: { tiers: Tier[] }) {
             ))}
             {data && !data.rows.length && (
               <tr>
-                <td colSpan={13} className="p-8 text-center text-muted-foreground">
+                <td colSpan={14} className="p-8 text-center text-muted-foreground">
                   {t("لا أعضاء مطابقون.", "No matching members.")}
                 </td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={13} className="p-8 text-center text-muted-foreground">
+                <td colSpan={14} className="p-8 text-center text-muted-foreground">
                   {t("جارٍ التحميل…", "Loading…")}
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={13} className="p-8 text-center text-destructive">
+                <td colSpan={14} className="p-8 text-center text-destructive">
                   {t("تعذر تحميل الأعضاء.", "Could not load members.")}
                 </td>
               </tr>
@@ -286,6 +317,38 @@ function Members({ tiers }: { tiers: Tier[] }) {
   );
 }
 
+function SortableHeader({
+  id,
+  label,
+  sort,
+  direction,
+  onSort,
+}: {
+  id: AdminMemberSort;
+  label: string;
+  sort: AdminMemberSort;
+  direction: "asc" | "desc";
+  onSort: (column: AdminMemberSort) => void;
+}) {
+  const { t } = useLang();
+  const active = sort === id;
+  const Icon = !active ? ChevronsUpDown : direction === "asc" ? ArrowUp : ArrowDown;
+  const ariaSort = active ? (direction === "asc" ? "ascending" : "descending") : "none";
+  return (
+    <th className="p-1 text-start" aria-sort={ariaSort}>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 rounded px-2 py-2 text-start font-medium hover:bg-background focus-visible:outline-2 focus-visible:outline-ring"
+        aria-label={t(`ترتيب حسب ${label}`, `Sort by ${label}`)}
+        onClick={() => onSort(id)}
+      >
+        <span>{label}</span>
+        <Icon className={`size-3 shrink-0 ${active ? "text-foreground" : "opacity-50"}`} aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
+
 function StatusBadge({ status }: { status: MemberStatus }) {
   const { t } = useLang();
   const look =
@@ -296,12 +359,12 @@ function StatusBadge({ status }: { status: MemberStatus }) {
         : "bg-invite/15 text-invite-foreground";
   if (status === "pending")
     return (
-      <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${look}`}>
+      <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold ${look}`}>
         {t("قيد الاعتماد", "Pending approval")}
       </span>
     );
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${look}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold ${look}`}>
       {status === "active"
         ? t("نشط", "Active")
         : status === "disabled"

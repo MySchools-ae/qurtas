@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canChangeAccountAccess, inviteRedirectUrl } from "./membership";
+import { ADMIN_MEMBER_SORTS, canChangeAccountAccess, inviteRedirectUrl } from "./membership";
 import { hasPhone } from "./dial-codes";
 
 const requiredPhone = z.string().trim().max(30).refine(hasPhone);
@@ -36,6 +36,7 @@ const memberRowSchema = z.object({
   is_current: z.boolean(),
   email_verified: z.boolean(),
   wallet: z.coerce.number(),
+  coupon_total: z.coerce.number(),
   total_spend: z.coerce.number(),
   points: z.coerce.number(),
   purchases: z.coerce.number(),
@@ -199,14 +200,21 @@ export const getAdminMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((v: unknown) =>
     z
-      .object({ search: z.string().trim().max(100), page: z.number().int().min(1).max(100000) })
+      .object({
+        search: z.string().trim().max(100),
+        page: z.number().int().min(1).max(100000),
+        sort: z.enum(ADMIN_MEMBER_SORTS).optional(),
+        descending: z.boolean().optional(),
+      })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const r = await context.supabase.rpc("admin_members", {
+    const r = await context.supabase.rpc("admin_members_sorted", {
       p_search: data.search,
       p_limit: 25,
       p_offset: (data.page - 1) * 25,
+      p_sort: data.sort ?? "joined_at",
+      p_desc: data.descending ?? true,
     });
     if (r.error) throw new Error(r.error.message);
     return membersSchema.parse(r.data);
