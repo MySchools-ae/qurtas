@@ -1,4 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
+import { restoreBanknote } from "@/lib/banknote-restoration.functions";
+import {
+  restorationCrop,
+  compositeRestoration,
+  redactRestorationInput,
+} from "@/lib/banknote-restoration";
 import { Undo2, RotateCcw, ZoomIn, ZoomOut, Upload, ScanLine, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -21,6 +29,12 @@ export function ImageStudio({
   onApprove: (blob: Blob, thumbnail: Blob) => Promise<void>;
 }) {
   const { t, dir } = useLang();
+  const restore = useServerFn(restoreBanknote);
+  const restoration = useMutation({ mutationFn: restore, retry: false });
+  const [consent, setConsent] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const restoring = restoration.isPending || aiBusy;
+  const processing = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const source = useRef<HTMLCanvasElement | null>(null);
   const history = useRef<ImageData[]>([]);
@@ -34,6 +48,7 @@ export function ImageStudio({
     [ready, setReady] = useState(false),
     [url, setUrl] = useState(""),
     [undo, setUndo] = useState(0);
+  const locked = restoring || busy;
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file);
     setUrl(objectUrl);
@@ -97,6 +112,89 @@ export function ImageStudio({
     enhancePixels(image);
     ctx.putImageData(image, 0, 0);
   }
+  async function restoreSelection() {
+    const c = canvas.current,
+      ctx = c?.getContext("2d");
+    if (!c || !ctx || !rects.length || !consent || before || processing.current) return;
+    processing.current = true;
+    setAiBusy(true);
+    try {
+      const crop = restorationCrop(rects, c.width, c.height);
+      const selected = rects.map((r) => ({ ...r, x: r.x - crop.x, y: r.y - crop.y }));
+      const patch = document.createElement("canvas");
+      patch.width = crop.width;
+      patch.height = crop.height;
+      const pc = patch.getContext("2d");
+      const mask = document.createElement("canvas");
+      mask.width = crop.width;
+      mask.height = crop.height;
+      const mc = mask.getContext("2d");
+      if (!pc || !mc) throw new Error(t("تعذر تجهيز الصورة", "Could not prepare image"));
+      pc.drawImage(c, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+      const pixels = pc.getImageData(0, 0, patch.width, patch.height);
+      // Remove selected serials locally BEFORE transmitting any pixels.
+      redactRestorationInput(pixels, selected);
+      pc.putImageData(pixels, 0, 0);
+      mc.fillStyle = "black";
+      mc.fillRect(0, 0, mask.width, mask.height);
+      for (const r of selected)
+        mc.clearRect(
+          Math.floor(r.x),
+          Math.floor(r.y),
+          Math.ceil(r.x + r.width) - Math.floor(r.x),
+          Math.ceil(r.y + r.height) - Math.floor(r.y),
+        );
+      const data = new FormData();
+      data.set("image", await canvasBlob(patch), "crop.png");
+      data.set("mask", await canvasBlob(mask), "mask.png");
+      data.set("consent", "yes");
+      const result = await restoration.mutateAsync({ data });
+      if (!result.ok) {
+        const message =
+          result.reason === "credits"
+            ? t("رصيد خدمة الذكاء الاصطناعي غير كافٍ", "Insufficient AI credits")
+            : result.reason === "rate"
+              ? t("الخدمة مشغولة؛ جرّب لاحقاً", "Service busy; try later")
+              : t(
+                  "لم يكتمل الترميم. بقيت الصورة والتحديد كما هما؛ قد يكون الطلب احتُسب، فلا تكرره مباشرة.",
+                  "Restoration did not complete. Image and selection are unchanged; the request may have been billed. Do not retry immediately.",
+                );
+        toast.error(message);
+        return;
+      }
+      const restored = new Image();
+      restored.src = `data:image/png;base64,${result.image}`;
+      await restored.decode();
+      pc.clearRect(0, 0, patch.width, patch.height);
+      pc.drawImage(restored, 0, 0, patch.width, patch.height);
+      const output = pc.getImageData(0, 0, patch.width, patch.height);
+      const current = ctx.getImageData(0, 0, c.width, c.height);
+      // Composite exact selection pixels only; every pixel outside stays original.
+      compositeRestoration(current, output, crop, rects);
+      remember();
+      ctx.putImageData(current, 0, 0);
+      setRects([]);
+      setDraft(null);
+      toast.success(
+        t(
+          "اكتمل الترميم؛ راجع النتيجة قبل اعتمادها",
+          "Restoration complete; review before approving",
+        ),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message.startsWith("حدد")
+          ? error.message
+          : t(
+              "تعذر إكمال الترميم؛ بقيت الصورة دون تغيير. لا تكرر الطلب مباشرة.",
+              "Could not complete restoration; image unchanged. Do not retry immediately.",
+            ),
+      );
+    } finally {
+      processing.current = false;
+      setAiBusy(false);
+    }
+  }
   async function approve() {
     const c = canvas.current;
     if (!c) return;
@@ -125,7 +223,7 @@ export function ImageStudio({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose();
+        if (!open && !locked) onClose();
       }}
     >
       <DialogContent dir={dir} className="max-h-[94dvh] w-[96vw] max-w-6xl overflow-y-auto">
@@ -133,31 +231,41 @@ export function ImageStudio({
         <DialogDescription>{file.name}</DialogDescription>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            type="button"
             variant={mode === "fill" ? "secondary" : "outline"}
+            disabled={locked}
             onClick={() => setMode("fill")}
           >
             {t("ملء من المحيط", "Surrounding fill")}
           </Button>
           <Button
+            type="button"
             variant={mode === "blur" ? "secondary" : "outline"}
+            disabled={locked}
             onClick={() => setMode("blur")}
           >
             {t("حجب لوني ناعم", "Soft color masking")}
           </Button>
-          <Button disabled={!rects.length || before} onClick={apply}>
+          <Button type="button" disabled={locked || !rects.length || before} onClick={apply}>
             <ScanLine />
             {t("تفعيل الحجب", "Apply redaction")} {rects.length || ""}
           </Button>
-          <Button variant="outline" disabled={!ready || before} onClick={enhance}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={locked || !ready || before}
+            onClick={enhance}
+          >
             <Sparkles />
             {t("تحسين الصورة", "Enhance")}
           </Button>
           <Button
+            type="button"
             size="icon"
             variant="outline"
             title={t("تراجع", "Undo")}
             aria-label={t("تراجع", "Undo")}
-            disabled={!undo || before}
+            disabled={locked || !undo || before}
             onClick={() => {
               const image = history.current.pop();
               if (image) canvas.current?.getContext("2d")?.putImageData(image, 0, 0);
@@ -168,11 +276,12 @@ export function ImageStudio({
             <Undo2 />
           </Button>
           <Button
+            type="button"
             size="icon"
             variant="outline"
             title={t("إعادة الصورة", "Reset image")}
             aria-label={t("إعادة الصورة", "Reset image")}
-            disabled={!ready || before}
+            disabled={locked || !ready || before}
             onClick={() => {
               remember();
               const original = source.current;
@@ -183,6 +292,7 @@ export function ImageStudio({
             <RotateCcw />
           </Button>
           <Button
+            type="button"
             size="icon"
             variant="outline"
             title={t("تكبير", "Zoom in")}
@@ -193,6 +303,7 @@ export function ImageStudio({
             <ZoomIn />
           </Button>
           <Button
+            type="button"
             size="icon"
             variant="outline"
             title={t("تصغير", "Zoom out")}
@@ -202,15 +313,68 @@ export function ImageStudio({
           >
             <ZoomOut />
           </Button>
-          <Button variant="outline" disabled={!rects.length} onClick={() => setRects([])}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={locked || !rects.length}
+            onClick={() => setRects([])}
+          >
             {t("مسح التحديد", "Clear selection")}
           </Button>
         </div>
+        <div className="space-y-2 rounded-md border p-3">
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "حدد الرقم كاملاً. يُحجب محلياً ثم يُرسل مقطع محيط فقط للترميم. لا تتغير المناطق خارج التحديد؛ راجع دقة النقوش قبل الرفع. المعالجة مدفوعة وقد تستغرق دقيقة أو أكثر.",
+              "Select the entire serial. It is redacted locally, then only a surrounding crop is sent. Pixels outside the selection stay unchanged. Review patterns before upload. Processing is billed and may take a minute or longer.",
+            )}
+          </p>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={consent}
+              disabled={locked}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            {t(
+              "أوافق على إرسال المقطع المحجوب إلى OpenAI عبر خدمة Lovable AI للترميم",
+              "I agree to send the redacted crop to OpenAI through Lovable AI for restoration",
+            )}
+          </label>
+          <Button
+            type="button"
+            disabled={locked || !ready || before || !rects.length || !consent}
+            onClick={() => void restoreSelection()}
+          >
+            <Sparkles />
+            {restoring
+              ? t("جارٍ الترميم…", "Restoring…")
+              : t("ترميم بالذكاء الاصطناعي", "AI restoration")}
+          </Button>
+          {restoring && (
+            <p role="status" className="text-sm">
+              {t(
+                "جارٍ ترميم التحديد؛ اترك النافذة مفتوحة حتى اكتمال المعالجة.",
+                "Restoring selection; keep this window open until processing completes.",
+              )}
+            </p>
+          )}
+        </div>
         <div className="flex gap-2">
-          <Button variant={before ? "secondary" : "ghost"} onClick={() => setBefore(true)}>
+          <Button
+            type="button"
+            variant={before ? "secondary" : "ghost"}
+            disabled={locked}
+            onClick={() => setBefore(true)}
+          >
             {t("قبل", "Before")}
           </Button>
-          <Button variant={!before ? "secondary" : "ghost"} onClick={() => setBefore(false)}>
+          <Button
+            type="button"
+            variant={!before ? "secondary" : "ghost"}
+            disabled={locked}
+            onClick={() => setBefore(false)}
+          >
             {t("بعد", "After")}
           </Button>
           <span className="self-center text-sm text-muted-foreground">
@@ -224,7 +388,7 @@ export function ImageStudio({
               className={`block h-auto w-full touch-none ${before ? "invisible" : "cursor-crosshair"}`}
               aria-label={t("تحديد مناطق الحجب", "Select redaction regions")}
               onPointerDown={(e) => {
-                if (before || busy || !ready) return;
+                if (before || locked || !ready) return;
                 start.current = point(e);
                 e.currentTarget.setPointerCapture(e.pointerId);
               }}
@@ -266,7 +430,7 @@ export function ImageStudio({
               ))}
           </div>
         </div>
-        <Button disabled={busy || !ready || before} onClick={() => void approve()}>
+        <Button type="button" disabled={locked || !ready || before} onClick={() => void approve()}>
           <Upload />
           {busy ? t("جارٍ الرفع…", "Uploading…") : t("اعتماد ورفع الصورة", "Approve & Upload")}
         </Button>
