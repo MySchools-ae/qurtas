@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, linkOptions, useRouterState } from "@tanstack/react-router";
+import { Link, linkOptions, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpLeft,
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
   IdCard,
   LogOut,
   Menu,
+  Search,
   Shapes,
   Store,
   X,
@@ -98,6 +99,15 @@ export function isVisitorNavigationActive(pathname: string, key: VisitorNavigati
 export function PublicNavigation() {
   const { dir, isAr, t } = useLang();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const searchQuery = useRouterState({
+    select: (state) => {
+      const q = state.location.search["q"];
+      return typeof q === "string" ? q : "";
+    },
+  });
+  const navigate = useNavigate();
+  const [query, setQuery] = useState(searchQuery);
+  useEffect(() => setQuery(searchQuery), [searchQuery]);
   const [open, setOpen] = useState(false);
   const NavArrow = isAr ? ArrowUpLeft : ArrowUpRight;
   const { data: user } = useSessionUser();
@@ -241,6 +251,33 @@ export function PublicNavigation() {
               <SiteLogo className="h-10" />
             </Link>
           </div>
+          <form
+            role="search"
+            aria-label={t("البحث في قرطاس", "Search Qurtas")}
+            className="relative order-last w-full min-w-0 md:order-none md:w-auto md:max-w-md md:flex-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const q = query.trim();
+              if (q) void navigate({ to: "/search", search: { q } });
+            }}
+          >
+            <input
+              type="search"
+              name="q"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={t("البحث في قرطاس", "Search Qurtas")}
+              placeholder={t("أخبرني عن ماذا تبحث ؟", "Tell me, what are you looking for?")}
+              className="h-9 w-full rounded-full border border-gold/40 bg-card pe-11 ps-4 text-sm outline-hidden transition-shadow placeholder:text-muted-foreground focus-visible:border-gold focus-visible:ring-3 focus-visible:ring-gold/25"
+            />
+            <button
+              type="submit"
+              aria-label={t("ابحث", "Search")}
+              className="absolute inset-y-1 end-1 grid w-8 place-items-center rounded-full bg-gold text-primary-foreground transition-colors hover:bg-gold/90"
+            >
+              <Search className="size-4" />
+            </button>
+          </form>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <CartButton />
             <CurrencySelect compact />
