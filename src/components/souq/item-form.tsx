@@ -236,6 +236,7 @@ export function ItemForm({
           <Input
             aria-label={t("البادئة", "Prefix")}
             dir="ltr"
+            style={{ unicodeBidi: "bidi-override" }}
             maxLength={100}
             value={value.prefix ?? ""}
             onChange={(e) => change("prefix", e.target.value)}

@@ -119,7 +119,7 @@ export function MarketCard({
         >
           {item.prefix?.trim() ? (
             <span dir="ltr" className="inline-flex max-w-full items-baseline gap-x-[0.25em]">
-              <bdi data-testid="market-serial-prefix" dir="auto">{item.prefix.trim()}</bdi>
+              <bdi data-testid="market-serial-prefix" dir="ltr" style={{ unicodeBidi: "bidi-override" }}>{item.prefix.trim()}</bdi>
               {" "}
               <bdi data-testid="market-serial-number" dir="ltr">{item.serial.trim()}</bdi>
             </span>
