@@ -48,6 +48,16 @@ describe("Sold market card prices", () => {
     expect(screen.getByTestId("market-serial").textContent).toBe("123456");
   });
 
+  it("omits unavailable serial and grade instead of displaying dashes", () => {
+    render(<MarketCard item={{ ...item, prefix: "", serial: "  " }} note={note}
+      country={undefined} headlines={[]} grades={[]} conditions={[]}
+      onAdd={() => {}} onVisit={() => {}} />);
+    expect(screen.queryByTestId("market-serial")).not.toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+    expect(screen.getByText("1973")).toBeInTheDocument();
+    expect(screen.getByText("1a")).toBeInTheDocument();
+  });
+
   it("isolates an Arabic prefix from the serial so it stays on the left", () => {
     render(<MarketCard item={{ ...item, prefix: "أ 5", serial: "701529" }} note={note}
       country={undefined} headlines={[]} grades={[]} conditions={[]}

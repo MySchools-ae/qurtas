@@ -24,6 +24,7 @@ import type { Country } from "@/lib/geography";
 import { countryName } from "@/lib/geography";
 import { noteImages } from "@/lib/qurtapedia";
 import { conditionTone, mergeConditionGuide, type ConditionGuideEntry } from "@/lib/condition-guide";
+import { hasDisplayContent } from "@/lib/display-content";
 
 export { ConditionIcon } from "./condition-icon";
 
@@ -83,28 +84,30 @@ export function MarketCard({
       <MarketImage
         images={images}
         label={name}
-        description={lang === "en" ? item.description_en : ""}
+        description={lang === "en" && hasDisplayContent(item.description_en) ? item.description_en : ""}
         admin={admin}
         sold={item.sold}
         displayOnly={item.is_demo}
         onVisit={onVisit}
       />
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-center gap-2 text-sm">
-          {country && (
+        {country && (
+          <div className="flex items-center gap-2 text-sm">
             <>
               <CountryFlag country={country} />
               <span>{countryName(country, lang)}</span>
             </>
-          )}
-        </div>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-lg font-semibold">{note.year_released}</span>
-          <span dir="ltr" className="text-2xl font-extrabold">
+          </div>
+        )}
+        {(hasDisplayContent(note.year_released) || hasDisplayContent(note.pick_id)) && (
+          <div className="flex items-baseline justify-between gap-2">
+          {hasDisplayContent(note.year_released) && <span className="text-lg font-semibold">{note.year_released}</span>}
+          {hasDisplayContent(note.pick_id) && <span dir="ltr" className="text-2xl font-extrabold">
             {note.pick_id}
-          </span>
-        </div>
-        <p
+          </span>}
+          </div>
+        )}
+        {hasDisplayContent(serialNumberLine(item)) && <p
           data-testid="market-serial"
           className={`souq-serial ${/^#[0-9a-fA-F]{6}$/.test(item.serial_color) ? "serial-custom" : `serial-${item.serial_color}`} min-h-6 break-all text-center font-semibold`}
           style={
@@ -121,15 +124,15 @@ export function MarketCard({
               <bdi data-testid="market-serial-number" dir="ltr">{item.serial.trim()}</bdi>
             </span>
           ) : (
-            serialNumberLine(item) || "—"
+            serialNumberLine(item)
           )}
-        </p>
-        <div className="group/grade relative min-h-6 text-center">
+        </p>}
+        {hasDisplayContent(grade?.code) && <div className="group/grade relative min-h-6 text-center">
           <p
             className={`font-bold text-gold ${gradeSummary ? "cursor-help" : ""}`}
             tabIndex={gradeSummary ? 0 : undefined}
           >
-            {grade?.code || "—"}
+            {grade?.code}
           </p>
           {gradeSummary && (
             <div
@@ -139,7 +142,7 @@ export function MarketCard({
               {gradeSummary}
             </div>
           )}
-        </div>
+        </div>}
         {(grade?.pmg_scale || grade?.qurtas_scale) && (
           <p className="-mt-2 flex flex-wrap items-center justify-center gap-x-2 text-center text-[11px] leading-4 text-muted-foreground">
             {grade.pmg_scale && <span dir="ltr">{grade.pmg_scale}</span>}
@@ -151,7 +154,7 @@ export function MarketCard({
             {grade.qurtas_scale && <span dir="ltr">{grade.qurtas_scale}</span>}
           </p>
         )}
-        <TooltipProvider>
+        {conditions.some((c) => item.condition_ids.includes(c.id)) && <TooltipProvider>
           <div className="flex min-h-7 flex-wrap justify-center gap-2">
             {conditions
               .filter((c) => item.condition_ids.includes(c.id))
@@ -175,7 +178,7 @@ export function MarketCard({
                 </Tooltip>
               ))}
           </div>
-        </TooltipProvider>
+        </TooltipProvider>}
         <div data-testid="market-price-slot" className="mt-auto flex min-h-16 flex-col items-center justify-center border-t pt-3 text-center">
           {displayStatus ? (
             <span className="flex items-center gap-3 text-sm font-medium text-muted-foreground">

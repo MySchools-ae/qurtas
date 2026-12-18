@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
 import { ImageViewer } from "@/components/qurtapedia/image-viewer";
 import { SafeArticle } from "@/components/qurtapedia/safe-article";
+import { hasDisplayContent } from "@/lib/display-content";
 export const Route = createFileRoute("/qurtapedia/$slug")({
   validateSearch: (search): { from?: "souq" | "home" } => {
     const from = search["from"];
@@ -152,20 +153,16 @@ function Page() {
           [t("دار الطباعة", "Printer"), pick(n.printer, n.printer_en)],
           [t("نوع الإصدار", "Issue Type"), issueTypeLabel(n.issue_type, isAr, market.headlines)],
           [t("التواقيع", "Signatures"), pick(n.signatures_ar, n.signatures_en)],
-        ].map(([label, value, ltr]) => (
+        ].filter(([, value]) => hasDisplayContent(value)).map(([label, value, ltr]) => (
           <div key={String(label)}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-1 font-medium">
-              {value ? (
-                ltr ? (
+              {ltr ? (
                   <span dir="ltr" className="inline-block">
                     {value}
                   </span>
-                ) : (
-                  value
-                )
               ) : (
-                "—"
+                value
               )}
             </dd>
           </div>
@@ -180,7 +177,7 @@ function Page() {
         ],
         [t("الوصف التاريخي", "Historical Article"), pick(n.description_ar, n.description_en)],
       ].map(([label, content]) =>
-        content ? (
+        hasDisplayContent(content) && content ? (
           <section key={label} className="border-b py-6">
             <h2 className="mb-4 text-xl font-bold">{label}</h2>
             <SafeArticle html={content} />
