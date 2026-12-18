@@ -83,6 +83,14 @@ describe("QurtaPedia rules", () => {
     expect(issueTypeOptions(headlines, "", "ar")).toEqual([{ value: "Special issue", label: "إصدار خاص" }]);
     expect(issueTypeOptions(headlines, "", "en")).toEqual([{ value: "Special issue", label: "Special issue" }]);
   });
+  it("displays the managed Arabic issue type for an English stored value", () => {
+    const headlines = [{ name_ar: "اصدار للتداول", name_en: "Regular Issue" }];
+    expect(issueTypeLabel("Regular Issue", true, headlines)).toBe("اصدار للتداول");
+    expect(issueTypeLabel("Regular Issue", false, headlines)).toBe("Regular Issue");
+    expect(issueTypeLabel("اصدار للتداول", false, headlines)).toBe("Regular Issue");
+    expect(issueTypeLabel("Circulating", true, headlines)).toBe("اصدار للتداول");
+    expect(issueTypeLabel("Older custom issue", true, headlines)).toBe("Older custom issue");
+  });
   it("preserves existing issue types even when absent from current headlines", () => {
     expect(issueTypeOptions([], "Circulating", "ar")).toEqual([{ value: "Circulating", label: "إصدار للتداول" }]);
     expect(issueTypeOptions([{ name_ar: "للتداول", name_en: "Circulation" }], "Circulating", "ar"))

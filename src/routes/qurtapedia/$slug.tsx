@@ -150,7 +150,7 @@ function Page() {
           [t("الخامة", "Material"), pick(n.material_ar, n.material_en)],
           [t("الأبعاد", "Dimensions"), n.dimensions],
           [t("دار الطباعة", "Printer"), pick(n.printer, n.printer_en)],
-          [t("نوع الإصدار", "Issue Type"), issueTypeLabel(n.issue_type, isAr)],
+          [t("نوع الإصدار", "Issue Type"), issueTypeLabel(n.issue_type, isAr, market.headlines)],
           [t("التواقيع", "Signatures"), pick(n.signatures_ar, n.signatures_en)],
         ].map(([label, value, ltr]) => (
           <div key={String(label)}>

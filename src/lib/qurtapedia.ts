@@ -14,8 +14,17 @@ export const ISSUE_TYPE_OPTIONS = [
   { value: "Specimen", ar: "نموذج", en: "Specimen" },
   { value: "Proof", ar: "تجريبي", en: "Proof" },
 ] as const;
-export function issueTypeLabel(value: string | null | undefined, isAr: boolean): string {
+export function issueTypeLabel(
+  value: string | null | undefined,
+  isAr: boolean,
+  headlines: readonly Pick<SouqHeadline, "name_ar" | "name_en">[] = [],
+): string {
   if (!value) return "";
+  // Resolve the same managed bilingual labels used by the form, without rewriting stored text.
+  if (headlines.length) {
+    return issueTypeOptions(headlines, value, isAr ? "ar" : "en")
+      .find((option) => option.value === value)?.label || value;
+  }
   const found = ISSUE_TYPE_OPTIONS.find((item) => item.value === value);
   return found ? (isAr ? found.ar : found.en) : value;
 }
