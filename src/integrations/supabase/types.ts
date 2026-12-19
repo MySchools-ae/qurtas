@@ -1226,6 +1226,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_member: { Args: { _user_id: string }; Returns: boolean }
       member_balance: {
         Args: { p_account: string; p_member: string }
         Returns: number

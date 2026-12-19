@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { souqSchema } from "./souq";
 import { conditionIconKeys } from "./condition-guide";
+import { recordVisit } from "./souq-visits.server";
 async function readMarket(client: SupabaseClient<Database>, admin = false) {
   const itemsQuery = client
     .from("souq_items")
@@ -199,4 +200,12 @@ export const archiveSouqLookup = createServerFn({ method: "POST" })
       .single();
     if (r.error) throw new Error(r.error.message);
     return r.data;
+  });
+
+/** Public: the server identifies the visitor itself, so the browser sends only the item. */
+export const recordSouqVisitFn = createServerFn({ method: "POST" })
+  .inputValidator((v: unknown) => z.number().int().positive().parse(v))
+  .handler(async ({ data }) => {
+    await recordVisit(data);
+    return { ok: true };
   });

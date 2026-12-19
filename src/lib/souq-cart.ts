@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { recordSouqVisitFn } from "./souq.functions";
 import type { StoredCartEntry } from "./souq";
 
 export const CART_STORAGE_KEY = "qurtas-cart";
@@ -27,14 +27,7 @@ export function writeStoredCart(entries: StoredCartEntry[]) {
   } catch {}
 }
 
-/** Browser-only: counts one inspection per visitor per day through the visit RPC. */
+/** Browser-only: asks the server to count one inspection; the server decides who the visitor is. */
 export function recordSouqVisit(id: number) {
-  try {
-    let visitor = localStorage.getItem("qurtas-visitor");
-    if (!visitor) {
-      visitor = crypto.randomUUID();
-      localStorage.setItem("qurtas-visitor", visitor);
-    }
-    void supabase.rpc("record_souq_visit", { p_item: id, p_visitor: visitor }).then(() => {});
-  } catch {}
+  void recordSouqVisitFn({ data: id }).catch(() => {});
 }
