@@ -87,9 +87,9 @@ export function NoteDashboard({ notes, countries, headlines }: { notes: Banknote
           countries={countries}
           headlines={headlines}
           onCancel={() => setEditing(undefined)}
-          onSaved={() => {
+          onSaved={async () => {
+            await refresh();
             setEditing(undefined);
-            void refresh();
           }}
         />
       ) : (

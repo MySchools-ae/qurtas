@@ -40,7 +40,7 @@ export function NoteForm({
   note: Banknote | null;
   countries: Country[];
   headlines: SouqHeadline[];
-  onSaved: () => void;
+  onSaved: () => void | Promise<void>;
   onCancel: () => void;
 }) {
   const { dir, t, lang } = useLang();
@@ -155,8 +155,8 @@ export function NoteForm({
     setBusy(true);
     try {
       await save({ data: parsed.data });
+      await onSaved();
       toast.success(t("تم حفظ العملة", "Banknote saved"));
-      onSaved();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("تعذر الحفظ", "Could not save"));
     } finally {
