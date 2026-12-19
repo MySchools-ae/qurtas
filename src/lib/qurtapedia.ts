@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Tables } from "@/integrations/supabase/types";
-import { formatIsoToDmy, isValidIsoDate, isYearOnly, parseDmyToIso } from "./date";
+import { formatIsoToDmy, isIssueYearCopy, isValidIsoDate, isYearOnly, parseDmyToIso } from "./date";
 import { sortHeadlinesByName, type SouqHeadline } from "./souq";
 import { normalizeSearchText } from "./site-search";
 export type Banknote = Tables<"qurtapedias">;
@@ -245,7 +245,7 @@ export const noteSchema = z
     if (v.date_released) {
       return { ...v, date_released_text: formatIsoToDmy(v.date_released) };
     }
-    if (v.date_released_text) {
+    if (v.date_released_text && !isIssueYearCopy(v.date_released_text, v.year_released)) {
       const iso = parseDmyToIso(v.date_released_text);
       if (iso) return { ...v, date_released: iso, date_released_text: formatIsoToDmy(iso) };
       return { ...v, date_released: null, date_released_text: v.date_released_text };

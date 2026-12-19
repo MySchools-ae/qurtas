@@ -195,6 +195,12 @@ describe("QurtaPedia rules", () => {
     expect(displayBanknoteIssueDate({ date_released: null, year_released: 1973 })).toBe("");
     expect(displayBanknoteIssueDate({ date_released: null, date_released_text: "  ", year_released: 1973 })).toBe("");
   });
+  it("never keeps or shows the issue year as an issue date", () => {
+    expect(resolveBanknoteIssueDate("1979", 1979)).toEqual({ date_released: null, date_released_text: "" });
+    const parsed = noteSchema.parse({ ...valid, year_released: 1979, date_released: null, date_released_text: "1979" });
+    expect(parsed.date_released_text).toBe("");
+    expect(displayBanknoteIssueDate({ date_released: null, date_released_text: "1979", year_released: 1979 })).toBe("");
+  });
   it("keeps full dd/mm/yyyy issue dates when entered", () => {
     const resolved = resolveBanknoteIssueDate("19/05/1973", 1973);
     expect(resolved).toEqual({ date_released: "1973-05-19", date_released_text: "19/05/1973" });

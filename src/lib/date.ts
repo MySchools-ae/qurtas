@@ -58,12 +58,17 @@ export function dateToDmy(date: Date): string {
   return `${day}/${month}/${year}`;
 }
 
+export function isIssueYearCopy(text: string | null | undefined, yearReleased: number): boolean {
+  return !!text && text.trim() === String(yearReleased);
+}
+
 export function resolveBanknoteIssueDate(
   input: string,
-  _yearReleased: number,
+  yearReleased: number,
 ): { date_released: string | null; date_released_text: string } | null {
   const trimmed = input.trim();
-  if (!trimmed) {
+  // A bare repeat of the issue year is not an issue date: store it empty so it is not displayed.
+  if (!trimmed || isIssueYearCopy(trimmed, yearReleased)) {
     return { date_released: null, date_released_text: "" };
   }
   if (isYearOnly(trimmed)) return { date_released: null, date_released_text: trimmed };
@@ -78,6 +83,7 @@ export function displayBanknoteIssueDate(note: {
   year_released: number;
 }): string {
   if (note.date_released) return formatIsoToDmy(note.date_released);
+  if (isIssueYearCopy(note.date_released_text, note.year_released)) return "";
   if (note.date_released_text?.trim()) return note.date_released_text.trim();
   return "";
 }
