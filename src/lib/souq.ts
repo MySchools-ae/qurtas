@@ -103,6 +103,17 @@ export function profitMargin(sale: number, cost: number | null) {
   return { amount, percent: cost > 0 ? (amount / cost) * 100 : null };
 }
 /** Headlines in alphabetical order of the names shown in the current language. */
+export function initialHeadlineId(
+  current: number | null | undefined,
+  headlines: readonly Pick<SouqHeadline, "id" | "name_ar" | "name_en">[],
+): number | null {
+  if (current != null) return current;
+  const names = ["اصدار للتداول", "Regular Issue", "Circulating"].map(normalizeSearchText);
+  return headlines.find((headline) =>
+    [headline.name_ar, headline.name_en].some((name) => names.includes(normalizeSearchText(name))),
+  )?.id ?? null;
+}
+
 export function sortHeadlinesByName<T extends Pick<SouqHeadline, "name_ar" | "name_en">>(
   headlines: readonly T[],
   lang: "ar" | "en",

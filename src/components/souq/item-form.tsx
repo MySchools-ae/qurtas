@@ -20,6 +20,7 @@ import {
   salePrice,
   profitMargin,
   sortHeadlinesByName,
+  initialHeadlineId,
 } from "@/lib/souq";
 import type { Tables } from "@/integrations/supabase/types";
 import { splitKeywords } from "@/lib/site-search";
@@ -55,7 +56,7 @@ export function ItemForm({
     ...(item ? { id: item.id } : {}),
     qurtapedia_id: item?.qurtapedia_id ?? 0,
     order_code: item?.order_code ?? `SQ-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-    headline_id: item?.headline_id ?? null,
+    headline_id: initialHeadlineId(item?.headline_id, headlines),
     grade_id: item?.grade_id ?? null,
     condition_ids: item?.condition_ids ?? [],
     prefix: item?.prefix ?? "",

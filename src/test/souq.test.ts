@@ -9,6 +9,7 @@ import {
   gradeScaleLine,
   sortGradesByQurtas,
   sortHeadlinesByName,
+  initialHeadlineId,
   profitMargin,
   serialNumberLine,
 } from "@/lib/souq";
@@ -162,6 +163,21 @@ describe("Souq links with the homepage and encyclopedia", () => {
 });
 
 describe("Souq admin form rules", () => {
+  const managedHeadlines = [
+    { id: 8, name_ar: "نموذج", name_en: "Specimen" },
+    { id: 12, name_ar: "اصدار للتداول", name_en: "Regular Issue" },
+  ];
+  it("defaults an empty new or edited headline to the managed regular issue", () => {
+    expect(initialHeadlineId(undefined, managedHeadlines)).toBe(12);
+    expect(initialHeadlineId(null, managedHeadlines)).toBe(12);
+    expect(initialHeadlineId(null, [{ id: 7, name_ar: "إصدار للتداول", name_en: "" }])).toBe(7);
+  });
+  it("preserves the administrator's existing headline selection", () => {
+    expect(initialHeadlineId(8, managedHeadlines)).toBe(8);
+  });
+  it("does not invent a headline identifier if regular issue is unavailable", () => {
+    expect(initialHeadlineId(null, [managedHeadlines[0]!])).toBeNull();
+  });
   const headlines = [
     { name_ar: "نموذج", name_en: "Specimen" },
     { name_ar: "إصدار أول", name_en: "First issue" },
