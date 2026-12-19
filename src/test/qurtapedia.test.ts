@@ -179,19 +179,21 @@ describe("QurtaPedia rules", () => {
     expect(parseDmyToIso("31/02/2024")).toBe(null);
     expect(parseDmyToIso("1971-12-02")).toBe(null);
   });
-  it("copies issue year into issue date when issue date is left empty", () => {
+  it("keeps empty issue dates empty for encyclopedia and market details", () => {
     const resolved = resolveBanknoteIssueDate("", 1973);
-    expect(resolved).toEqual({ date_released: null, date_released_text: "1973" });
+    expect(resolved).toEqual({ date_released: null, date_released_text: "" });
     const parsed = noteSchema.parse({ ...valid, year_released: 1973, date_released: null });
     expect(parsed.date_released).toBe(null);
-    expect(parsed.date_released_text).toBe("1973");
+    expect(parsed.date_released_text).toBe("");
     expect(
       displayBanknoteIssueDate({
         date_released: parsed.date_released,
         date_released_text: parsed.date_released_text,
         year_released: parsed.year_released,
       }),
-    ).toBe("1973");
+    ).toBe("");
+    expect(displayBanknoteIssueDate({ date_released: null, year_released: 1973 })).toBe("");
+    expect(displayBanknoteIssueDate({ date_released: null, date_released_text: "  ", year_released: 1973 })).toBe("");
   });
   it("keeps full dd/mm/yyyy issue dates when entered", () => {
     const resolved = resolveBanknoteIssueDate("19/05/1973", 1973);

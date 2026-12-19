@@ -250,7 +250,7 @@ export const noteSchema = z
       if (iso) return { ...v, date_released: iso, date_released_text: formatIsoToDmy(iso) };
       return { ...v, date_released: null, date_released_text: v.date_released_text };
     }
-    return { ...v, date_released: null, date_released_text: String(v.year_released) };
+    return { ...v, date_released: null, date_released_text: "" };
   });
 export type NoteInput = z.infer<typeof noteSchema>;
 

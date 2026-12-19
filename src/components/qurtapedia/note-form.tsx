@@ -116,15 +116,12 @@ export function NoteForm({
     if (dateInput.trim() && !resolvedDate) {
       toast.error(
         t(
-          "أدخل تاريخ الإصدار بصيغة dd/mm/yyyy أو اتركه فارغاً لنسخ سنة الإصدار",
-          "Enter Issue Date in dd/mm/yyyy format or leave empty to copy Issue Year",
+          "أدخل تاريخ الإصدار بصيغة dd/mm/yyyy أو اتركه فارغاً لعدم عرضه",
+          "Enter Issue Date in dd/mm/yyyy format or leave empty to hide it",
         ),
       );
       setTab("basic");
       return;
-    }
-    if (!dateInput.trim() && resolvedDate) {
-      set("date_released_input", resolvedDate.date_released_text);
     }
     const { date_released_input: _ignored, ...restValues } = values;
     const raw: Record<string, unknown> = {

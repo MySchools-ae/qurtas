@@ -60,12 +60,11 @@ export function dateToDmy(date: Date): string {
 
 export function resolveBanknoteIssueDate(
   input: string,
-  yearReleased: number,
+  _yearReleased: number,
 ): { date_released: string | null; date_released_text: string } | null {
   const trimmed = input.trim();
   if (!trimmed) {
-    if (!Number.isInteger(yearReleased) || yearReleased < 1000 || yearReleased > 9999) return null;
-    return { date_released: null, date_released_text: String(yearReleased) };
+    return { date_released: null, date_released_text: "" };
   }
   if (isYearOnly(trimmed)) return { date_released: null, date_released_text: trimmed };
   const iso = parseDmyToIso(trimmed);
@@ -80,5 +79,5 @@ export function displayBanknoteIssueDate(note: {
 }): string {
   if (note.date_released) return formatIsoToDmy(note.date_released);
   if (note.date_released_text?.trim()) return note.date_released_text.trim();
-  return String(note.year_released);
+  return "";
 }
