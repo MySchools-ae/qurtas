@@ -30,6 +30,7 @@ import { Pagination } from "@/components/geography/pagination";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
+import { CardImages } from "@/components/qurtapedia/card-images";
 function optionalPositiveInteger(value: unknown): number | undefined {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -400,19 +401,8 @@ function Page() {
                   <ShoppingCart className="size-5" />
                 </Link>
               )}
+              <CardImages note={n} />
               <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} className="block">
-                {n.front_face ? (
-                  <img
-                    src={n.front_face}
-                    alt={n.q_id}
-                    loading="lazy"
-                    className="aspect-[2/1] w-full bg-muted object-contain p-3"
-                  />
-                ) : (
-                  <div className="flex aspect-[2/1] items-center justify-center bg-muted">
-                    <Image className="size-10 text-muted-foreground" />
-                  </div>
-                )}
                 <div className="space-y-2 p-4">
                   <h2 className="text-lg font-bold">
                     {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}

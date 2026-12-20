@@ -72,7 +72,7 @@ function Page() {
     writeStoredCart(addCartEntry(readStoredCart(), item));
     toast.success(t("أضيفت القطعة إلى العربة", "Added to your cart"));
   }
-  const [selected, setSelected] = useState<{ url: string; label: string } | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   const country = geography.countries.find((c) => c.id === n.country_id);
   const countryNotesCount = country
     ? notes.filter((item) => item.country_id === country.id).length
@@ -128,7 +128,7 @@ function Page() {
               variant="outline"
               className="h-auto w-full p-3"
               aria-label={t(`تكبير ${image.label}`, `Enlarge ${image.label}`)}
-              onClick={() => setSelected(image)}
+              onClick={() => setSelected(i)}
             >
               <img
                 src={image.url}
@@ -230,8 +230,8 @@ function Page() {
           </div>
         </section>
       )}
-      {selected && (
-        <ImageViewer url={selected.url} label={selected.label} onClose={() => setSelected(null)} />
+      {selected !== null && (
+        <ImageViewer images={images} initialIndex={selected} onClose={() => setSelected(null)} />
       )}
     </Shell>
   );
