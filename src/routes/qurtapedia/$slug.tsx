@@ -98,7 +98,7 @@ function Page() {
         )}
       </Button>
       <header
-        className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/40 bg-card p-5 shadow-sm sm:p-6"
+        className="mb-7 mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border border-gold/40 bg-card p-5 shadow-sm sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]"
         data-testid="banknote-header-card"
       >
         <div className="min-w-0">
@@ -111,7 +111,14 @@ function Page() {
             </span>
           </p>
         </div>
+        {country && pick(country.political_name_ar, country.political_name_en) && (
+          <p className="col-span-2 row-start-2 text-center text-3xl font-bold text-gold lg:col-span-1 lg:col-start-2 lg:row-start-1"
+            data-testid="banknote-political-name">
+            {pick(country.political_name_ar, country.political_name_en)}
+          </p>
+        )}
         {country && (
+          <div className="col-start-2 row-start-1 justify-self-end lg:col-start-3">
           <CountryIdentityBadges
             country={country}
             continents={geography.continents}
@@ -119,6 +126,7 @@ function Page() {
             notesCount={countryNotesCount}
             showBanknotesLink
           />
+          </div>
         )}
       </header>
       <div className="grid gap-5 md:grid-cols-2">
