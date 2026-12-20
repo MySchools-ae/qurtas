@@ -82,6 +82,7 @@ function Page() {
     return derived ? String(derived) : "";
   }
   const pickedBySearch = useRef(false);
+  const [activeImageNote, setActiveImageNote] = useState<number | null>(null);
   const [search, setSearch] = useState(""),
     [country, setCountry] = useState(initialSearch.country ? String(initialSearch.country) : ""),
     [continent, setContinent] = useState(
@@ -401,7 +402,7 @@ function Page() {
                   <ShoppingCart className="size-5" />
                 </Link>
               )}
-              <CardImages note={n} />
+              <CardImages note={n} active={activeImageNote === n.id} onActivate={() => setActiveImageNote(n.id)} />
               <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} className="block">
                 <div className="space-y-2 p-4">
                   <h2 className="text-lg font-bold">

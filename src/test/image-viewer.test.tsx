@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ImageViewer } from "@/components/qurtapedia/image-viewer";
 import { ImageDots } from "@/components/qurtapedia/image-dots";
+import { CardImages } from "@/components/qurtapedia/card-images";
 
 const images = [
   { url: "/front.png", label: "الوجه الأمامي" },
@@ -11,6 +12,23 @@ const images = [
 ];
 afterEach(cleanup);
 describe("استعراض الصور", () => {
+  it("يعرض الوجه الأمامي عند الانتقال إلى عملة أخرى", () => {
+    const note = { q_id: "TEST", front_face: "/front.png", back_face: "/back.png", additional_images: [] };
+    const { rerender } = render(<CardImages note={note} active />);
+    fireEvent.click(screen.getByRole("button", { name: "عرض الوجه الخلفي" }));
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/back.png");
+    rerender(<CardImages note={note} active={false} />);
+    expect(screen.getByRole("img")).toHaveAttribute("src", "/front.png");
+  });
+  it("يتيح تعطيل أداة اليد بعد التكبير", () => {
+    render(<ImageViewer images={images} onClose={() => {}} />);
+    const hand = screen.getByRole("button", { name: "تحريك الصورة بالسحب" });
+    expect(hand).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /^تكبير$/ }));
+    expect(hand).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(hand);
+    expect(hand).toHaveAttribute("aria-pressed", "false");
+  });
   it("يعيد التكبير إلى 100% عند الانتقال بالسهم والنقطة ولوحة المفاتيح", () => {
     render(<ImageViewer images={images} initialIndex={1} onClose={() => {}} />);
     expect(screen.getByRole("img")).toHaveAttribute("src", "/back.png");
