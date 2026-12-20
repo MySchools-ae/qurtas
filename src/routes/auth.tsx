@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { SiteLogo } from "@/components/site-logo";
 import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
@@ -29,6 +29,7 @@ function Auth() {
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [remember, setRememberMe] = useState(true);
@@ -128,20 +129,35 @@ function Auth() {
             />
           </label>
           {mode !== "forgot" && (
-            <label className="grid gap-2 text-sm">
-              {t("كلمة المرور", "Password")}
-              <Input
-                id="password"
-                name="password"
-                dir="ltr"
-                type="password"
-                required
-                minLength={8}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
+            <div className="grid gap-2 text-sm">
+              <label htmlFor="password">{t("كلمة المرور", "Password")}</label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  dir="ltr"
+                  type={showPassword ? "text" : "password"}
+                  className="pr-12"
+                  required
+                  minLength={8}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full"
+                  aria-label={showPassword ? t("إخفاء كلمة المرور", "Hide password") : t("إظهار كلمة المرور", "Show password")}
+                  aria-pressed={showPassword}
+                  aria-controls="password"
+                  onClick={() => setShowPassword((shown) => !shown)}
+                >
+                  {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                </Button>
+              </div>
+            </div>
           )}
           {mode !== "forgot" && (
             <label className="flex items-center gap-2 text-sm">
@@ -181,6 +197,7 @@ function Auth() {
             variant="link"
             onClick={() => {
               setMode(mode === "forgot" ? "login" : "forgot");
+              setShowPassword(false);
               setMessage("");
             }}
           >
