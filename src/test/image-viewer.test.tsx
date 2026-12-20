@@ -17,6 +17,7 @@ describe("استعراض الصور", () => {
     const { rerender } = render(<CardImages note={note} active />);
     fireEvent.click(screen.getByRole("button", { name: "عرض الوجه الخلفي" }));
     expect(screen.getByRole("img")).toHaveAttribute("src", "/back.png");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     rerender(<CardImages note={note} active={false} />);
     expect(screen.getByRole("img")).toHaveAttribute("src", "/front.png");
   });

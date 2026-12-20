@@ -403,7 +403,9 @@ function Page() {
                 </Link>
               )}
               <CardImages note={n} active={activeImageNote === n.id} onActivate={() => setActiveImageNote(n.id)} />
-              <Link to="/qurtapedia/$slug" params={{ slug: n.slug }} className="block">
+              <Link to="/qurtapedia/$slug" params={{ slug: n.slug }}
+                aria-label={t(`عرض تفاصيل ${n.q_id}`, `View ${n.q_id} details`)}
+                className="block after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-gold">
                 <div className="space-y-2 p-4">
                   <h2 className="text-lg font-bold">
                     {pick(n.name_ar, n.name_en) || `${n.denomination} ${pick(n.unit_ar, n.unit_en)}`}
