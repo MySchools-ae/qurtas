@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteLogo } from "@/components/site-logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useServerFn } from "@tanstack/react-start";
 import { signInWithMemberNo } from "@/lib/membership.functions";
-import { setRemember } from "@/lib/remember";
+import { clearRememberedIdentifier, rememberedLogin, setRemember } from "@/lib/remember";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -34,6 +34,11 @@ function Auth() {
   const [remember, setRememberMe] = useState(true);
   const byMemberNo = useServerFn(signInWithMemberNo);
   const router = useRouter();
+  useEffect(() => {
+    const saved = rememberedLogin();
+    setRememberMe(saved.remember);
+    setEmail((current) => current || saved.identifier);
+  }, []);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -65,7 +70,7 @@ function Auth() {
           });
           if (error) throw error;
         }
-        setRemember(remember);
+        setRemember(remember, id);
         await openAccount();
       }
     } catch {
@@ -111,12 +116,14 @@ function Auth() {
               ? t("البريد الإلكتروني", "Email")
               : t("البريد الإلكتروني أو رقم العضوية", "Email or membership number")}
             <Input
+              id="username"
+              name={mode === "forgot" ? "email" : "username"}
               dir="ltr"
               type={mode === "forgot" ? "email" : "text"}
               required
               maxLength={255}
               value={email}
-              autoComplete="username"
+              autoComplete={mode === "forgot" ? "email" : "username"}
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
@@ -124,6 +131,8 @@ function Auth() {
             <label className="grid gap-2 text-sm">
               {t("كلمة المرور", "Password")}
               <Input
+                id="password"
+                name="password"
                 dir="ltr"
                 type="password"
                 required
@@ -136,9 +145,20 @@ function Auth() {
           )}
           {mode !== "forgot" && (
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={remember} onCheckedChange={(v) => setRememberMe(v === true)} />
+              <Checkbox checked={remember} onCheckedChange={(v) => {
+                setRememberMe(v === true);
+                if (v !== true) clearRememberedIdentifier();
+              }} />
               {t("تذكرني", "Remember me")}
             </label>
+          )}
+          {mode === "login" && (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "يتذكر الموقع البريد أو رقم العضوية ويبقيك مسجلاً. حفظ كلمة المرور وتعبئتها من إعدادات متصفحك.",
+                "The site remembers your email or membership number and keeps you signed in. Password saving and autofill are managed by your browser.",
+              )}
+            </p>
           )}
           {message && (
             <p role="status" className="rounded-md border bg-muted p-3 text-sm leading-relaxed">
