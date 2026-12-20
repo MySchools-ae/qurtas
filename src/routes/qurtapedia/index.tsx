@@ -25,6 +25,7 @@ import { matchesNoteFilters, sortNotesByPickId } from "@/lib/qurtapedia";
 import { countriesForContinent } from "@/lib/home";
 import { Shell } from "@/components/geography/shell";
 import { CountrySelect } from "@/components/geography/country-select";
+import { ContinentSelect } from "@/components/geography/continent-select";
 import { CountryIdentityBadges } from "@/components/geography/country-identity-badges";
 import { Pagination } from "@/components/geography/pagination";
 import { Input } from "@/components/ui/input";
@@ -174,26 +175,18 @@ function Page() {
             }}
           />
         </div>
-        <select
-          className="filter-control"
-          aria-label={t("تصفية القارة", "Filter continent")}
+        <ContinentSelect
+          continents={geography.continents}
+          allLabel={t("جميع القارات والتجمعات", "All continents & groups")}
           value={continent}
-          onChange={(e) => {
-            const nextContinent = e.target.value;
+          onChange={(nextContinent) => {
             pickedBySearch.current = false;
             setContinent(nextContinent);
             setCountry("");
             setPage(1);
             syncRouteSearch("", nextContinent);
           }}
-        >
-          <option value="">{t("جميع القارات والتجمعات", "All continents & groups")}</option>
-          {geography.continents.map((c) => (
-            <option key={c.id} value={c.id}>
-              {pick(c.name_ar, c.name_en)}
-            </option>
-          ))}
-        </select>
+        />
         <CountrySelect
           variant="filter"
           className="min-w-48"

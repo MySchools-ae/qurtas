@@ -8,6 +8,7 @@ import { HomeFooter } from "@/components/home/home-footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CountrySelect } from "@/components/geography/country-select";
+import { ContinentSelect } from "@/components/geography/continent-select";
 import { Pagination } from "@/components/geography/pagination";
 import { publicSouqOptions } from "@/lib/souq.queries";
 import { publicNotesOptions } from "@/lib/qurtapedia.queries";
@@ -139,19 +140,12 @@ export function MarketPage() {
         </div>
         <div className="border-y py-4">
           <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto_auto]">
-            <select
-              className="filter-control min-w-0"
-              aria-label={t("تصفية القارة", "Filter continent")}
+            <ContinentSelect
+              continents={geography.continents}
+              allLabel={t("كل القارات والتجمعات", "All continents & groups")}
               value={draft.continent}
-              onChange={(e) => change("continent", e.target.value)}
-            >
-              <option value="">{t("كل القارات والتجمعات", "All continents & groups")}</option>
-              {geography.continents.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {pick(c.name_ar, c.name_en)}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => change("continent", next)}
+            />
             <CountrySelect
               countries={countriesForContinent(
                 geography.countries,
