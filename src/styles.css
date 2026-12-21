@@ -1040,3 +1040,27 @@ button.condition-badge:hover {
 [data-tier="gold"] { --tier: #b68a35; --tier-ink: #221803; }
 [data-tier="permanent"] { --tier: #b68a35; --tier-ink: #221803; }
 [data-tier="permanent_plus"] { --tier: #b68a35; --tier-ink: #221803; }
+
+/* Policy editor and visitor pages share safe, theme-aware formatting. */
+.policy-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin-block: 1.25rem;
+}
+.policy-content a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.policy-content s {
+  text-decoration: line-through;
+}
+.policy-content blockquote {
+  border-inline-start: 3px solid var(--gold);
+  padding-inline-start: 1rem;
+}
+.policy-content .ProseMirror-selectednode {
+  outline: 2px solid var(--gold);
+}

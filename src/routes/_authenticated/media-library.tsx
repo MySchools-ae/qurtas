@@ -2,6 +2,8 @@ import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-route
 import { siteMediaOptions } from "@/lib/site-media.queries";
 import { parseLibrarySearch } from "@/lib/site-media";
 import { MediaLibrary } from "@/components/media/media-library";
+import { PoliciesManager } from "@/components/policies/policies-manager";
+import { adminPoliciesOptions } from "@/lib/site-policies.queries";
 
 export const Route = createFileRoute("/_authenticated/media-library")({
   validateSearch: parseLibrarySearch,
@@ -18,12 +20,20 @@ export const Route = createFileRoute("/_authenticated/media-library")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(siteMediaOptions),
+  loaderDeps: ({ search }) => ({ tab: search.tab }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(siteMediaOptions);
+    if (deps.tab === "policies") await context.queryClient.ensureQueryData(adminPoliciesOptions);
+  },
   errorComponent: ({ error }: ErrorComponentProps) => (
     <p className="p-8 text-center text-sm text-destructive">
       {error instanceof Error ? error.message : "تعذر تحميل المكتبة"}
     </p>
   ),
   notFoundComponent: () => <p className="p-8 text-center text-sm">الصفحة غير متاحة</p>,
-  component: MediaLibrary,
+  component: MediaWorkspace,
 });
+
+function MediaWorkspace() {
+  return Route.useSearch().tab === "policies" ? <PoliciesManager /> : <MediaLibrary />;
+}

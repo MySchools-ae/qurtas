@@ -46,6 +46,7 @@ import {
   type SiteMedia,
 } from "@/lib/site-media";
 import { siteMediaOptions } from "@/lib/site-media.queries";
+import { MediaTabs } from "@/components/policies/media-tabs";
 
 const route = getRouteApi("/_authenticated/media-library");
 const BASE_URL = import.meta.env["VITE_SUPABASE_URL"] as string;
@@ -316,6 +317,7 @@ export function MediaLibrary() {
 
   return (
     <Shell active="media">
+      <MediaTabs />
       <input
         ref={input}
         type="file"

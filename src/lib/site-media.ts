@@ -101,6 +101,8 @@ export function pageOf<T>(rows: readonly T[], page: number, size = LIBRARY_PAGE_
 }
 
 export type LibrarySearch = {
+  tab?: "policies";
+  policy?: string;
   source?: MediaSource;
   kind?: MediaKind;
   view?: "table";
@@ -109,6 +111,12 @@ export type LibrarySearch = {
 
 export function parseLibrarySearch(search: Record<string, unknown>): LibrarySearch {
   const out: LibrarySearch = {};
+  if (search["tab"] === "policies") out.tab = "policies";
+  if (
+    typeof search["policy"] === "string" &&
+    ["terms", "returns", "support", "privacy"].includes(search["policy"])
+  )
+    out.policy = search["policy"];
   const source = search["source"];
   if (source === "general" || source === "geography" || source === "qurtas") out.source = source;
   const kind = search["kind"];

@@ -573,6 +573,7 @@ export type Database = {
           last_warning_sent_at: string | null
           member_no: string
           phone: string
+          preferred_language: string
           tier_level: number
           tier_upgraded_at: string
           warnings_sent: number
@@ -592,6 +593,7 @@ export type Database = {
           last_warning_sent_at?: string | null
           member_no: string
           phone?: string
+          preferred_language?: string
           tier_level?: number
           tier_upgraded_at?: string
           warnings_sent?: number
@@ -610,6 +612,7 @@ export type Database = {
           last_warning_sent_at?: string | null
           member_no?: string
           phone?: string
+          preferred_language?: string
           tier_level?: number
           tier_upgraded_at?: string
           warnings_sent?: number
@@ -856,6 +859,43 @@ export type Database = {
           source_field?: string | null
           source_id?: number | null
           source_table?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      site_policies: {
+        Row: {
+          body_ar: string
+          body_en: string
+          description_ar: string
+          description_en: string
+          revision: number
+          slug: string
+          title_ar: string
+          title_en: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_ar?: string
+          body_en?: string
+          description_ar?: string
+          description_en?: string
+          revision?: number
+          slug: string
+          title_ar: string
+          title_en: string
+          updated_at?: string
+        }
+        Update: {
+          body_ar?: string
+          body_en?: string
+          description_ar?: string
+          description_en?: string
+          revision?: number
+          slug?: string
+          title_ar?: string
+          title_en?: string
           updated_at?: string
         }
         Relationships: []

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type Lang = "ar" | "en";
 export const LANG_STORAGE_KEY = "qurtas_lang";
@@ -64,6 +65,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   function setLang(next: Lang) {
     setLangState(next);
     applyDocumentLang(next);
+    void supabase.auth
+      .getUser()
+      .then(async ({ data }) => {
+        if (!data.user) return;
+        const result = await supabase
+          .from("profiles")
+          .update({ preferred_language: next })
+          .eq("id", data.user.id);
+        if (result.error) console.warn("Could not save member language preference");
+      })
+      .catch(() => {});
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, next);
     } catch {
