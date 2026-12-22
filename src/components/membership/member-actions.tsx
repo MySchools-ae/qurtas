@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, Pencil, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
+import { BadgeCheck, Eye, Pencil, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,19 +19,24 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLang } from "@/lib/i18n";
-import { memberStatus, tierName, type Tier } from "@/lib/membership";
+import { MEMBER_REMINDER_AR, MEMBER_REMINDER_EN, memberStatus, tierName, type Tier } from "@/lib/membership";
 import { DateInput } from "@/components/ui/date-input";
 import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
 import {
   approveMember,
+  getAdminMemberPreview,
   deleteMember,
   setMemberActive,
   updateMember,
   type AdminMember,
 } from "@/lib/membership.functions";
 
+import { MemberDashboardContent } from "./member-dashboard";
+
 export function MemberActions({ member, tiers }: { member: AdminMember; tiers: Tier[] }) {
   const { t } = useLang();
+  const [reminder, setReminder] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const queryClient = useQueryClient();
@@ -63,7 +68,7 @@ export function MemberActions({ member, tiers }: { member: AdminMember; tiers: T
     : undefined;
   return (
     <div className="flex items-center gap-1">
-      {member.approved_at === null && (
+      {member.approved_at === null && member.email_verified && (
         <Button
           size="sm"
           className="bg-join text-join-foreground hover:bg-join/90"
@@ -75,6 +80,8 @@ export function MemberActions({ member, tiers }: { member: AdminMember; tiers: T
           {t("اعتماد", "Approve")}
         </Button>
       )}
+      <Button size="icon" variant="ghost" aria-label={t(`معاينة حساب العضو ${member.member_no}`, `Preview member ${member.member_no}`)} onClick={() => setPreview(true)}><Eye /></Button>
+      {!member.email_verified && <Button size="sm" variant="outline" aria-label={t(`معاينة تذكير العضو ${member.member_no}`, `Preview reminder for ${member.member_no}`)} onClick={() => setReminder(true)}>{t("إرسال تذكير", "Send reminder")}</Button>}
       <Button
         size="icon"
         variant="ghost"
@@ -107,6 +114,8 @@ export function MemberActions({ member, tiers }: { member: AdminMember; tiers: T
       >
         <Trash2 />
       </Button>
+      {reminder && <ReminderDialog member={member} onClose={() => setReminder(false)} />}
+      {preview && <MemberPreviewDialog member={member} onClose={() => setPreview(false)} />}
       {editing && <MemberEditDialog member={member} tiers={tiers} onClose={() => setEditing(false)} />}
       {deleting && <DeleteMemberDialog member={member} onClose={() => setDeleting(false)} />}
     </div>
@@ -267,4 +276,16 @@ function DeleteMemberDialog({ member, onClose }: { member: AdminMember; onClose:
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+function MemberPreviewDialog({ member, onClose }: { member: AdminMember; onClose: () => void }) {
+  const { t, dir } = useLang();
+  const fetchPreview = useServerFn(getAdminMemberPreview);
+  const { data, isPending, isError } = useQuery({ queryKey: ["membership", "preview", member.id], queryFn: () => fetchPreview({ data: { member: member.id } }) });
+  return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent dir={dir} className="max-h-[90vh] overflow-y-auto sm:max-w-5xl"><DialogHeader><DialogTitle>{t("معاينة حساب العضو", "Member account preview")}</DialogTitle><DialogDescription>{t(`أنت تعاين الآن حساب العضو: ${member.full_name || member.member_no} — للقراءة فقط، دون تغيير جلسة الدخول.`, `You are previewing: ${member.full_name || member.member_no} — read only, without changing your session.`)}</DialogDescription></DialogHeader>{isPending && <p>{t("جارٍ التحميل…", "Loading…")}</p>}{isError && <p role="alert">{t("تعذر تحميل المعاينة", "Could not load preview")}</p>}{data && <MemberDashboardContent data={data} preview />}</DialogContent></Dialog>;
+}
+
+function ReminderDialog({ member, onClose }: { member: AdminMember; onClose: () => void }) {
+  const { t, dir } = useLang();
+  return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent dir={dir}><DialogHeader><DialogTitle>{t("معاينة تذكير تأكيد البريد", "Email confirmation reminder preview")}</DialogTitle><DialogDescription>{member.email}</DialogDescription></DialogHeader><div dir="rtl" className="whitespace-pre-line rounded-xl bg-gold/15 p-4 text-sm leading-relaxed">{MEMBER_REMINDER_AR}</div><div dir="ltr" className="whitespace-pre-line rounded-xl border p-4 text-sm leading-relaxed">{MEMBER_REMINDER_EN}</div><p className="text-xs text-muted-foreground">{t("هذه معاينة فقط. الإرسال والحذف بعد 30 يوماً لم يُفعّلا بعد؛ ينتظران إعداد نطاق بريد الإرسال.", "Preview only. Sending and deletion after 30 days are not enabled yet; they require a sender domain.")}</p><Button disabled>{t("إرسال التذكير — يتطلب إعداد البريد", "Send reminder — email setup required")}</Button></DialogContent></Dialog>;
 }

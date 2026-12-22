@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getRouteApi } from "@tanstack/react-router";
 import {
@@ -98,6 +98,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
   const { t, isAr } = useLang();
   const search = route.useSearch();
   const navigate = route.useNavigate();
+  const group = search.group === "pending" || search.group === "unconfirmed" ? search.group : "members";
   const q = search.q ?? "";
   const page = Math.max(1, search.page ?? 1);
   const sort = adminMemberSort(search.sort);
@@ -107,9 +108,8 @@ function Members({ tiers }: { tiers: Tier[] }) {
   const fetchMembers = useServerFn(getAdminMembers);
   const queryClient = useQueryClient();
   const { data, isPending, isError } = useQuery({
-    queryKey: ["membership", "admin", q, page, sort, direction],
-    queryFn: () => fetchMembers({ data: { search: q, page, sort, descending: direction === "desc" } }),
-    placeholderData: keepPreviousData,
+    queryKey: ["membership", "admin", q, page, sort, direction, group],
+    queryFn: () => fetchMembers({ data: { search: q, page, sort, group, descending: direction === "desc" } }),
   });
   const changeTier = useServerFn(setMemberTier);
   const tierMutation = useMutation({
@@ -128,17 +128,17 @@ function Members({ tiers }: { tiers: Tier[] }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = text.trim();
-    void navigate({ to: ".", search: { ...(value ? { q: value } : {}), sort, direction } });
+    void navigate({ to: ".", search: { group, ...(value ? { q: value } : {}), sort, direction } });
   }
   function go(target: number) {
     void navigate({
       to: ".",
-      search: { ...(q ? { q } : {}), ...(target > 1 ? { page: target } : {}), sort, direction },
+      search: { group, ...(q ? { q } : {}), ...(target > 1 ? { page: target } : {}), sort, direction },
     });
   }
   function sortBy(column: AdminMemberSort) {
     const nextDirection = sort === column && direction === "asc" ? "desc" : "asc";
-    void navigate({ to: ".", search: { ...(q ? { q } : {}), sort: column, direction: nextDirection } });
+    void navigate({ to: ".", search: { group, ...(q ? { q } : {}), sort: column, direction: nextDirection } });
   }
   const sortProps = { sort, direction, onSort: sortBy };
   return (
@@ -161,21 +161,24 @@ function Members({ tiers }: { tiers: Tier[] }) {
             <UserPlus />
             {t("إضافة عضو", "Add member")}
           </Button>
+          <Button variant="outline" aria-pressed={group === "members"} onClick={() => void navigate({ to: ".", search: { group: "members" } })}>{t("الأعضاء", "Members")} ({data?.counts.members ?? 0})</Button>
+          <Button className="border border-join/30 bg-join/10 text-foreground hover:bg-join/20" aria-pressed={group === "pending"} onClick={() => void navigate({ to: ".", search: { group: "pending" } })}>{t("انتظار الاعتماد", "Awaiting approval")} ({data?.counts.pending ?? 0})</Button>
+          <Button className="border border-destructive/30 bg-destructive/10 text-foreground hover:bg-destructive/20" aria-pressed={group === "unconfirmed"} onClick={() => void navigate({ to: ".", search: { group: "unconfirmed" } })}>{t("غير مؤكد", "Unconfirmed")} ({data?.counts.unconfirmed ?? 0})</Button>
           <Button className="bg-invite text-invite-foreground hover:bg-invite/90" onClick={() => setCreating("invite")}>
             <MailPlus />
             {t("دعوة للانضمام", "Invite to join")}
           </Button>
         </div>
       </div>
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className={`overflow-x-auto rounded-xl border ${group === "pending" ? "border-join/30 bg-join/10" : group === "unconfirmed" ? "border-destructive/30 bg-destructive/10" : "bg-card"}`}>
         <table className="w-full min-w-[1740px] text-xs" data-testid="members-table">
           <thead className="bg-muted text-[10px] text-muted-foreground">
             <tr>
               <SortableHeader {...sortProps} id="member_no" label={t("رقم العضوية", "Membership no.")} />
+              <SortableHeader {...sortProps} id="tier_level" label={t("المستوى", "Tier")} />
               <SortableHeader {...sortProps} id="member" label={t("العضو", "Member")} />
               <SortableHeader {...sortProps} id="email_verified" label={t("البريد المؤكد", "Email Verified")} />
               <SortableHeader {...sortProps} id="phone" label={t("رقم التواصل", "Contact number")} />
-              <SortableHeader {...sortProps} id="tier_level" label={t("المستوى", "Tier")} />
               <SortableHeader {...sortProps} id="total_spend" label={t("المشتريات", "Purchases")} />
               <SortableHeader {...sortProps} id="points" label="Q-Points" />
               <SortableHeader {...sortProps} id="wallet" label="Q-Account" />
@@ -184,6 +187,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
               <SortableHeader {...sortProps} id="last_activity_at" label={t("آخر نشاط", "Last activity")} />
               <SortableHeader {...sortProps} id="last_seen_at" label={t("آخر ظهور", "Last seen")} />
               <SortableHeader {...sortProps} id="status" label={t("الحالة", "Status")} />
+              {group !== "members" && <th className="p-3 text-start">{t("تاريخ تأكيد البريد", "Email confirmed on")}</th>}
               <th className="p-3 text-start">{t("الإجراءات", "Actions")}</th>
             </tr>
           </thead>
@@ -204,6 +208,27 @@ function Members({ tiers }: { tiers: Tier[] }) {
                       <Pencil />
                     </Button>
                   </span>
+                </td>
+                <td className="p-3">
+                  <Select
+                    value={String(m.tier_level)}
+                    onValueChange={(v) => tierMutation.mutate({ data: { member: m.id, level: Number(v) } })}
+                  >
+                    <SelectTrigger
+                      data-tier={tiers.find((tier) => tier.level === m.tier_level)?.color}
+                      className="w-16 border-transparent bg-tier text-xs font-bold text-tier-ink [&_svg]:text-tier-ink [&_svg]:opacity-80"
+                      aria-label={t(`مستوى العضو ${m.member_no}`, `Tier of member ${m.member_no}`)}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tiers.map((tier) => (
+                        <SelectItem key={tier.level} value={String(tier.level)}>
+                          {tier.code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </td>
                 <td className="p-3">
                   <span className="block font-semibold">{m.full_name || "—"}</span>
@@ -230,27 +255,6 @@ function Members({ tiers }: { tiers: Tier[] }) {
                   </span>
                 </td>
                 <td className="p-3">
-                  <Select
-                    value={String(m.tier_level)}
-                    onValueChange={(v) => tierMutation.mutate({ data: { member: m.id, level: Number(v) } })}
-                  >
-                    <SelectTrigger
-                      data-tier={tiers.find((tier) => tier.level === m.tier_level)?.color}
-                      className="w-36 border-transparent bg-tier text-xs font-bold text-tier-ink [&_svg]:text-tier-ink [&_svg]:opacity-80"
-                      aria-label={t(`مستوى العضو ${m.member_no}`, `Tier of member ${m.member_no}`)}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {tiers.map((tier) => (
-                        <SelectItem key={tier.level} value={String(tier.level)}>
-                          {t("المستوى", "Level")} {tier.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </td>
-                <td className="p-3">
                   <Money value={m.total_spend} />
                   <span className="block text-[10px] text-muted-foreground">
                     {m.purchases} {t("قطعة", "items")}
@@ -269,6 +273,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
                 <td className="p-3">
                   <StatusBadge status={memberStatus(m)} />
                 </td>
+                {group !== "members" && <td className="p-3">{m.email_confirmed_at ? formatDay(m.email_confirmed_at) : "—"}</td>}
                 <td className="p-3">
                   <MemberActions member={m} tiers={tiers} />
                 </td>
@@ -276,21 +281,21 @@ function Members({ tiers }: { tiers: Tier[] }) {
             ))}
             {data && !data.rows.length && (
               <tr>
-                <td colSpan={14} className="p-8 text-center text-muted-foreground">
+                <td colSpan={group === "members" ? 14 : 15} className="p-8 text-center text-muted-foreground">
                   {t("لا أعضاء مطابقون.", "No matching members.")}
                 </td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={14} className="p-8 text-center text-muted-foreground">
+                <td colSpan={group === "members" ? 14 : 15} className="p-8 text-center text-muted-foreground">
                   {t("جارٍ التحميل…", "Loading…")}
                 </td>
               </tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={14} className="p-8 text-center text-destructive">
+                <td colSpan={group === "members" ? 14 : 15} className="p-8 text-center text-destructive">
                   {t("تعذر تحميل الأعضاء.", "Could not load members.")}
                 </td>
               </tr>
@@ -298,6 +303,7 @@ function Members({ tiers }: { tiers: Tier[] }) {
           </tbody>
         </table>
       </div>
+      {group === "unconfirmed" && <p className="text-xs text-muted-foreground">{t("إرسال التذكير باللغتين وحذف الحساب بعد 30 يوماً من التذكير غير مفعّلين حتى إعداد نطاق بريد الإرسال. تأكيد البريد ينقل الحساب إلى انتظار الاعتماد.", "Bilingual reminders and deletion 30 days after a reminder are not enabled until a sender domain is configured. Email confirmation moves the account to awaiting approval.")}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className="text-muted-foreground">
           {t(`${data?.total ?? 0} عضو`, `${data?.total ?? 0} members`)} · {t("صفحة", "Page")} {page} / {pages}

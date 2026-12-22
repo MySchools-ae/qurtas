@@ -12,6 +12,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { signInWithMemberNo } from "@/lib/membership.functions";
 import { clearRememberedIdentifier, rememberedLogin, setRemember } from "@/lib/remember";
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): { confirmed?: string } => ({ ...((s["confirmed"] === "1" || s["confirmed"] === 1) ? { confirmed: "1" } : {}) }),
   head: () => ({
     meta: [
       { title: "تسجيل الدخول | قرطاس" },
@@ -35,6 +36,20 @@ function Auth() {
   const [remember, setRememberMe] = useState(true);
   const byMemberNo = useServerFn(signInWithMemberNo);
   const router = useRouter();
+  const { confirmed } = Route.useSearch();
+  useEffect(() => {
+    if (confirmed !== "1") return;
+    let cancelled = false;
+    const open = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!cancelled && data.user?.email_confirmed_at) await router.navigate({ to: "/my-membership" });
+    };
+    void open();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user.email_confirmed_at && !cancelled) void router.navigate({ to: "/my-membership" });
+    });
+    return () => { cancelled = true; data.subscription.unsubscribe(); };
+  }, [confirmed, router]);
   useEffect(() => {
     const saved = rememberedLogin();
     setRememberMe(saved.remember);

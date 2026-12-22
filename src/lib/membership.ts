@@ -200,3 +200,17 @@ export function inviteRedirectUrl(origin: string) {
   const live = host && host !== "localhost" && host !== "127.0.0.1" && !host.includes("preview--");
   return `${live ? origin : PUBLISHED_SITE}/reset-password`;
 }
+
+export type MemberDirectoryGroup = "members" | "pending" | "unconfirmed";
+export function memberDirectoryGroup(member: { email_verified: boolean; approved_at: string | null }): MemberDirectoryGroup {
+  if (!member.email_verified) return "unconfirmed";
+  return member.approved_at === null ? "pending" : "members";
+}
+/** Convenience check; the Auth lifecycle trigger enforces the same known-domain list. */
+export const DISPOSABLE_EMAIL_DOMAINS = ["tempmail.com", "10minutemail.com", "guerrillamail.com", "guerrillamail.net", "mailinator.com", "yopmail.com", "throwawaymail.com", "temp-mail.org"] as const;
+export function isDisposableEmail(email: string) {
+  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+  return (DISPOSABLE_EMAIL_DOMAINS as readonly string[]).includes(domain);
+}
+export const MEMBER_REMINDER_AR = "أخبرنا كيف لنا أن نساعدك؟\nلقد قمت بالتسجيل ولكنك لم تقم بتأكيد بريدك الإلكتروني !!\nافتح بريدك الإلكتروني واضغط على رسالة التأكيد.\nنحن في إنتظارك.\nبعد هذه الرسالة يبقى الحساب معلقاً لمدة 30 يوماً وبعدها سيقوم النظام بحذف الحساب ما لم تقم بتأكيد بريدك الإلكتروني.";
+export const MEMBER_REMINDER_EN = "Tell us how we can help you.\nYou registered but have not confirmed your email address!\nOpen your inbox and click the confirmation message.\nWe are waiting for you.\nAfter this reminder, your account remains pending for 30 days, then it will be deleted unless you confirm your email.";

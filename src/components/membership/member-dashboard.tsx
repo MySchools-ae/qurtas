@@ -13,7 +13,7 @@ import { useLang } from "@/lib/i18n";
 import { Money } from "@/components/storefront/money";
 import { couponLabel, LEDGER_LABELS, whatsappUrl } from "@/lib/checkout";
 import { formatMoney, useCurrency } from "@/lib/currency";
-import { updateMyProfile } from "@/lib/membership.functions";
+import { updateMyProfile, type getMyMembership } from "@/lib/membership.functions";
 import { myMembershipOptions } from "@/lib/membership.queries";
 import {
   activityStatus,
@@ -32,6 +32,10 @@ import { TierBadge, TierTable } from "./tier-table";
 
 export function MemberDashboard() {
   const { data } = useSuspenseQuery(myMembershipOptions);
+  return <MemberDashboardContent data={data} />;
+}
+
+export function MemberDashboardContent({ data, preview = false }: { data: Awaited<ReturnType<typeof getMyMembership>>; preview?: boolean }) {
   const { lang, t } = useLang();
   const { currency } = useCurrency();
   const money = (value: number) => formatMoney(value, currency, lang);
@@ -246,7 +250,7 @@ export function MemberDashboard() {
               "Transfer an amount to Qurtas and it is added to your balance to use when buying; the remainder stays in your account.",
             )}
           </p>
-          <Button asChild variant="outline" size="sm" className="mt-3">
+          {!preview && <Button asChild variant="outline" size="sm" className="mt-3">
             <a
               href={whatsappUrl(
                 t(
@@ -259,7 +263,7 @@ export function MemberDashboard() {
             >
               {t("طلب تعبئة الرصيد", "Request a top-up")}
             </a>
-          </Button>
+          </Button>}
         </article>
         <article className="rounded-xl border bg-card p-5">
           <h2 className="flex items-center gap-2 font-bold">
@@ -385,7 +389,8 @@ export function MemberDashboard() {
         </article>
       </section>
 
-      {!pending && (
+      {preview && <section className="rounded-xl border bg-card p-5"><h2 className="font-bold">{t("بيانات العضو", "Member details")}</h2><dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2"><div><dt>{t("البريد الإلكتروني", "Email")}</dt><dd><bdi dir="ltr">{profile.email}</bdi></dd></div><div><dt>{t("رقم الهاتف", "Phone number")}</dt><dd><bdi dir="ltr">{profile.phone || "—"}</bdi></dd></div><div className="sm:col-span-2"><dt>{t("الاهتمامات", "Interests")}</dt><dd className="whitespace-pre-wrap">{profile.interests || "—"}</dd></div></dl></section>}
+      {!pending && !preview && (
         <ProfileForm
           fullName={profile.full_name}
           phone={profile.phone}

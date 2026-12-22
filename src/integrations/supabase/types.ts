@@ -1198,6 +1198,18 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_member_directory: {
+        Args: {
+          p_desc: boolean
+          p_group: string
+          p_limit: number
+          p_offset: number
+          p_search: string
+          p_sort: string
+        }
+        Returns: Json
+      }
+      admin_member_preview_totals: { Args: { p_member: string }; Returns: Json }
       admin_members: {
         Args: { p_limit: number; p_offset: number; p_search: string }
         Returns: Json

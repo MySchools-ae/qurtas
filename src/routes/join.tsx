@@ -29,13 +29,8 @@ function Join() {
         <SiteLogo className="h-24" />
       </Link>
       <div className="w-full max-w-md">
-        <h1 className="text-center text-2xl font-bold">{t("انضم إلى قرطاس", "Join Qurtas")}</h1>
-        <p className="mt-3 text-center text-sm text-muted-foreground">
-          {t(
-            "احصل على رقم عضويتك وابدأ من المستوى الرمادي نحو المستويات الأعلى.",
-            "Get your membership number and start from the Gray tier towards the higher ones.",
-          )}
-        </p>
+        <h1 className="text-center text-2xl font-bold">{t("مرحباً بك في عائلتنا", "Welcome to our family")}</h1>
+
         <div className="mt-8">
           <JoinForm
             footer={

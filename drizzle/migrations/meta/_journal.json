@@ -218,6 +218,20 @@
       "when": 1797823955986,
       "tag": "0030_editable_site_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797911107519,
+      "tag": "0031_member_directory_and_verified_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797911157322,
+      "tag": "0032_admin_member_readonly_preview",
+      "breakpoints": true
     }
   ]
 }

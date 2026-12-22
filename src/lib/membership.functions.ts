@@ -35,6 +35,7 @@ const memberRowSchema = z.object({
   invited_at: z.string().nullable().optional(),
   is_current: z.boolean(),
   email_verified: z.boolean(),
+  email_confirmed_at: z.string().nullable().optional(),
   wallet: z.coerce.number(),
   coupon_total: z.coerce.number(),
   total_spend: z.coerce.number(),
@@ -47,7 +48,7 @@ const couponSchema = z.object({
   value: z.coerce.number(),
   expires_on: z.string().nullable(),
 });
-const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema) });
+const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema), counts: z.object({ members: z.number(), pending: z.number(), unconfirmed: z.number() }) });
 export type AdminMember = z.infer<typeof memberRowSchema>;
 
 /** Publishable-key client for server-side public reads and password checks; it keeps no session. */
@@ -205,11 +206,13 @@ export const getAdminMembers = createServerFn({ method: "GET" })
         page: z.number().int().min(1).max(100000),
         sort: z.enum(ADMIN_MEMBER_SORTS).optional(),
         descending: z.boolean().optional(),
+        group: z.enum(["members", "pending", "unconfirmed"]).optional(),
       })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
-    const r = await context.supabase.rpc("admin_members_sorted", {
+    const r = await context.supabase.rpc("admin_member_directory", {
+      p_group: data.group ?? "members",
       p_search: data.search,
       p_limit: 25,
       p_offset: (data.page - 1) * 25,
@@ -496,4 +499,60 @@ export const approveMember = createServerFn({ method: "POST" })
     const r = await context.supabase.rpc("admin_approve_member", { p_member: data.member });
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
+  });
+
+/** Read-only admin preview: never signs in as the member or records activity. */
+export const getAdminMemberPreview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ member: z.string().uuid() }).parse(v))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const totals = await context.supabase.rpc("admin_member_preview_totals", { p_member: data.member });
+    if (totals.error) throw new Error("Could not load totals");
+    const [profile, tiers, sections, purchases, events, ledger, info] = await Promise.all([
+      supabaseAdmin
+        .from("profiles")
+        .select(
+          "member_no,email,full_name,phone,interests,tier_level,joined_at,tier_upgraded_at,last_activity_at,inactivity_checked_from,approved_at",
+        )
+        .eq("id", data.member)
+        .single(),
+      supabaseAdmin.from("membership_tiers").select(TIER_COLUMNS).order("level"),
+      supabaseAdmin.from("reward_sections").select(SECTION_COLUMNS).order("sort"),
+      supabaseAdmin
+        .from("member_purchases")
+        .select("id,label,amount,points_rate,points,sold_at")
+        .eq("member_id", data.member)
+        .order("sold_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+      supabaseAdmin
+        .from("member_events")
+        .select("id,kind,from_level,to_level,created_at")
+        .eq("member_id", data.member)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+      supabaseAdmin
+        .from("member_ledger")
+        .select("id,account,amount,kind,note,created_at")
+        .eq("member_id", data.member)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(30),
+      Promise.resolve(totals),
+    ]);
+    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error)
+      throw new Error("تعذر قراءة بيانات العضوية");
+    return {
+      profile: profile.data,
+      totals: totalsSchema.parse(totals.data),
+      tiers: tiers.data,
+      sections: sections.data,
+      purchases: purchases.data,
+      events: events.data,
+      ledger: ledger.data,
+      coupons: z.object({ coupons: z.array(couponSchema) }).parse(info.data).coupons,
+    };
   });

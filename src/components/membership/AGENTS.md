@@ -18,3 +18,7 @@
 - member_ledger, member_orders and coupons are written only by database functions; cart deductions go through the checkoutCart server function, which prices the cart from inventory and calls the service-role-only member_checkout, so the browser never supplies a subtotal.
 - src/lib/checkout.ts mirrors member_checkout and member_coupon for display only; change both together and keep the tests.
 - Undo a deduction by cancelling its order (admin_cancel_order), which writes refund ledger rows; never delete ledger rows.
+
+## Membership administration
+- Directory groups are filtered and paginated in the admin-only database RPC before totals and sorting; unconfirmed and pending accounts never enter the approved member list.
+- Administrator previews share the member dashboard in read-only mode and use authorized non-mutating reads; never switch sessions or call activity-recording member functions for previews.

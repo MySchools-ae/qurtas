@@ -2,12 +2,13 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react
 import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronDown, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isDisposableEmail } from "@/lib/membership";
 import { useLang } from "@/lib/i18n";
 import { DEFAULT_DIAL_ISO, dialCodeFor, dialCountries, flagUrl, phoneDigits } from "@/lib/dial-codes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /** Automated submissions arrive faster than a person can fill five fields. */
 const HUMAN_MIN_MS = 3000;
@@ -115,6 +116,10 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setMessage("");
+    if (isDisposableEmail(email)) {
+      setMessage(t("استخدم بريداً دائماً يمكنك تأكيد ملكيته، وليس بريداً مؤقتاً.", "Use a permanent email address you can verify, not a temporary one."));
+      return;
+    }
     const national = phoneDigits(phone);
     if (national.length < 4 || national.length > 15) {
       setMessage(t("اكتب رقم هاتف صحيحاً بالأرقام فقط.", "Enter a valid phone number, digits only."));
@@ -136,7 +141,7 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: `${window.location.origin}/auth?confirmed=1`,
           data: {
             full_name: fullName.trim(),
             phone: `+${dial} ${national}`,
@@ -167,7 +172,7 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
     return (
       <div role="status" className="rounded-xl border bg-card p-6 text-center leading-relaxed">
         <MailCheck className="mx-auto size-10 text-join" />
-        <p className="mt-3 font-bold">{t("بقيت خطوة واحدة: أكّد بريدك", "One step left: confirm your email")}</p>
+        <p className="mt-3 font-bold">{t("مرحباً بك في عائلتنا", "Welcome to our family")}</p>
         <p className="mt-2 text-sm text-muted-foreground">
           {t(
             "أرسلنا رسالة تأكيد إلى بريدك. افتحها وأكّد البريد، ثم سجّل الدخول لترى رقم عضويتك. يبقى الحساب قيد الاعتماد إلى أن تعتمده إدارة قرطاس.",
@@ -184,15 +189,15 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
     <>
       <form onSubmit={(e) => void submit(e)} className="space-y-4" data-testid="join-form">
         <label className="grid gap-2 text-sm">
-          {t("الاسم", "Name")}
+          <span>{t("الاسم", "Name")} <span aria-hidden="true" className="text-destructive">*</span></span>
           <Input required minLength={2} maxLength={120} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
         </label>
         <label className="grid gap-2 text-sm">
-          {t("البريد الإلكتروني", "Email")}
+          <span>{t("البريد الإلكتروني", "Email")} <span aria-hidden="true" className="text-destructive">*</span></span>
           <Input dir="ltr" type="email" required maxLength={255} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <div className="grid gap-2 text-sm">
-          <label htmlFor="join-phone">{t("رقم الهاتف", "Phone number")}</label>
+          <label htmlFor="join-phone">{t("رقم الهاتف", "Phone number")} <span aria-hidden="true" className="text-destructive">*</span></label>
           <div dir="ltr" className="flex gap-2">
             <DialSelect iso={iso} onChange={setIso} />
             <Input
@@ -208,19 +213,14 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
               onChange={(e) => setPhone(e.target.value)}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "يتكوّن رقم عضويتك من رمز البلد وآخر 4 أرقام من هاتفك.",
-              "Your membership number is your country code plus the last 4 digits of your phone.",
-            )}
-          </p>
+
         </div>
         <label className="grid gap-2 text-sm">
-          {t("رمز المرور", "Password")}
+          <span>{t("رمز المرور", "Password")} <span aria-hidden="true" className="text-destructive">*</span></span>
           <Input dir="ltr" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <label className="grid gap-2 text-sm">
-          {t("تأكيد رمز المرور", "Confirm password")}
+          <span>{t("تأكيد رمز المرور", "Confirm password")} <span aria-hidden="true" className="text-destructive">*</span></span>
           <Input dir="ltr" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         <div aria-hidden="true" className="absolute -start-[9999px] size-px overflow-hidden">
@@ -254,15 +254,10 @@ export function JoinButton() {
         {t("إنضم إلينا", "Join us")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent dir={dir} className="max-h-[92vh] overflow-y-auto sm:max-w-md">
+        <DialogContent aria-describedby={undefined} dir={dir} className="max-h-[92vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("إنضم إلى قرطاس", "Join Qurtas")}</DialogTitle>
-            <DialogDescription>
-              {t(
-                "سجّل بياناتك لتحصل على رقم عضويتك وتبدأ من المستوى الأول.",
-                "Register to get your membership number and start from level one.",
-              )}
-            </DialogDescription>
+            <DialogTitle>{t("مرحباً بك في عائلتنا", "Welcome to our family")}</DialogTitle>
+
           </DialogHeader>
           {open && (
             <JoinForm
