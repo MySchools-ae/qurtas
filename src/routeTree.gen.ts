@@ -38,6 +38,8 @@ import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
 import { Route as QurtapediaIndexRouteImport } from './routes/qurtapedia/index'
 import { Route as QurtapediaSlugRouteImport } from './routes/qurtapedia/$slug'
 import { Route as ApiPublicJobsMembershipDailyRouteImport } from './routes/api/public/jobs/membership-daily'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -190,6 +192,16 @@ const ApiPublicJobsMembershipDailyRoute =
     path: '/api/public/jobs/membership-daily',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -220,6 +232,8 @@ export interface FileRoutesByFullPath {
   '/banknotes/': typeof BanknotesIndexRoute
   '/qurtapedia/': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -248,6 +262,8 @@ export interface FileRoutesByTo {
   '/banknotes': typeof BanknotesIndexRoute
   '/qurtapedia': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -280,6 +296,8 @@ export interface FileRoutesById {
   '/banknotes/': typeof BanknotesIndexRoute
   '/qurtapedia/': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -312,6 +330,8 @@ export interface FileRouteTypes {
     | '/banknotes/'
     | '/qurtapedia/'
     | '/api/public/jobs/membership-daily'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -340,6 +360,8 @@ export interface FileRouteTypes {
     | '/banknotes'
     | '/qurtapedia'
     | '/api/public/jobs/membership-daily'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   id:
     | '__root__'
     | '/'
@@ -371,6 +393,8 @@ export interface FileRouteTypes {
     | '/banknotes/'
     | '/qurtapedia/'
     | '/api/public/jobs/membership-daily'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -389,6 +413,8 @@ export interface RootRouteChildren {
   GuideSlugRoute: typeof GuideSlugRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
   ApiPublicJobsMembershipDailyRoute: typeof ApiPublicJobsMembershipDailyRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -596,6 +622,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMembershipDailyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -672,6 +712,8 @@ const rootRouteChildren: RootRouteChildren = {
   GuideSlugRoute: GuideSlugRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
   ApiPublicJobsMembershipDailyRoute: ApiPublicJobsMembershipDailyRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

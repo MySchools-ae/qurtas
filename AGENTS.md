@@ -61,3 +61,5 @@
 - Resolve the tab icon from identity context in the root head; bundled icon is the fallback.
 - Banknote and market images are view-only library rows added by trigger; replace them in their forms so images pass the masking studio.
 - Library filters, view and page live in the URL; only admins read the full list.
+
+- Auth emails: managed SDK.

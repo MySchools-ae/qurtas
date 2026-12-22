@@ -113,3 +113,7 @@
 - [x] المستوى بعد رقم العضوية والرقم الملون ومعاينة آمنة للعضو.
 - [x] حجب البريد المؤقت المعروف واختبار صلاحيات المعاينة وحالات التسجيل.
 - [ ] قوالب التأكيد والتذكير باللغتين وحذف غير المؤكد بعد 30 يوماً من التذكير الناجح: ينتظر اختيار نطاق إرسال.
+
+## Authentication email templates
+- [x] Set up six Qurtas-branded bilingual authentication email templates on notify.mdrasat.com.
+- [ ] Activate published email routes and verify real delivery: requires publishing and a test from More → Emails.
