@@ -251,7 +251,7 @@ export function JoinButton() {
         className="rounded-full bg-join px-5 font-bold text-join-foreground hover:bg-join/90"
         onClick={() => setOpen(true)}
       >
-        {t("إنضم إلينا", "Join us")}
+        {t("انضم إلينا", "Join us")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent aria-describedby={undefined} dir={dir} className="max-h-[92vh] overflow-y-auto sm:max-w-md">
