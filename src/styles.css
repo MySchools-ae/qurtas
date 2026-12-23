@@ -960,6 +960,21 @@ button.condition-badge:hover {
 .sidebar-admin {
   background: var(--admin-nav);
   border-inline-end-color: var(--admin-nav-border);
+  /* The admin tab list can outgrow the viewport: scroll it like the home strips. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+.sidebar-admin::-webkit-scrollbar {
+  width: 8px;
+}
+.sidebar-admin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-admin::-webkit-scrollbar-thumb {
+  background: var(--gold);
+  border-radius: 9999px;
 }
 .sidebar-admin .nav-item:hover {
   background: color-mix(in oklch, var(--card) 70%, transparent);
