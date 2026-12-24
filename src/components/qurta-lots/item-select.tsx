@@ -12,6 +12,7 @@ import {
 import { Money } from "@/components/storefront/money";
 import { useLang } from "@/lib/i18n";
 import { salePrice, type SouqItem } from "@/lib/souq";
+import { selectableLotItems } from "@/lib/qurta-lots";
 export function MarketItemSelect({
   value,
   onChange,
@@ -46,10 +47,7 @@ export function MarketItemSelect({
           <CommandInput placeholder={t("ابحث برمز القطعة", "Search item code")} />
           <CommandList>
             <CommandEmpty>{t("لا توجد قطع مطابقة", "No matching items")}</CommandEmpty>
-            {items
-              .filter(
-                (i) => !i.deleted_at && !i.is_demo && (!excluded.includes(i.id) || i.id === value),
-              )
+            {selectableLotItems(items, excluded, value)
               .map((i) => (
                 <CommandItem
                   key={i.id}

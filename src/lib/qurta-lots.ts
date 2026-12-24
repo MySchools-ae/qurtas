@@ -27,6 +27,10 @@ export const lotSchema = z
     "القطعة مكررة / Duplicate item",
   );
 export type LotInput = z.infer<typeof lotSchema>;
+/** Only available market pieces may be selected; keep the current eligible selection. */
+export function selectableLotItems(items: readonly SouqItem[], excluded: readonly number[], value: number) {
+  return items.filter((item) => canPurchase(item) && (!excluded.includes(item.id) || item.id === value));
+}
 /** Natural ascending codes: A2 before A10; empty codes last, stable id tie-breaker. */
 export function sortLots<T extends { sort_code: string; id: number }>(lots: readonly T[]): T[] {
   return [...lots].sort((a, b) =>

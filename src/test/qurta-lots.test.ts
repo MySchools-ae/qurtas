@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { lotSummary, sortLots, cartStockFits, lotSchema, lotCartItem } from "@/lib/qurta-lots";
+import { lotSummary, sortLots, cartStockFits, lotSchema, lotCartItem, selectableLotItems } from "@/lib/qurta-lots";
 import type { SouqItem } from "@/lib/souq";
 const item = (id: number, price: number, stock = 3): SouqItem =>
   ({
@@ -21,6 +21,21 @@ const links = [
   { lot_id: 1, item_id: 2, units: 1, position: 1 },
 ];
 describe("QurtaLots business rules", () => {
+  it("offers only available market pieces, never sold, display-only, depleted, hidden or archived pieces", () => {
+    const items = [
+      item(1, 10),
+      { ...item(2, 10), sold: true },
+      { ...item(3, 10), is_demo: true },
+      item(4, 10, 0),
+      { ...item(5, 10), published: false },
+      { ...item(6, 10), deleted_at: "2026-12-24" },
+    ];
+    expect(selectableLotItems(items, [], 0).map((i) => i.id)).toEqual([1]);
+    expect(selectableLotItems(items, [2], 2).map((i) => i.id)).toEqual([1]);
+  });
+  it("excludes pieces selected in other rows while retaining the current available selection", () => {
+    expect(selectableLotItems([item(1, 10), item(2, 10), item(3, 10)], [1, 2], 1).map((i) => i.id)).toEqual([1, 3]);
+  });
   it("discounts the combined displayed price once, rounding only the lot total", () => {
     const s = lotSummary(lot, links, [item(1, 0.05), item(2, 0.05)]);
     expect(s.normal).toBe(0.1);
