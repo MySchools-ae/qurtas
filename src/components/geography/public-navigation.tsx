@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Home,
   IdCard,
+  LogIn,
   LogOut,
   Menu,
   PackageOpen,
@@ -20,7 +21,8 @@ import { Button } from "@/components/ui/button";
 import { CartButton } from "@/components/souq/cart-context";
 import { CurrencySelect } from "@/components/storefront/currency-select";
 import { SiteLogo } from "@/components/site-logo";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { useSessionUser } from "@/lib/session";
@@ -117,6 +119,8 @@ export function PublicNavigation() {
     },
   });
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
   const [query, setQuery] = useState(searchQuery);
   useEffect(() => setQuery(searchQuery), [searchQuery]);
   const [open, setOpen] = useState(false);
@@ -144,6 +148,22 @@ export function PublicNavigation() {
   const menuLabel = open
     ? t("إغلاق شريط التنقل", "Close navigation")
     : t("فتح شريط التنقل", "Open navigation");
+
+  async function signOutFromHeader() {
+    setSigningOut(true);
+    try {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      await navigate({ to: "/auth", replace: true });
+    } catch {
+      toast.error(t("تعذر تسجيل الخروج", "Could not sign out"));
+      void queryClient.invalidateQueries({ queryKey: ["session"] });
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div dir={dir} className="nav-drawer contents">
@@ -294,7 +314,29 @@ export function PublicNavigation() {
             <CurrencySelect compact />
             <LanguageToggle />
             <ThemeToggle />
-            {pathname === "/" && user === null && <JoinButton />}
+            {user === null && (
+              <div className="flex shrink-0 items-center gap-2">
+                <JoinButton />
+                <Button
+                  asChild
+                  size="icon"
+                  aria-label={t("تسجيل الدخول", "Sign In")}
+                  className="rounded-full bg-gold text-primary-foreground hover:bg-gold/90"
+                >
+                  <Link to="/auth"><LogIn className="size-4" /></Link>
+                </Button>
+              </div>
+            )}
+            {user && (
+              <Button
+                disabled={signingOut}
+                onClick={() => void signOutFromHeader()}
+                className="shrink-0 rounded-full bg-gold text-primary-foreground hover:bg-gold/90"
+              >
+                <LogOut className="size-4" />
+                {t("تسجيل خروج", "Sign Out")}
+              </Button>
+            )}
           </div>
         </div>
       </header>
