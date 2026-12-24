@@ -214,14 +214,6 @@ function Page() {
           </a>
         </Button>
       )}
-      {lots.lots.length > 0 && (
-        <section className="mt-10 border-t pt-8">
-          <h2 className="mb-5 text-xl font-bold">{t("متوفرة أيضاً ضمن مجموعة قرطاس", "Also available in QurtaLots")}</h2>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {lots.lots.map(l => <LotCard key={l.id} lot={l} links={lots.links} items={market.items} />)}
-          </div>
-        </section>
-      )}
       {marketItems.length > 0 && (
         <section className="mt-10 border-t pt-8" data-testid="note-market-items">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -250,6 +242,14 @@ function Page() {
                 onVisit={() => recordSouqVisit(item.id)}
               />
             ))}
+          </div>
+        </section>
+      )}
+      {lots.lots.length > 0 && (
+        <section className="mt-10 border-t pt-8">
+          <h2 className="mb-5 text-xl font-bold">{t("متوفرة في مجموعة قرطاس", "Available in QurtaLots")}</h2>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {lots.lots.map(l => <LotCard key={l.id} lot={l} links={lots.links} items={market.items} />)}
           </div>
         </section>
       )}
