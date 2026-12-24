@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cartQuantity, salePrice } from "./souq";
 import { round2 } from "./checkout";
+import { readLots } from "./qurta-lots.server";
+import { lotSummary, cartStockFits } from "./qurta-lots";
 
 const couponSchema = z.object({
   code: z.string(),
@@ -53,9 +55,9 @@ export const checkoutCart = createServerFn({ method: "POST" })
     z
       .object({
         entries: z
-          .array(z.object({ id: z.number().int().positive(), quantity: z.number().int().min(1).max(1000) }))
+          .array(z.object({ id: z.number().int().refine(n => n !== 0), quantity: z.number().int().min(1).max(1000) }))
           .min(1)
-          .max(100),
+          .max(100).refine(entries => new Set(entries.map(e => e.id)).size === entries.length),
         points: z.number().min(0).max(100_000_000),
         wallet: z.number().min(0).max(100_000_000),
         coupon: z.string().trim().max(30),
@@ -64,23 +66,42 @@ export const checkoutCart = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<CheckoutResult> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const found = await supabaseAdmin
+    const lotIds = data.entries.filter(e => e.id < 0).map(e => -e.id);
+    const lots = await readLots(context.supabase, { ids: lotIds });
+    if (lots.lots.length !== lotIds.length) return { ok: false, reason: "empty" };
+    const itemIds = [...data.entries.filter(e => e.id > 0).map(e => e.id), ...lots.links.map(l => l.item_id)];
+    const found = await context.supabase
       .from("souq_items")
       .select(
-        "id,order_code,unit_price,discount,discount_type,discount_start,discount_end,stock,sold,published,is_demo,deleted_at",
+        "*",
       )
       .in(
         "id",
-        data.entries.map((e) => e.id),
+        itemIds,
       );
     if (found.error) throw new Error("Could not read the market");
+    const notes = await context.supabase.from("qurtapedias").select("id").eq("published",true).is("deleted_at",null).in("id",found.data.map(i=>i.qurtapedia_id));
+    if (notes.error) return { ok: false, reason: "failed" };
+    const validItems = found.data.filter(i => notes.data.some(n => n.id === i.qurtapedia_id));
+    const stockRequests: { id: number; units: number }[] = [];
     const lines = data.entries.flatMap((entry) => {
-      const item = found.data.find((i) => i.id === entry.id);
+      if (entry.id < 0) {
+        const lot = lots.lots.find(l => l.id === -entry.id);
+        if (!lot) return [];
+        const summary = lotSummary(lot, lots.links, validItems);
+        if (!summary.visible || summary.stock < entry.quantity) return [];
+        stockRequests.push(...summary.rows.map(r => ({ id: r.item.id, units: r.units * entry.quantity })));
+        return [{ id: entry.id, order_code: `${lot.name_ar} / ${lot.name_en}`, quantity: entry.quantity, total: round2(summary.price * entry.quantity), contents: summary.rows.map(r => ({ id: r.item.id, quantity: r.units })) }];
+      }
+      const item = validItems.find((i) => i.id === entry.id);
       const quantity = item ? cartQuantity(item, entry.quantity) : 0;
+      if (quantity !== entry.quantity) return [];
+      if (item) stockRequests.push({ id: item.id, units: quantity });
       return item && quantity > 0
         ? [{ id: item.id, order_code: item.order_code, quantity, total: round2(salePrice(item) * quantity) }]
         : [];
     });
+    if (lines.length !== data.entries.length || !cartStockFits(stockRequests, validItems)) return { ok: false, reason: "empty" };
     const subtotal = round2(lines.reduce((sum, l) => sum + l.total, 0));
     const r = await supabaseAdmin.rpc("member_checkout", {
       p_member: context.userId,

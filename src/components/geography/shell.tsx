@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { Images, IdCard, Globe2, Map, BookOpen, Store, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { Images, IdCard, Globe2, Map, BookOpen, Store, PackageOpen, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,11 +17,12 @@ type Active =
   | "qurtapedia"
   | "public-qurtapedia"
   | "souq"
+  | "lots"
   | "memberships"
   | "media";
 type NavEntry = {
   key: Active;
-  to: "/continents" | "/countries" | "/qurtapedia-admin" | "/souq-admin" | "/memberships-admin" | "/media-library";
+  to: "/continents" | "/countries" | "/qurtapedia-admin" | "/souq-admin" | "/qurtalots-admin" | "/memberships-admin" | "/media-library";
   icon: LucideIcon;
   ar: string;
   en: string;
@@ -32,6 +33,7 @@ const ADMIN_NAV: NavEntry[] = [
   { key: "countries", to: "/countries", icon: Globe2, ar: "البلدان", en: "Countries" },
   { key: "qurtapedia", to: "/qurtapedia-admin", icon: BookOpen, ar: "موسوعة قرطاس", en: "QurtaPedia" },
   { key: "souq", to: "/souq-admin", icon: Store, ar: "سوق قرطاس", en: "Souq Qurtas" },
+  { key: "lots", to: "/qurtalots-admin", icon: PackageOpen, ar: "مجموعة قرطاس", en: "QurtaLots" },
   { key: "memberships", to: "/memberships-admin", icon: IdCard, ar: "العضويات", en: "Memberships" },
   { key: "media", to: "/media-library", icon: Images, ar: "مكتبة الوسائط والهوية", en: "Media & Assets" },
 ];

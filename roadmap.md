@@ -117,3 +117,9 @@
 ## Authentication email templates
 - [x] Set up six Qurtas-branded bilingual authentication email templates on notify.mdrasat.com.
 - [ ] Activate published email routes and verify real delivery: requires publishing and a test from More → Emails.
+
+## مجموعة قرطاس
+- [x] حفظ المجموعات والروابط والمبيعات بصلاحيات آمنة وخصم على الإجمالي.
+- [x] إدارة المجموعات والترتيب النصي ومعاينة المخزون والأسعار.
+- [x] البطاقات الذهبية والمحتويات وربط الموسوعة والسلة.
+- [x] المكافآت والتحقق من المخزون والاختبارات والفحص في المتصفح؛ نجحت 218 حالة وأزيلت بيانات الفحص المؤقتة.

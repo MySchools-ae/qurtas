@@ -5,17 +5,18 @@ import {
 } from "@/components/geography/public-navigation";
 
 describe("visitor navigation", () => {
-  it("places the three guides directly after Souq Qurtas", () => {
+  it("places QurtaLots after Souq Qurtas followed by the guides", () => {
     expect(visitorNavigation.map((item) => item.key)).toEqual([
       "home",
       "public-qurtapedia",
       "souq",
+      "lots",
       "collector-guide",
       "symbols-guide",
       "faq",
       "membership",
     ]);
-    expect(visitorNavigation.slice(3, 6).map((item) => item.path)).toEqual([
+    expect(visitorNavigation.slice(4, 7).map((item) => item.path)).toEqual([
       "/guide/grading",
       "/efficiencies",
       "/guide/faq",

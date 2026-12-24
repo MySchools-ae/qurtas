@@ -26,6 +26,7 @@ import { Route as AuthenticatedCountriesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMediaLibraryRouteImport } from './routes/_authenticated/media-library'
 import { Route as AuthenticatedMembershipsAdminRouteImport } from './routes/_authenticated/memberships-admin'
 import { Route as AuthenticatedMyMembershipRouteImport } from './routes/_authenticated/my-membership'
+import { Route as AuthenticatedQurtalotsAdminRouteImport } from './routes/_authenticated/qurtalots-admin'
 import { Route as AuthenticatedQurtapediaAdminRouteImport } from './routes/_authenticated/qurtapedia-admin'
 import { Route as AuthenticatedSouqAdminRouteImport } from './routes/_authenticated/souq-admin'
 import { Route as AuthenticatedSouqConditionsRouteImport } from './routes/_authenticated/souq-conditions'
@@ -35,6 +36,8 @@ import { Route as BanknotesIndexRouteImport } from './routes/banknotes/index'
 import { Route as BanknotesSlugRouteImport } from './routes/banknotes/$slug'
 import { Route as GuideSlugRouteImport } from './routes/guide.$slug'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
+import { Route as QurtalotsIndexRouteImport } from './routes/qurtalots/index'
+import { Route as QurtalotsIdRouteImport } from './routes/qurtalots/$id'
 import { Route as QurtapediaIndexRouteImport } from './routes/qurtapedia/index'
 import { Route as QurtapediaSlugRouteImport } from './routes/qurtapedia/$slug'
 import { Route as ApiPublicJobsMembershipDailyRouteImport } from './routes/api/public/jobs/membership-daily'
@@ -128,6 +131,12 @@ const AuthenticatedMyMembershipRoute =
     path: '/my-membership',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedQurtalotsAdminRoute =
+  AuthenticatedQurtalotsAdminRouteImport.update({
+    id: '/qurtalots-admin',
+    path: '/qurtalots-admin',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedQurtapediaAdminRoute =
   AuthenticatedQurtapediaAdminRouteImport.update({
     id: '/qurtapedia-admin',
@@ -176,6 +185,16 @@ const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
   path: '/policies/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QurtalotsIndexRoute = QurtalotsIndexRouteImport.update({
+  id: '/qurtalots/',
+  path: '/qurtalots/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QurtalotsIdRoute = QurtalotsIdRouteImport.update({
+  id: '/qurtalots/$id',
+  path: '/qurtalots/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QurtapediaIndexRoute = QurtapediaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -220,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
   '/my-membership': typeof AuthenticatedMyMembershipRoute
+  '/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -228,8 +248,10 @@ export interface FileRoutesByFullPath {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes/': typeof BanknotesIndexRoute
+  '/qurtalots/': typeof QurtalotsIndexRoute
   '/qurtapedia/': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -250,6 +272,7 @@ export interface FileRoutesByTo {
   '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
   '/my-membership': typeof AuthenticatedMyMembershipRoute
+  '/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -258,8 +281,10 @@ export interface FileRoutesByTo {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes': typeof BanknotesIndexRoute
+  '/qurtalots': typeof QurtalotsIndexRoute
   '/qurtapedia': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -284,6 +309,7 @@ export interface FileRoutesById {
   '/_authenticated/media-library': typeof AuthenticatedMediaLibraryRoute
   '/_authenticated/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
   '/_authenticated/my-membership': typeof AuthenticatedMyMembershipRoute
+  '/_authenticated/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/_authenticated/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
   '/_authenticated/souq-admin': typeof AuthenticatedSouqAdminRoute
   '/_authenticated/souq-conditions': typeof AuthenticatedSouqConditionsRoute
@@ -292,8 +318,10 @@ export interface FileRoutesById {
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
   '/policies/$slug': typeof PoliciesSlugRoute
+  '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
   '/banknotes/': typeof BanknotesIndexRoute
+  '/qurtalots/': typeof QurtalotsIndexRoute
   '/qurtapedia/': typeof QurtapediaIndexRoute
   '/api/public/jobs/membership-daily': typeof ApiPublicJobsMembershipDailyRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -318,6 +346,7 @@ export interface FileRouteTypes {
     | '/media-library'
     | '/memberships-admin'
     | '/my-membership'
+    | '/qurtalots-admin'
     | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
@@ -326,8 +355,10 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtalots/$id'
     | '/qurtapedia/$slug'
     | '/banknotes/'
+    | '/qurtalots/'
     | '/qurtapedia/'
     | '/api/public/jobs/membership-daily'
     | '/lovable/email/auth/preview'
@@ -348,6 +379,7 @@ export interface FileRouteTypes {
     | '/media-library'
     | '/memberships-admin'
     | '/my-membership'
+    | '/qurtalots-admin'
     | '/qurtapedia-admin'
     | '/souq-admin'
     | '/souq-conditions'
@@ -356,8 +388,10 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtalots/$id'
     | '/qurtapedia/$slug'
     | '/banknotes'
+    | '/qurtalots'
     | '/qurtapedia'
     | '/api/public/jobs/membership-daily'
     | '/lovable/email/auth/preview'
@@ -381,6 +415,7 @@ export interface FileRouteTypes {
     | '/_authenticated/media-library'
     | '/_authenticated/memberships-admin'
     | '/_authenticated/my-membership'
+    | '/_authenticated/qurtalots-admin'
     | '/_authenticated/qurtapedia-admin'
     | '/_authenticated/souq-admin'
     | '/_authenticated/souq-conditions'
@@ -389,8 +424,10 @@ export interface FileRouteTypes {
     | '/banknotes/$slug'
     | '/guide/$slug'
     | '/policies/$slug'
+    | '/qurtalots/$id'
     | '/qurtapedia/$slug'
     | '/banknotes/'
+    | '/qurtalots/'
     | '/qurtapedia/'
     | '/api/public/jobs/membership-daily'
     | '/lovable/email/auth/preview'
@@ -412,6 +449,8 @@ export interface RootRouteChildren {
   SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
+  QurtalotsIdRoute: typeof QurtalotsIdRoute
+  QurtalotsIndexRoute: typeof QurtalotsIndexRoute
   ApiPublicJobsMembershipDailyRoute: typeof ApiPublicJobsMembershipDailyRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -538,6 +577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyMembershipRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/qurtalots-admin': {
+      id: '/_authenticated/qurtalots-admin'
+      path: '/qurtalots-admin'
+      fullPath: '/qurtalots-admin'
+      preLoaderRoute: typeof AuthenticatedQurtalotsAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/qurtapedia-admin': {
       id: '/_authenticated/qurtapedia-admin'
       path: '/qurtapedia-admin'
@@ -601,6 +647,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PoliciesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qurtalots/': {
+      id: '/qurtalots/'
+      path: '/qurtalots'
+      fullPath: '/qurtalots/'
+      preLoaderRoute: typeof QurtalotsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qurtalots/$id': {
+      id: '/qurtalots/$id'
+      path: '/qurtalots/$id'
+      fullPath: '/qurtalots/$id'
+      preLoaderRoute: typeof QurtalotsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qurtapedia/': {
       id: '/qurtapedia/'
       path: '/'
@@ -645,6 +705,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMediaLibraryRoute: typeof AuthenticatedMediaLibraryRoute
   AuthenticatedMembershipsAdminRoute: typeof AuthenticatedMembershipsAdminRoute
   AuthenticatedMyMembershipRoute: typeof AuthenticatedMyMembershipRoute
+  AuthenticatedQurtalotsAdminRoute: typeof AuthenticatedQurtalotsAdminRoute
   AuthenticatedQurtapediaAdminRoute: typeof AuthenticatedQurtapediaAdminRoute
   AuthenticatedSouqAdminRoute: typeof AuthenticatedSouqAdminRoute
   AuthenticatedSouqConditionsRoute: typeof AuthenticatedSouqConditionsRoute
@@ -658,6 +719,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMediaLibraryRoute: AuthenticatedMediaLibraryRoute,
   AuthenticatedMembershipsAdminRoute: AuthenticatedMembershipsAdminRoute,
   AuthenticatedMyMembershipRoute: AuthenticatedMyMembershipRoute,
+  AuthenticatedQurtalotsAdminRoute: AuthenticatedQurtalotsAdminRoute,
   AuthenticatedQurtapediaAdminRoute: AuthenticatedQurtapediaAdminRoute,
   AuthenticatedSouqAdminRoute: AuthenticatedSouqAdminRoute,
   AuthenticatedSouqConditionsRoute: AuthenticatedSouqConditionsRoute,
@@ -711,6 +773,8 @@ const rootRouteChildren: RootRouteChildren = {
   SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
+  QurtalotsIdRoute: QurtalotsIdRoute,
+  QurtalotsIndexRoute: QurtalotsIndexRoute,
   ApiPublicJobsMembershipDailyRoute: ApiPublicJobsMembershipDailyRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

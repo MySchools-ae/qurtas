@@ -18,10 +18,13 @@ import { useLang } from "@/lib/i18n";
 import { ImageViewer } from "@/components/qurtapedia/image-viewer";
 import { SafeArticle } from "@/components/qurtapedia/safe-article";
 import { hasDisplayContent } from "@/lib/display-content";
+import { publicLotsOptions } from "@/lib/qurta-lots.queries";
+import { LotCard } from "@/components/qurta-lots/lot-card";
 export const Route = createFileRoute("/qurtapedia/$slug")({
-  validateSearch: (search): { from?: "souq" | "home" } => {
+  validateSearch: (search): { from?: "souq" | "home" | "lots"; lot?: number } => {
     const from = search["from"];
-    return from === "souq" || from === "home" ? { from } : {};
+    const lot = Number(search["lot"]);
+    return { ...(from === "souq" || from === "home" || from === "lots" ? { from } : {}), ...(Number.isInteger(lot) && lot > 0 ? { lot } : {}) };
   },
   loader: async ({ context, params }) => {
     const [notes] = await Promise.all([
@@ -31,6 +34,7 @@ export const Route = createFileRoute("/qurtapedia/$slug")({
     ]);
     const note = notes.find((n) => n.slug === params.slug);
     if (!note) throw notFound();
+    await context.queryClient.ensureQueryData(publicLotsOptions({ note: note.id }));
     return note;
   },
   head: ({ loaderData: n }) => {
@@ -63,7 +67,8 @@ function Page() {
     { data: notes } = useSuspenseQuery(publicNotesOptions),
     { data: geography } = useSuspenseQuery(publicGeographyOptions),
     { data: market } = useSuspenseQuery(publicSouqOptions),
-    { from } = Route.useSearch(),
+    { data: lots } = useSuspenseQuery(publicLotsOptions({ note: n.id })),
+    { from, lot } = Route.useSearch(),
     { isAr, t, pick } = useLang();
   const marketItems = market.items.filter(
     (item) => item.qurtapedia_id === n.id && canPurchase(item),
@@ -89,7 +94,9 @@ function Page() {
   return (
     <Shell active="public-qurtapedia" publicView>
       <Button asChild variant="ghost">
-        {from === "souq" ? (
+        {from === "lots" && lot ? (
+          <Link to="/qurtalots/$id" params={{ id: String(lot) }}>{t("العودة إلى المجموعة", "Back to lot")}</Link>
+        ) : from === "souq" ? (
           <Link to="/souq">{t("العودة إلى سوق قرطاس", "Back to Souq Qurtas")}</Link>
         ) : from === "home" ? (
           <Link to="/">{t("العودة إلى الصفحة الرئيسية", "Back to home")}</Link>
@@ -206,6 +213,14 @@ function Page() {
             {t("مواصفات العملة PDF", "Banknote Specification PDF")}
           </a>
         </Button>
+      )}
+      {lots.lots.length > 0 && (
+        <section className="mt-10 border-t pt-8">
+          <h2 className="mb-5 text-xl font-bold">{t("متوفرة أيضاً ضمن مجموعة قرطاس", "Also available in QurtaLots")}</h2>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {lots.lots.map(l => <LotCard key={l.id} lot={l} links={lots.links} items={market.items} />)}
+          </div>
+        </section>
       )}
       {marketItems.length > 0 && (
         <section className="mt-10 border-t pt-8" data-testid="note-market-items">

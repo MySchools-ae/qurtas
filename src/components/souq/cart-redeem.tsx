@@ -17,6 +17,8 @@ import {
   type CheckoutInfo,
 } from "@/lib/checkout";
 import { checkoutCart } from "@/lib/rewards.functions";
+import { verifyCart } from "@/lib/qurta-lots.functions";
+import { round2 } from "@/lib/checkout";
 
 const FAILURES: Record<string, { ar: string; en: string }> = {
   coupon: { ar: "الكوبون غير صالح أو استُخدم من قبل.", en: "The coupon is not valid or was already used." },
@@ -56,6 +58,7 @@ export function CartRedeem({
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
   const checkout = useServerFn(checkoutCart);
+  const verify = useServerFn(verifyCart);
   const coupon = info.coupons.find((c) => c.code === code) ?? null;
   const totals = checkoutTotals({
     subtotal,
@@ -69,7 +72,23 @@ export function CartRedeem({
 
   async function send() {
     if (!applied) {
-      window.open(whatsappUrl([...headLines, ...tailLines].join("\n")), "_blank", "noopener");
+      const tab = window.open("", "_blank");
+      setBusy(true);
+      try {
+        const result = await verify({ data: entries });
+        if (!result.ok || result.total !== round2(subtotal)) {
+          tab?.close();
+          toast.error(t("تغير السعر أو المخزون، راجع العربة.", "Price or stock changed, review your cart."));
+          await Promise.all([queryClient.invalidateQueries({ queryKey: ["souq"] }), queryClient.invalidateQueries({ queryKey: ["qurta-lots"] })]);
+          return;
+        }
+        const url = whatsappUrl([...headLines, ...tailLines].join("\n"));
+        if (tab) tab.location.href = url;
+        else window.location.href = url;
+      } catch {
+        tab?.close();
+        toast.error(t("تعذر تأكيد توفر العربة.", "Could not confirm cart availability."));
+      } finally { setBusy(false); }
       return;
     }
     // Opened before the request so the browser treats it as the visitor's own click.

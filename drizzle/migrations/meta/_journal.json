@@ -232,6 +232,20 @@
       "when": 1797911157322,
       "tag": "0032_admin_member_readonly_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798087604689,
+      "tag": "0033_qurtalots_inventory_and_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798087646707,
+      "tag": "0034_qurtalots_catalog_sorting",
+      "breakpoints": true
     }
   ]
 }

@@ -63,3 +63,9 @@
 - Library filters, view and page live in the URL; only admins read the full list.
 
 - Auth emails: managed SDK.
+
+## QurtaLots architecture
+- Keep lots in normalized lot/link tables; the security-invoker catalog derives prices and stock from public market inventory, so prices are never copied into a bundle.
+- Apply a lot discount once to the combined current market sale prices and round the lot total; natural sort keys keep textual codes consistent across public and admin pagination.
+- Confirm and cancel lot sales through admin-checked transactional RPCs that lock stock and update member purchases; private buyer/sale data never enters public lot reads.
+- Negative cart ids represent whole lots while positive ids remain individual items; checkout expands both and aggregates shared stock before any balance deductions.

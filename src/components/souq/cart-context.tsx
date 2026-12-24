@@ -9,6 +9,8 @@ import { CART_CHANGE_EVENT, readStoredCart, writeStoredCart } from "@/lib/souq-c
 import { getSouqAccess } from "@/lib/souq.functions";
 import { getCheckoutInfo } from "@/lib/rewards.functions";
 import { publicSouqOptions } from "@/lib/souq.queries";
+import { publicLotsOptions } from "@/lib/qurta-lots.queries";
+import { lotSummary, lotCartItem } from "@/lib/qurta-lots";
 import { MarketCart } from "./cart";
 
 type CartContextValue = {
@@ -45,6 +47,7 @@ export function useSouqAccess(enabled = true) {
 
 /** One cart for the whole site: every header opens the same drawer. */
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { pick } = useLang();
   const [entries, setState] = useState<StoredCartEntry[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -89,7 +92,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     queryFn: () => checkoutFn(),
     retry: false,
   });
-  const items = market?.items ?? [];
+  const lotIds = entries.filter(e => e.id < 0).map(e => -e.id);
+  const { data: lots } = useQuery({ ...publicLotsOptions({ ids: lotIds }), enabled: lotIds.length > 0 });
+  const marketItems = market?.items ?? [];
+  const lotItems = (lots?.lots ?? []).flatMap(l => {
+    const item = lotCartItem(l, lotSummary(l, lots?.links ?? [], marketItems), pick(l.name_ar, l.name_en));
+    return item ? [item] : [];
+  });
+  const items = [...marketItems, ...lotItems];
   const count = entries.reduce((sum, entry) => {
     const item = items.find((i) => i.id === entry.id);
     return sum + (item ? cartQuantity(item, entry.quantity) : 0);

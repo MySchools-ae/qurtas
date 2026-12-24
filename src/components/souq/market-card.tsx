@@ -39,6 +39,7 @@ export function MarketCard({
   admin = false,
   views,
   from = "souq",
+  lotId,
   detailsTarget = "qurtapedia",
   onAdd,
   onVisit,
@@ -52,7 +53,8 @@ export function MarketCard({
   admin?: boolean;
   views?: number;
   /** Page the visitor came from; decides the back button on the encyclopedia record. */
-  from?: "souq" | "home";
+  from?: "souq" | "home" | "lots";
+  lotId?: number;
   /** Where the secondary button leads: the encyclopedia record or this note's market listing. */
   detailsTarget?: "qurtapedia" | "souq";
   onAdd: () => void;
@@ -216,7 +218,7 @@ export function MarketCard({
                 {t("عرض في السوق", "View in market")}
               </Link>
             ) : (
-              <Link to="/qurtapedia/$slug" params={{ slug: note.slug }} search={{ from }}>
+              <Link to="/qurtapedia/$slug" params={{ slug: note.slug }} search={{ from, ...(lotId ? { lot: lotId } : {}) }}>
                 {t("التفاصيل", "Details")}
               </Link>
             )}

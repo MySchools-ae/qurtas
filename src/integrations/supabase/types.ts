@@ -627,6 +627,139 @@ export type Database = {
           },
         ]
       }
+      qurta_lot_items: {
+        Row: {
+          item_id: number
+          lot_id: number
+          position: number
+          units: number
+        }
+        ComputedFields: never
+        Insert: {
+          item_id: number
+          lot_id: number
+          position?: number
+          units?: number
+        }
+        Update: {
+          item_id?: number
+          lot_id?: number
+          position?: number
+          units?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qurta_lot_items_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "souq_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qurta_lot_items_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "qurta_lot_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qurta_lot_items_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "qurta_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qurta_lot_sales: {
+        Row: {
+          buyer_member_no: string
+          cancelled_at: string | null
+          created_at: string
+          id: number
+          items: NonNullable<Json>
+          lot_id: number
+          quantity: number
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_member_no?: string
+          cancelled_at?: string | null
+          created_at?: string
+          id?: number
+          items?: NonNullable<Json>
+          lot_id: number
+          quantity?: number
+          total?: number
+        }
+        Update: {
+          buyer_member_no?: string
+          cancelled_at?: string | null
+          created_at?: string
+          id?: number
+          items?: NonNullable<Json>
+          lot_id?: number
+          quantity?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qurta_lot_sales_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "qurta_lot_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qurta_lot_sales_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "qurta_lots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qurta_lots: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          discount_percent: number
+          id: number
+          name_ar: string
+          name_en: string
+          published: boolean
+          sort_code: string
+          sort_key: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          discount_percent?: number
+          id?: number
+          name_ar?: string
+          name_en?: string
+          published?: boolean
+          sort_code?: string
+          sort_key?: never
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          discount_percent?: number
+          id?: number
+          name_ar?: string
+          name_en?: string
+          published?: boolean
+          sort_code?: string
+          sort_key?: never
+          updated_at?: string
+        }
+        Relationships: []
+      }
       qurtapedias: {
         Row: {
           added_by: string
@@ -1184,7 +1317,26 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      qurta_lot_catalog: {
+        Row: {
+          available_count: number | null
+          created_at: string | null
+          deleted_at: string | null
+          discount_percent: number | null
+          id: number | null
+          name_ar: string | null
+          name_en: string | null
+          normal_price: number | null
+          price: number | null
+          published: boolean | null
+          sort_code: string | null
+          sort_key: string | null
+          stock: number | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       admin_approve_member: { Args: { p_member: string }; Returns: undefined }
@@ -1271,6 +1423,8 @@ export type Database = {
         Args: { p_member: string }
         Returns: undefined
       }
+      archive_qurta_lot: { Args: { p_id: number }; Returns: undefined }
+      cancel_qurta_lot_sale: { Args: { p_id: number }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1318,6 +1472,7 @@ export type Database = {
       my_checkout_info: { Args: Record<PropertyKey, never>; Returns: Json }
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_no: { Args: Record<PropertyKey, never>; Returns: string }
+      qurta_lot_sort_key: { Args: { v: string }; Returns: string }
       record_souq_visit: {
         Args: { p_item: number; p_visitor: string }
         Returns: undefined
@@ -1327,8 +1482,13 @@ export type Database = {
         Args: { p_continents: number[]; p_country: Json; p_id?: number }
         Returns: number
       }
+      save_qurta_lot: { Args: { p_data: Json }; Returns: number }
       save_souq_item: {
         Args: { p_cost?: number; p_data: Json }
+        Returns: number
+      }
+      sell_qurta_lot: {
+        Args: { p_buyer: string; p_id: number; p_quantity: number }
         Returns: number
       }
       sync_geography_media: {

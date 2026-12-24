@@ -7,6 +7,11 @@ import { CurrencyMark } from "@/components/storefront/currency-mark";
 import { salePrice, cartQuantity, type SouqItem } from "@/lib/souq";
 import { whatsappUrl, type CheckoutInfo } from "@/lib/checkout";
 import { CartRedeem } from "./cart-redeem";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { verifyCart } from "@/lib/qurta-lots.functions";
+import { round2 } from "@/lib/checkout";
 export type CartMember = { no: string; code: string; nameAr: string; nameEn: string };
 /** Line that tells the owner which member is asking, so the sale can be credited. */
 export function memberRequestLine(member: CartMember, lang: "ar" | "en") {
@@ -65,6 +70,26 @@ export function MarketCart({
     ),
   ];
   const text = [...headLines, ...tailLines].join("\n");
+  const verify = useServerFn(verifyCart);
+  const cache = useQueryClient();
+  const request = useMutation({ mutationFn: verify });
+  async function sendRequest() {
+    const tab = window.open("", "_blank");
+    try {
+      const result = await request.mutateAsync({ data: rows.map(r => ({ id: r.item.id, quantity: r.quantity })) });
+      if (!result.ok || result.total !== round2(total)) {
+        tab?.close();
+        toast.error(t("تغير السعر أو المخزون، أو تتشارك القطع والمجموعات المخزون نفسه. راجع العربة.", "Price or stock changed, or items and lots share the same stock. Review your cart."));
+        await Promise.all([cache.invalidateQueries({ queryKey: ["souq"] }), cache.invalidateQueries({ queryKey: ["qurta-lots"] })]);
+        return;
+      }
+      if (tab) tab.location.href = whatsappUrl(text);
+      else window.location.href = whatsappUrl(text);
+    } catch {
+      tab?.close();
+      toast.error(t("تعذر تأكيد توفر العربة، حاول مجدداً.", "Could not confirm cart availability, try again."));
+    }
+  }
   return (
     <Sheet
       open={open}
@@ -117,6 +142,7 @@ export function MarketCart({
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                {item.id < 0 && <p className="text-xs text-muted-foreground">{t("محتويات المجموعة", "Lot contents")}: {item.description_ar}</p>}
                 <Button
                   size="icon"
                   variant="outline"
@@ -171,11 +197,9 @@ export function MarketCart({
                 onDone={() => onChange([])}
               />
             ) : (
-              <Button asChild className="w-full">
-                <a href={whatsappUrl(text)} target="_blank" rel="noreferrer">
+              <Button className="w-full" disabled={request.isPending} onClick={() => void sendRequest()}>
                   <MessageCircle />
                   {t("إرسال طلب الشراء", "Send purchase request")}
-                </a>
               </Button>
             ))}
         </div>

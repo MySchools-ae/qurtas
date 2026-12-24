@@ -10,6 +10,7 @@ import {
   IdCard,
   LogOut,
   Menu,
+  PackageOpen,
   Search,
   Shapes,
   Store,
@@ -31,6 +32,7 @@ export type VisitorNavigationKey =
   | "home"
   | "public-qurtapedia"
   | "souq"
+  | "lots"
   | "collector-guide"
   | "symbols-guide"
   | "faq"
@@ -53,6 +55,14 @@ export const visitorNavigation = [
     ar: "سوق قرطاس",
     en: "Souq Qurtas",
     link: linkOptions({ to: "/souq" }),
+  },
+  {
+    key: "lots",
+    path: "/qurtalots",
+    icon: PackageOpen,
+    ar: "مجموعة قرطاس",
+    en: "QurtaLots",
+    link: linkOptions({ to: "/qurtalots" }),
   },
   {
     key: "collector-guide",
@@ -92,6 +102,7 @@ export function isVisitorNavigationActive(pathname: string, key: VisitorNavigati
   const entry = visitorNavigation.find((item) => item.key === key);
   if (!entry) return false;
   if (key === "public-qurtapedia") return pathname.startsWith("/qurtapedia");
+  if (key === "lots") return pathname.startsWith("/qurtalots");
   return pathname === entry.path;
 }
 
