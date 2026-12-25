@@ -35,6 +35,8 @@ import { Route as AuthenticatedSouqHeadlinesRouteImport } from './routes/_authen
 import { Route as BanknotesIndexRouteImport } from './routes/banknotes/index'
 import { Route as BanknotesSlugRouteImport } from './routes/banknotes/$slug'
 import { Route as GuideSlugRouteImport } from './routes/guide.$slug'
+import { Route as GuideMembershipRouteImport } from './routes/guide.membership'
+import { Route as GuideRewardsRouteImport } from './routes/guide.rewards'
 import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
 import { Route as QurtalotsIndexRouteImport } from './routes/qurtalots/index'
 import { Route as QurtalotsIdRouteImport } from './routes/qurtalots/$id'
@@ -180,6 +182,16 @@ const GuideSlugRoute = GuideSlugRouteImport.update({
   path: '/guide/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideMembershipRoute = GuideMembershipRouteImport.update({
+  id: '/guide/membership',
+  path: '/guide/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRewardsRoute = GuideRewardsRouteImport.update({
+  id: '/guide/rewards',
+  path: '/guide/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
   id: '/policies/$slug',
   path: '/policies/$slug',
@@ -247,6 +259,8 @@ export interface FileRoutesByFullPath {
   '/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
+  '/guide/membership': typeof GuideMembershipRoute
+  '/guide/rewards': typeof GuideRewardsRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
@@ -280,6 +294,8 @@ export interface FileRoutesByTo {
   '/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
+  '/guide/membership': typeof GuideMembershipRoute
+  '/guide/rewards': typeof GuideRewardsRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
@@ -317,6 +333,8 @@ export interface FileRoutesById {
   '/_authenticated/souq-headlines': typeof AuthenticatedSouqHeadlinesRoute
   '/banknotes/$slug': typeof BanknotesSlugRoute
   '/guide/$slug': typeof GuideSlugRoute
+  '/guide/membership': typeof GuideMembershipRoute
+  '/guide/rewards': typeof GuideRewardsRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/qurtalots/$id': typeof QurtalotsIdRoute
   '/qurtapedia/$slug': typeof QurtapediaSlugRoute
@@ -354,6 +372,8 @@ export interface FileRouteTypes {
     | '/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
+    | '/guide/membership'
+    | '/guide/rewards'
     | '/policies/$slug'
     | '/qurtalots/$id'
     | '/qurtapedia/$slug'
@@ -387,6 +407,8 @@ export interface FileRouteTypes {
     | '/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
+    | '/guide/membership'
+    | '/guide/rewards'
     | '/policies/$slug'
     | '/qurtalots/$id'
     | '/qurtapedia/$slug'
@@ -423,6 +445,8 @@ export interface FileRouteTypes {
     | '/_authenticated/souq-headlines'
     | '/banknotes/$slug'
     | '/guide/$slug'
+    | '/guide/membership'
+    | '/guide/rewards'
     | '/policies/$slug'
     | '/qurtalots/$id'
     | '/qurtapedia/$slug'
@@ -448,6 +472,8 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SouqRoute: typeof SouqRoute
   GuideSlugRoute: typeof GuideSlugRoute
+  GuideMembershipRoute: typeof GuideMembershipRoute
+  GuideRewardsRoute: typeof GuideRewardsRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
   QurtalotsIdRoute: typeof QurtalotsIdRoute
   QurtalotsIndexRoute: typeof QurtalotsIndexRoute
@@ -640,6 +666,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuideSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guide/membership': {
+      id: '/guide/membership'
+      path: '/guide/membership'
+      fullPath: '/guide/membership'
+      preLoaderRoute: typeof GuideMembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide/rewards': {
+      id: '/guide/rewards'
+      path: '/guide/rewards'
+      fullPath: '/guide/rewards'
+      preLoaderRoute: typeof GuideRewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/policies/$slug': {
       id: '/policies/$slug'
       path: '/policies/$slug'
@@ -772,6 +812,8 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SouqRoute: SouqRoute,
   GuideSlugRoute: GuideSlugRoute,
+  GuideMembershipRoute: GuideMembershipRoute,
+  GuideRewardsRoute: GuideRewardsRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
   QurtalotsIdRoute: QurtalotsIdRoute,
   QurtalotsIndexRoute: QurtalotsIndexRoute,

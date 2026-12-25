@@ -131,10 +131,10 @@ export function HomeFooter() {
         <div>
           <h2 className="footer-heading">{t("روابط تهمك", "Useful links")}</h2>
           <nav className="footer-links" aria-label={t("روابط تهمك", "Useful links")}>
-            <Link to="/guide/$slug" params={{ slug: "membership" }}>
+            <Link to="/guide/membership">
               {t("ترقية العضوية", "Membership upgrade")}
             </Link>
-            <Link to="/guide/$slug" params={{ slug: "rewards" }}>
+            <Link to="/guide/rewards">
               {t("نقاط مكافآت قرطاس", "Qurtas rewards")}
             </Link>
             <Link to="/guide/$slug" params={{ slug: "grading" }}>

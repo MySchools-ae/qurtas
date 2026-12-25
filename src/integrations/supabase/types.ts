@@ -947,6 +947,55 @@ export type Database = {
         }
         Relationships: []
       }
+      site_guides: {
+        Row: {
+          description_ar: string
+          description_en: string
+          example_ar: string
+          example_en: string
+          example_visible: boolean
+          notice_ar: string
+          notice_en: string
+          notice_visible: boolean
+          revision: number
+          slug: string
+          title_ar: string
+          title_en: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          description_ar?: string
+          description_en?: string
+          example_ar?: string
+          example_en?: string
+          example_visible?: boolean
+          notice_ar?: string
+          notice_en?: string
+          notice_visible?: boolean
+          revision?: number
+          slug: string
+          title_ar: string
+          title_en: string
+          updated_at?: string
+        }
+        Update: {
+          description_ar?: string
+          description_en?: string
+          example_ar?: string
+          example_en?: string
+          example_visible?: boolean
+          notice_ar?: string
+          notice_en?: string
+          notice_visible?: boolean
+          revision?: number
+          slug?: string
+          title_ar?: string
+          title_en?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_media: {
         Row: {
           bucket: string

@@ -69,3 +69,6 @@
 - Apply a lot discount once to the combined current market sale prices and round the lot total; natural sort keys keep textual codes consistent across public and admin pagination.
 - Confirm and cancel lot sales through admin-checked transactional RPCs that lock stock and update member purchases; private buyer/sale data never enters public lot reads.
 - Negative cart ids represent whole lots while positive ids remain individual items; checkout expands both and aggregates shared stock before any balance deductions.
+
+## Guides architecture
+- Membership and rewards guide pages read tier tables live from membership tiers and keep only editable bilingual text in guide storage; one source prevents the pages drifting from the Tiers tab.

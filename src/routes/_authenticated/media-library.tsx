@@ -4,6 +4,8 @@ import { parseLibrarySearch } from "@/lib/site-media";
 import { MediaLibrary } from "@/components/media/media-library";
 import { PoliciesManager } from "@/components/policies/policies-manager";
 import { adminPoliciesOptions } from "@/lib/site-policies.queries";
+import { GuidesManager } from "@/components/guides/guides-manager";
+import { adminGuidesOptions } from "@/lib/site-guides.queries";
 
 export const Route = createFileRoute("/_authenticated/media-library")({
   validateSearch: parseLibrarySearch,
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/media-library")({
   loader: async ({ context, deps }) => {
     await context.queryClient.ensureQueryData(siteMediaOptions);
     if (deps.tab === "policies") await context.queryClient.ensureQueryData(adminPoliciesOptions);
+    if (deps.tab === "guides") await context.queryClient.ensureQueryData(adminGuidesOptions);
   },
   errorComponent: ({ error }: ErrorComponentProps) => (
     <p className="p-8 text-center text-sm text-destructive">
@@ -35,5 +38,7 @@ export const Route = createFileRoute("/_authenticated/media-library")({
 });
 
 function MediaWorkspace() {
-  return Route.useSearch().tab === "policies" ? <PoliciesManager /> : <MediaLibrary />;
+  const tab = Route.useSearch().tab;
+  if (tab === "guides") return <GuidesManager />;
+  return tab === "policies" ? <PoliciesManager /> : <MediaLibrary />;
 }

@@ -169,38 +169,6 @@ export const guidePages: Record<string, StaticPage> = {
       },
     ],
   },
-  membership: {
-    titleAr: "ترقية العضوية",
-    titleEn: "Membership Upgrade",
-    descriptionAr: "مستقبل العضويات والخدمات الإضافية في قرطاس.",
-    descriptionEn: "The future of memberships and additional Qurtas services.",
-    sections: [
-      {
-        titleAr: "قريباً",
-        titleEn: "Coming soon",
-        bodyAr:
-          "سنعلن مستويات العضوية ومزاياها وأسعارها عندما تصبح جاهزة. لن يُطلب أي مقابل مقابل الترقية قبل ظهور هذه التفاصيل بوضوح.",
-        bodyEn:
-          "Membership levels, benefits and prices will be announced when ready. No upgrade payment will be requested before those details are clearly presented.",
-      },
-    ],
-  },
-  rewards: {
-    titleAr: "نقاط مكافآت قرطاس",
-    titleEn: "Qurtas Rewards",
-    descriptionAr: "برنامج المكافآت المخطط إطلاقه مع خدمات العضوية.",
-    descriptionEn: "The rewards programme planned alongside membership services.",
-    sections: [
-      {
-        titleAr: "قريباً",
-        titleEn: "Coming soon",
-        bodyAr:
-          "برنامج النقاط غير مفعّل حالياً، ولا تُحتسب نقاط على الزيارات أو الاشتراك في النشرة. سنوضح طريقة الكسب والاستبدال وانتهاء النقاط قبل إطلاق البرنامج.",
-        bodyEn:
-          "The points programme is not active and no points are earned for visits or newsletter subscriptions. Earning, redemption and expiry rules will be published before launch.",
-      },
-    ],
-  },
   faq: {
     titleAr: "الأسئلة المتكررة",
     titleEn: "Frequently Asked Questions",

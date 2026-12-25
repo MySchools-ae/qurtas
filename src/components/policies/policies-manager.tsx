@@ -53,7 +53,7 @@ export function PoliciesManager() {
       <h1 className="mb-6 text-3xl font-bold">
         {t("مكتبة الوسائط والهوية", "Media & Assets Manager")}
       </h1>
-      <MediaTabs policies />
+      <MediaTabs tab="policies" />
       <div className="mb-6">
         <h2 className="text-2xl font-bold text-gold">{t("سياسات الموقع", "Site policies")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
