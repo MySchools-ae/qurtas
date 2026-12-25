@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Geography } from "@/lib/geography";
 import { visibleCountry } from "@/lib/geography";
 import { countriesForContinent } from "@/lib/home";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { CountrySelect } from "@/components/geography/country-select";
+import { ContinentSelect } from "@/components/geography/continent-select";
 import { PublicNavigation } from "@/components/geography/public-navigation";
 import { SiteLogo } from "@/components/site-logo";
 
@@ -30,7 +31,7 @@ export function HomeHeader({
   geography: Geography;
   showSearch?: boolean;
 }) {
-  const { t, pick, dir } = useLang();
+  const { t, dir } = useLang();
   const navigate = useNavigate();
   const [continent, setContinent] = useState<number | null>(null);
   const [country, setCountry] = useState<number | null>(null);
@@ -62,27 +63,16 @@ export function HomeHeader({
         >
           <div className="home-container py-4">
             <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-              <label className="home-filter">
-                <span className="sr-only">
-                  {t("اختر القارة أو التجمع", "Choose continent or group")}
-                </span>
-                <select
-                  aria-label={t("اختر القارة أو التجمع", "Choose continent or group")}
-                  value={continent ?? ""}
-                  onChange={(event) => {
-                    setContinent(event.target.value ? Number(event.target.value) : null);
-                    setCountry(null);
-                  }}
-                >
-                  <option value="">{t("كل القارات والتجمعات", "All continents & groups")}</option>
-                  {geography.continents.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {pick(item.name_ar, item.name_en)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute end-4 size-4 text-muted-foreground" />
-              </label>
+              <ContinentSelect
+                continents={geography.continents}
+                value={continent ? String(continent) : ""}
+                allLabel={t("كل القارات والتجمعات", "All continents & groups")}
+                className="min-h-12"
+                onChange={(next) => {
+                  setContinent(next ? Number(next) : null);
+                  setCountry(null);
+                }}
+              />
               <CountrySelect
                 variant="home"
                 ariaLabel={t("اختر البلد", "Choose country")}
