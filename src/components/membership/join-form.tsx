@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { ChevronDown, MailCheck } from "lucide-react";
+import { ChevronDown, CircleAlert, Eye, EyeOff, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isDisposableEmail } from "@/lib/membership";
 import { useLang } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** Automated submissions arrive faster than a person can fill five fields. */
 const HUMAN_MIN_MS = 3000;
@@ -99,7 +100,7 @@ function DialSelect({ iso, onChange }: { iso: string; onChange: (iso: string) =>
 
 /** Registration fields shared by the home dialog and the join page. */
 export function JoinForm({ footer, onRegistered }: { footer?: ReactNode; onRegistered?: () => void }) {
-  const { t } = useLang();
+  const { t, dir } = useLang();
   const router = useRouter();
   const startedAt = useRef(Date.now());
   const [fullName, setFullName] = useState("");
@@ -108,6 +109,8 @@ export function JoinForm({ footer, onRegistered }: { footer?: ReactNode; onRegis
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -216,14 +219,41 @@ export function JoinForm({ footer, onRegistered }: { footer?: ReactNode; onRegis
           </div>
 
         </div>
-        <label className="grid gap-2 text-sm">
-          <span>{t("رمز المرور", "Password")} <span aria-hidden="true" className="text-destructive">*</span></span>
-          <Input dir="ltr" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        <label className="grid gap-2 text-sm">
-          <span>{t("تأكيد رمز المرور", "Confirm password")} <span aria-hidden="true" className="text-destructive">*</span></span>
-          <Input dir="ltr" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </label>
+        <div className="grid gap-2 text-sm">
+          <div className="flex items-center gap-2">
+            <label htmlFor="join-password">{t("رمز المرور", "Password")} <span aria-hidden="true" className="text-destructive">*</span></label>
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button type="button" aria-label={t("متطلبات رمز المرور", "Password requirements")} className="rounded-full text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                    <CircleAlert className="size-4" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent dir={dir} className="max-w-[min(22rem,calc(100vw-2rem))] border bg-popover text-sm font-medium leading-relaxed text-muted-foreground">
+                  {t(
+                    "يجب أن يتكون رمز المرور من 8 خانات أو أكثر وأن يتضمن رمز المرور مزيجاً من الأرقام، والرموز الخاصة، والأحرف الإنجليزية الكبيرة والصغيرة لضمان مستوى أعلى من الأمان",
+                    "Your password must be at least 8 characters long and include a mix of numbers, special characters, and uppercase and lowercase English letters for a higher level of security.",
+                  )}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+          <div className="relative">
+            <Input id="join-password" dir="ltr" type={showPassword ? "text" : "password"} className="pr-12" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full" aria-label={showPassword ? t("إخفاء رمز المرور", "Hide password") : t("إظهار رمز المرور", "Show password")} aria-pressed={showPassword} aria-controls="join-password" onClick={() => setShowPassword((shown) => !shown)}>
+              {showPassword ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+            </Button>
+          </div>
+        </div>
+        <div className="grid gap-2 text-sm">
+          <label htmlFor="join-confirm-password">{t("تأكيد رمز المرور", "Confirm password")} <span aria-hidden="true" className="text-destructive">*</span></label>
+          <div className="relative">
+            <Input id="join-confirm-password" dir="ltr" type={showConfirm ? "text" : "password"} className="pr-12" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full" aria-label={showConfirm ? t("إخفاء تأكيد رمز المرور", "Hide confirmed password") : t("إظهار تأكيد رمز المرور", "Show confirmed password")} aria-pressed={showConfirm} aria-controls="join-confirm-password" onClick={() => setShowConfirm((shown) => !shown)}>
+              {showConfirm ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+            </Button>
+          </div>
+        </div>
         <div aria-hidden="true" className="absolute -start-[9999px] size-px overflow-hidden">
           <input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
         </div>
