@@ -98,7 +98,7 @@ function DialSelect({ iso, onChange }: { iso: string; onChange: (iso: string) =>
 }
 
 /** Registration fields shared by the home dialog and the join page. */
-export function JoinForm({ footer }: { footer?: ReactNode }) {
+export function JoinForm({ footer, onRegistered }: { footer?: ReactNode; onRegistered?: () => void }) {
   const { t } = useLang();
   const router = useRouter();
   const startedAt = useRef(Date.now());
@@ -156,6 +156,7 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
         return;
       }
       setDone(true);
+      onRegistered?.();
     } catch {
       setMessage(
         t(
@@ -244,23 +245,30 @@ export function JoinForm({ footer }: { footer?: ReactNode }) {
 export function JoinButton() {
   const { t, dir } = useLang();
   const [open, setOpen] = useState(false);
+  const [registered, setRegistered] = useState(false);
   return (
     <>
       <Button
         data-testid="join-button"
         className="rounded-full bg-join px-5 font-bold text-join-foreground hover:bg-join/90"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setRegistered(false);
+          setOpen(true);
+        }}
       >
         {t("انضم إلينا", "Join us")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent aria-describedby={undefined} dir={dir} className="max-h-[92vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("مرحباً بك في عائلتنا", "Welcome to our family")}</DialogTitle>
+            <DialogTitle className="font-bold text-gold">
+              {registered ? t("قرطاس", "QURTAS") : t("مرحباً بك في قرطاس", "Welcome to QURTAS")}
+            </DialogTitle>
 
           </DialogHeader>
           {open && (
             <JoinForm
+              onRegistered={() => setRegistered(true)}
               footer={
                 <p className="mt-4 text-center text-sm">
                   {t("لديك عضوية؟", "Already a member?")}{" "}
