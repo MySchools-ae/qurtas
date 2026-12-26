@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Shell } from "@/components/geography/shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Money } from "@/components/storefront/money";
 import { useLang } from "@/lib/i18n";
@@ -126,8 +127,7 @@ export function AdminLots() {
                 <tr>
                   {[
                     t("رمز الترتيب ↑", "Sort code ↑"),
-                    t("الاسم بالعربية", "Arabic name"),
-                    t("الاسم بالإنجليزية", "English name"),
+                    t("اسم المجموعة", "Lot name"),
                     t("العملات", "Banknotes"),
                     t("السعر الأصلي", "Normal price"),
                     t("الخصم", "Discount"),
@@ -150,8 +150,14 @@ export function AdminLots() {
                       <td className="p-3">
                         <bdi>{l.sort_code}</bdi>
                       </td>
-                      <td className="p-3">{l.name_ar}</td>
-                      <td className="p-3">{l.name_en}</td>
+                      <td className="p-3">
+                        <div lang="ar">
+                          <bdi dir="rtl">{l.name_ar}</bdi>
+                        </div>
+                        <div lang="en" className="mt-1 text-xs text-muted-foreground">
+                          <bdi dir="ltr">{l.name_en}</bdi>
+                        </div>
+                      </td>
                       <td className="p-3">{s.rows.length}</td>
                       <td className="p-3">
                         <Money value={s.normal} />
@@ -169,35 +175,47 @@ export function AdminLots() {
                             : t("محجوبة", "Hidden")}
                       </td>
                       <td className="p-3">
-                        <div className="flex gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={t("تعديل المجموعة", "Edit lot")}
-                            onClick={() => setEditing(l)}
-                          >
-                            <Pencil />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            disabled={!s.visible}
-                            onClick={() => {
-                              setSelling(l);
-                              setBuyer("");
-                              setQuantity(1);
-                            }}
-                          >
-                            {t("تسجيل بيع", "Record sale")}
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            aria-label={t("أرشفة المجموعة", "Archive lot")}
-                            onClick={() => setDeleting(l)}
-                          >
-                            <Archive />
-                          </Button>
-                        </div>
+                        <TooltipProvider delayDuration={200}>
+                          <div className="flex gap-1">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={t("تعديل المجموعة", "Edit lot")}
+                                  onClick={() => setEditing(l)}
+                                >
+                                  <Pencil />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>{t("تعديل المجموعة", "Edit lot")}</TooltipContent>
+                            </Tooltip>
+                            <Button
+                              variant="outline"
+                              disabled={!s.visible}
+                              onClick={() => {
+                                setSelling(l);
+                                setBuyer("");
+                                setQuantity(1);
+                              }}
+                            >
+                              {t("تسجيل بيع", "Record sale")}
+                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={t("أرشفة المجموعة", "Archive lot")}
+                                  onClick={() => setDeleting(l)}
+                                >
+                                  <Archive />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>{t("أرشفة المجموعة", "Archive lot")}</TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </TooltipProvider>
                       </td>
                     </tr>
                   );
