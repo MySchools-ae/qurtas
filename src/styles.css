@@ -1079,3 +1079,20 @@ button.condition-badge:hover {
 .policy-content .ProseMirror-selectednode {
   outline: 2px solid var(--gold);
 }
+
+/* Failed sign-in notice: two calm pulses, then steady so the text stays readable. */
+@utility login-alert {
+  animation: login-alert-pulse 0.7s ease-in-out 2;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes login-alert-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}

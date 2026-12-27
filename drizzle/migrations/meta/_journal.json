@@ -253,6 +253,20 @@
       "when": 1798175980185,
       "tag": "0035_editable_site_guides",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798361010168,
+      "tag": "0036_login_failures_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798361052038,
+      "tag": "0037_login_failures_policy_tuning",
+      "breakpoints": true
     }
   ]
 }

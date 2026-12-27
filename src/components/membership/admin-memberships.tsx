@@ -47,6 +47,7 @@ import {
 import { TierBadge, TierTable } from "./tier-table";
 import { MemberActions } from "./member-actions";
 import { Balances, Coupons } from "./admin-rewards";
+import { LoginFailures, LoginFailuresCount } from "./login-failures";
 import { Money } from "@/components/storefront/money";
 
 const route = getRouteApi("/_authenticated/memberships-admin");
@@ -73,6 +74,10 @@ export function AdminMemberships() {
           <TabsTrigger value="coupons">{t("الكوبونات", "Coupons")}</TabsTrigger>
           <TabsTrigger value="tiers">{t("المستويات", "Tiers")}</TabsTrigger>
           <TabsTrigger value="sections">{t("أقسام المكافآت", "Reward sections")}</TabsTrigger>
+          <TabsTrigger value="login-failures">
+            {t("محاولات دخول فاشلة", "Failed sign-in attempts")}
+            <LoginFailuresCount />
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="members">
           <Members tiers={data.tiers} />
@@ -88,6 +93,9 @@ export function AdminMemberships() {
         </TabsContent>
         <TabsContent value="sections">
           <Sections sections={data.sections} />
+        </TabsContent>
+        <TabsContent value="login-failures">
+          <LoginFailures />
         </TabsContent>
       </Tabs>
     </Shell>

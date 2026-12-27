@@ -277,6 +277,48 @@ export type Database = {
         }
         Relationships: []
       }
+      login_failures: {
+        Row: {
+          attempts: number
+          first_at: string
+          id: number
+          identifier: string
+          last_at: string
+          member_id: string | null
+          method: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          first_at?: string
+          id?: never
+          identifier: string
+          last_at?: string
+          member_id?: string | null
+          method: string
+          reason: string
+        }
+        Update: {
+          attempts?: number
+          first_at?: string
+          id?: never
+          identifier?: string
+          last_at?: string
+          member_id?: string | null
+          method?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "login_failures_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_events: {
         Row: {
           created_at: string
@@ -1522,6 +1564,15 @@ export type Database = {
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_no: { Args: Record<PropertyKey, never>; Returns: string }
       qurta_lot_sort_key: { Args: { v: string }; Returns: string }
+      record_login_failure: {
+        Args: {
+          p_identifier: string
+          p_member?: string
+          p_method: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       record_souq_visit: {
         Args: { p_item: number; p_visitor: string }
         Returns: undefined

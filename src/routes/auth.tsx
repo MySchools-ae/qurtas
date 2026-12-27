@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff, MailCheck } from "lucide-react";
 import { SiteLogo } from "@/components/site-logo";
 import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
@@ -11,6 +11,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useServerFn } from "@tanstack/react-start";
 import { signInWithMemberNo } from "@/lib/membership.functions";
 import { clearRememberedIdentifier, rememberedLogin, setRemember } from "@/lib/remember";
+import { reportLoginFailure, resendConfirmation } from "@/lib/login-attempts.functions";
+import { LOGIN_MESSAGES, RESEND_WAIT_SECONDS, loginOutcome, type LoginOutcome } from "@/lib/login-attempts";
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { confirmed?: string } => ({ ...((s["confirmed"] === "1" || s["confirmed"] === 1) ? { confirmed: "1" } : {}) }),
   head: () => ({
@@ -33,8 +35,14 @@ function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** `attempt` restarts the alert pulse on every refused sign-in, even with the same outcome. */
+  const [failure, setFailure] = useState<{ outcome: LoginOutcome; attempt: number } | null>(null);
+  const [wait, setWait] = useState(0);
+  const [resending, setResending] = useState(false);
   const [remember, setRememberMe] = useState(true);
   const byMemberNo = useServerFn(signInWithMemberNo);
+  const report = useServerFn(reportLoginFailure);
+  const resend = useServerFn(resendConfirmation);
   const router = useRouter();
   const { confirmed } = Route.useSearch();
   useEffect(() => {
@@ -55,10 +63,46 @@ function Auth() {
     setRememberMe(saved.remember);
     setEmail((current) => current || saved.identifier);
   }, []);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+  const refuse = (outcome: LoginOutcome) =>
+    setFailure((previous) => ({ outcome, attempt: (previous?.attempt ?? 0) + 1 }));
+  async function sendConfirmationAgain() {
+    setResending(true);
+    setMessage("");
+    try {
+      const result = await resend({ data: { identifier: email.trim(), password } });
+      setMessage(
+        result.ok
+          ? t(
+              "أرسلنا رابط التأكيد من جديد إلى بريدك المسجل. تفقّد صندوق الوارد والرسائل غير المرغوب فيها.",
+              "We sent the confirmation link to your registered email again. Check your inbox and spam folder.",
+            )
+          : t(
+              "تعذر إرسال رابط التأكيد الآن. حاول مرة أخرى بعد قليل.",
+              "The confirmation link could not be sent right now. Please try again shortly.",
+            ),
+      );
+    } catch {
+      setMessage(
+        t(
+          "تعذر إرسال رابط التأكيد الآن. حاول مرة أخرى بعد قليل.",
+          "The confirmation link could not be sent right now. Please try again shortly.",
+        ),
+      );
+    } finally {
+      setWait(RESEND_WAIT_SECONDS);
+      setResending(false);
+    }
+  }
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
+    if (mode === "forgot") setFailure(null);
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -75,27 +119,37 @@ function Auth() {
         const id = email.trim();
         if (id.includes("@")) {
           const { error } = await supabase.auth.signInWithPassword({ email: id, password });
-          if (error) throw error;
+          if (error) {
+            const outcome = loginOutcome(error);
+            // Only a refusal by the sign-in service is logged, never a network problem or the password.
+            if (error.status && error.status < 500)
+              void report({ data: { email: id, outcome } }).catch(() => undefined);
+            refuse(outcome);
+            return;
+          }
         } else {
           // A membership number is resolved on the server so no email is ever exposed.
           const result = await byMemberNo({ data: { member_no: id, password } });
-          if (!result.ok) throw new Error("sign-in failed");
+          if (!result.ok) {
+            refuse(result.reason);
+            return;
+          }
           const { error } = await supabase.auth.setSession({
             access_token: result.access_token,
             refresh_token: result.refresh_token,
           });
           if (error) throw error;
         }
+        setFailure(null);
         setRemember(remember, id);
         await openAccount();
       }
     } catch {
-      setMessage(
-        t(
-          "تعذر إتمام الطلب. تحقق من البيانات وتأكيد البريد ثم حاول مجدداً.",
-          "Could not complete the request. Check your details and email confirmation, then try again.",
-        ),
-      );
+      if (mode === "forgot")
+        setMessage(
+          t("تعذر إرسال رابط الاستعادة. حاول مجدداً.", "The reset link could not be sent. Please try again."),
+        );
+      else refuse("invalid");
     } finally {
       setBusy(false);
     }
@@ -191,6 +245,37 @@ function Auth() {
               )}
             </p>
           )}
+          {failure && mode === "login" && (
+            <div
+              key={failure.attempt}
+              role="alert"
+              data-testid="login-failure"
+              data-outcome={failure.outcome}
+              className="login-alert rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold leading-relaxed text-destructive"
+            >
+              <p className="flex items-start gap-2">
+                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>{isAr ? LOGIN_MESSAGES[failure.outcome].ar : LOGIN_MESSAGES[failure.outcome].en}</span>
+              </p>
+              {failure.outcome === "unconfirmed" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 w-full border-destructive/40 bg-background text-foreground"
+                  disabled={resending || wait > 0}
+                  onClick={() => void sendConfirmationAgain()}
+                >
+                  <MailCheck aria-hidden="true" />
+                  {resending
+                    ? t("جارٍ الإرسال…", "Sending…")
+                    : wait > 0
+                      ? t(`إعادة الإرسال متاحة بعد ${wait} ثانية`, `You can resend in ${wait}s`)
+                      : t("إعادة إرسال رابط التأكيد", "Resend confirmation link")}
+                </Button>
+              )}
+            </div>
+          )}
           {message && (
             <p role="status" className="rounded-md border bg-muted p-3 text-sm leading-relaxed">
               {message}
@@ -213,6 +298,7 @@ function Auth() {
             onClick={() => {
               setMode(mode === "forgot" ? "login" : "forgot");
               setShowPassword(false);
+              setFailure(null);
               setMessage("");
             }}
           >

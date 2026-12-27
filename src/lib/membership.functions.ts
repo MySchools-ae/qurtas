@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ADMIN_MEMBER_SORTS, canChangeAccountAccess, inviteRedirectUrl } from "./membership";
 import { hasPhone } from "./dial-codes";
+import { loginOutcome, publicOutcome, type LoginOutcome } from "./login-attempts";
+import { classifyLoginFailure, findLoginProfile, recordLoginFailure } from "./login-attempts.server";
+import { publicClient } from "./supabase-public.server";
 
 const requiredPhone = z.string().trim().max(30).refine(hasPhone);
 import { getRequest } from "@tanstack/react-start/server";
@@ -51,28 +52,13 @@ const couponSchema = z.object({
 const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema), counts: z.object({ members: z.number(), pending: z.number(), unconfirmed: z.number() }) });
 export type AdminMember = z.infer<typeof memberRowSchema>;
 
-/** Publishable-key client for server-side public reads and password checks; it keeps no session. */
-function publicClient(url: string, key: string) {
-  return createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
-          h.delete("Authorization");
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
-      },
-    },
-  });
-}
-
 export type MemberNoSignIn =
   | { ok: true; access_token: string; refresh_token: string }
-  | { ok: false };
+  | { ok: false; reason: LoginOutcome };
 /**
  * Signs a member in by membership number. The email is resolved on the server and never
- * returned on its own: a wrong number and a wrong password give the same answer.
+ * returned on its own: a wrong number and a wrong password give the same answer, while the
+ * precise reason goes only to the administrator's failed-attempts log. The password is never stored.
  */
 export const signInWithMemberNo = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) =>
@@ -86,22 +72,38 @@ export const signInWithMemberNo = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<MemberNoSignIn> => {
     const url = process.env["SUPABASE_URL"],
       key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-    if (!url || !key) return { ok: false };
+    if (!url || !key) return { ok: false, reason: "invalid" };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const profile = await supabaseAdmin
-      .from("profiles")
-      .select("email")
-      .ilike("member_no", data.member_no)
-      .limit(1)
-      .maybeSingle();
-    const email = profile.data?.email;
-    if (!email) return { ok: false };
+    const profile = await findLoginProfile(supabaseAdmin, "member_no", data.member_no);
+    if (!profile?.email) {
+      await recordLoginFailure(supabaseAdmin, {
+        identifier: data.member_no,
+        method: "member_no",
+        reason: "unregistered_member_no",
+        member: null,
+      });
+      return { ok: false, reason: "invalid" };
+    }
     const signed = await publicClient(url, key).auth.signInWithPassword({
-      email,
+      email: profile.email,
       password: data.password,
     });
     const session = signed.data.session;
-    if (signed.error || !session) return { ok: false };
+    if (signed.error || !session) {
+      const reason = await classifyLoginFailure(
+        supabaseAdmin,
+        "member_no",
+        loginOutcome(signed.error),
+        profile,
+      );
+      await recordLoginFailure(supabaseAdmin, {
+        identifier: data.member_no,
+        method: "member_no",
+        reason,
+        member: profile.id,
+      });
+      return { ok: false, reason: publicOutcome(reason) };
+    }
     return { ok: true, access_token: session.access_token, refresh_token: session.refresh_token };
   });
 

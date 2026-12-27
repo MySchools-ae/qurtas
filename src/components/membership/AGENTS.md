@@ -22,3 +22,5 @@
 ## Membership administration
 - Directory groups are filtered and paginated in the admin-only database RPC before totals and sorting; unconfirmed and pending accounts never enter the approved member list.
 - Administrator previews share the member dashboard in read-only mode and use authorized non-mutating reads; never switch sessions or call activity-recording member functions for previews.
+- Failed sign-ins are logged only through the service-role record_login_failure function with the reason decided on the server from the account's real state; never store or log the typed password, and never return the detailed reason to the browser.
+- The sign-in page shows only the three public outcomes (invalid, unconfirmed, disabled); resending a confirmation link requires the correct password so nobody can trigger mail for another account.
