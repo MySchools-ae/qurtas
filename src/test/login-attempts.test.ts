@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  CONFIRMATION_LINK_MESSAGES,
   LOGIN_MESSAGES,
+  confirmationLinkProblem,
+  confirmationRedirect,
   escapeLike,
   loginOutcome,
   publicOutcome,
@@ -60,5 +63,33 @@ describe("reason stored for the administrator", () => {
   });
   it("matches a typed identifier literally", () => {
     expect(escapeLike("a_b%c\\d")).toBe("a\\_b\\%c\\\\d");
+  });
+});
+
+describe("confirmation links opened from the email", () => {
+  it("recognises a link that expired or was replaced by a newer one", () => {
+    expect(
+      confirmationLinkProblem(
+        "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired",
+      ),
+    ).toBe("expired");
+    expect(confirmationLinkProblem("", "?error=access_denied&error_code=otp_expired")).toBe("expired");
+    expect(CONFIRMATION_LINK_MESSAGES.expired.ar).toContain("أحدث رسالة فقط");
+    expect(CONFIRMATION_LINK_MESSAGES.expired.en).toMatch(/only the latest/i);
+  });
+  it("reports any other refusal and stays silent for a working link", () => {
+    expect(confirmationLinkProblem("#error=server_error&error_code=unexpected_failure")).toBe("failed");
+    expect(confirmationLinkProblem("#access_token=abc&type=signup", "?confirmed=1")).toBeNull();
+    expect(confirmationLinkProblem("")).toBeNull();
+  });
+  it("always returns a resent link to the sign-in page", () => {
+    expect(confirmationRedirect("https://qurtas.lovable.app")).toBe(
+      "https://qurtas.lovable.app/auth?confirmed=1",
+    );
+    expect(confirmationRedirect("https://preview.example.app/auth?x=1")).toBe(
+      "https://preview.example.app/auth?confirmed=1",
+    );
+    expect(confirmationRedirect(null)).toBe("https://qurtas.lovable.app/auth?confirmed=1");
+    expect(confirmationRedirect("not a url")).toBe("https://qurtas.lovable.app/auth?confirmed=1");
   });
 });

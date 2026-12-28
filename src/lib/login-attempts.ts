@@ -42,6 +42,52 @@ export const LOGIN_MESSAGES: Record<LoginOutcome, { ar: string; en: string }> = 
   },
 };
 
+/** Why a confirmation link opened from an email did not confirm the address. */
+export type ConfirmationLinkProblem = "expired" | "failed";
+
+/**
+ * The sign-in service returns a refused confirmation link to the site with the error in the URL
+ * fragment (or the query). A link is refused once it expires, is used, or a newer one is sent.
+ */
+export function confirmationLinkProblem(hash: string, search = ""): ConfirmationLinkProblem | null {
+  const fragment = new URLSearchParams(hash.replace(/^#/, ""));
+  const query = new URLSearchParams(search.replace(/^\?/, ""));
+  const read = (key: string) => fragment.get(key) ?? query.get(key) ?? "";
+  const code = read("error_code"),
+    error = read("error"),
+    description = read("error_description");
+  if (!code && !error) return null;
+  return code === "otp_expired" || /expired|invalid/i.test(description) ? "expired" : "failed";
+}
+
+export const CONFIRMATION_LINK_MESSAGES: Record<ConfirmationLinkProblem, { ar: string; en: string }> = {
+  expired: {
+    ar: "رابط التأكيد الذي فتحته انتهت صلاحيته أو استُبدل برابط أحدث، فلم يتم تأكيد البريد. إذا وصلتك أكثر من رسالة فاستخدم أحدث رسالة فقط، أو سجّل الدخول ببريدك ورمز المرور ثم اضغط «إعادة إرسال رابط التأكيد». وإذا كنت قد أكدت بريدك من قبل فسجّل الدخول مباشرة.",
+    en: "The confirmation link you opened has expired or was replaced by a newer one, so the email was not confirmed. If you received more than one message, use only the latest, or sign in with your email and password and press “Resend confirmation link”. If you already confirmed your email, simply sign in.",
+  },
+  failed: {
+    ar: "تعذر تأكيد البريد من هذا الرابط. سجّل الدخول ببريدك ورمز المرور ثم اضغط «إعادة إرسال رابط التأكيد» لتصلك رسالة جديدة.",
+    en: "The email could not be confirmed from this link. Sign in with your email and password, then press “Resend confirmation link” to receive a new message.",
+  },
+};
+
+const PUBLISHED_SITE = "https://qurtas.lovable.app";
+
+/**
+ * Where a confirmation link returns the member. It always names the sign-in page explicitly, on
+ * the site the request came from, or on the published site when the request does not say.
+ */
+export function confirmationRedirect(source: string | null | undefined): string {
+  let origin = PUBLISHED_SITE;
+  try {
+    const url = source ? new URL(source) : null;
+    if (url && (url.protocol === "https:" || url.hostname === "localhost")) origin = url.origin;
+  } catch {
+    // An unreadable header falls back to the published site.
+  }
+  return `${origin}/auth?confirmed=1`;
+}
+
 export const LOGIN_REASON_LABELS: Record<LoginFailureReason, { ar: string; en: string }> = {
   unregistered_email: { ar: "بريد إلكتروني غير مسجل", en: "Unregistered email" },
   unregistered_member_no: { ar: "رقم عضوية غير مسجل", en: "Unregistered membership no." },

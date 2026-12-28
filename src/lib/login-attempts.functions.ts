@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  confirmationRedirect,
   isLoginFailureReason,
   loginOutcome,
   type LoginFailureReason,
@@ -77,11 +78,13 @@ export const resendConfirmation = createServerFn({ method: "POST" })
     const client = publicClient(url, key);
     const signed = await client.auth.signInWithPassword({ email, password: data.password });
     if (!signed.error || loginOutcome(signed.error) !== "unconfirmed") return { ok: false };
-    const origin = getRequest().headers.get("origin");
+    const headers = getRequest().headers;
     const sent = await client.auth.resend({
       type: "signup",
       email,
-      ...(origin ? { options: { emailRedirectTo: `${origin}/auth?confirmed=1` } } : {}),
+      options: {
+        emailRedirectTo: confirmationRedirect(headers.get("origin") ?? headers.get("referer")),
+      },
     });
     if (sent.error) console.error("resendConfirmation failed:", sent.error.message);
     return { ok: !sent.error };

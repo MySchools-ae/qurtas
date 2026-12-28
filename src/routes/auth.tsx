@@ -12,7 +12,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { signInWithMemberNo } from "@/lib/membership.functions";
 import { clearRememberedIdentifier, rememberedLogin, setRemember } from "@/lib/remember";
 import { reportLoginFailure, resendConfirmation } from "@/lib/login-attempts.functions";
-import { LOGIN_MESSAGES, RESEND_WAIT_SECONDS, loginOutcome, type LoginOutcome } from "@/lib/login-attempts";
+import {
+  CONFIRMATION_LINK_MESSAGES,
+  LOGIN_MESSAGES,
+  RESEND_WAIT_SECONDS,
+  confirmationLinkProblem,
+  loginOutcome,
+  type ConfirmationLinkProblem,
+  type LoginOutcome,
+} from "@/lib/login-attempts";
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { confirmed?: string } => ({ ...((s["confirmed"] === "1" || s["confirmed"] === 1) ? { confirmed: "1" } : {}) }),
   head: () => ({
@@ -38,6 +46,7 @@ function Auth() {
   /** `attempt` restarts the alert pulse on every refused sign-in, even with the same outcome. */
   const [failure, setFailure] = useState<{ outcome: LoginOutcome; attempt: number } | null>(null);
   const [wait, setWait] = useState(0);
+  const [linkProblem, setLinkProblem] = useState<ConfirmationLinkProblem | null>(null);
   const [resending, setResending] = useState(false);
   const [remember, setRememberMe] = useState(true);
   const byMemberNo = useServerFn(signInWithMemberNo);
@@ -58,6 +67,13 @@ function Auth() {
     });
     return () => { cancelled = true; data.subscription.unsubscribe(); };
   }, [confirmed, router]);
+  useEffect(() => {
+    // A refused confirmation link returns here with the reason in the address; show it, then tidy the address.
+    const problem = confirmationLinkProblem(window.location.hash, window.location.search);
+    if (!problem) return;
+    setLinkProblem(problem);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?confirmed=1`);
+  }, []);
   useEffect(() => {
     const saved = rememberedLogin();
     setRememberMe(saved.remember);
@@ -244,6 +260,17 @@ function Auth() {
                 "The site remembers your email or membership number and keeps you signed in. Password saving and autofill are managed by your browser.",
               )}
             </p>
+          )}
+          {linkProblem && mode === "login" && (
+            <div
+              role="alert"
+              data-testid="confirmation-link-problem"
+              data-problem={linkProblem}
+              className="login-alert flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold leading-relaxed text-destructive"
+            >
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{isAr ? CONFIRMATION_LINK_MESSAGES[linkProblem].ar : CONFIRMATION_LINK_MESSAGES[linkProblem].en}</span>
+            </div>
           )}
           {failure && mode === "login" && (
             <div

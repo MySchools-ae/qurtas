@@ -36,6 +36,11 @@ export const SignupEmail = ({
           <Heading style={h1}>مرحباً بك في عائلتنا</Heading>
           <Text style={text}>شكراً لانضمامك إلى قرطاس. أكّد بريدك الإلكتروني لتفتح صفحة عضويتك. يبقى حسابك قيد الاعتماد حتى تعتمده إدارة قرطاس.</Text>
           <Button style={button} href={confirmationUrl}>تأكيد البريد الإلكتروني</Button>
+          <Text style={note}>إذا طلبت إعادة إرسال رابط التأكيد فاستخدم أحدث رسالة فقط؛ الروابط الأقدم تتوقف عن العمل.</Text>
+          <Text style={note}>إذا لم يعمل الزر، انسخ الرابط التالي والصقه في المتصفح:</Text>
+          <Text dir="ltr" style={rawLink}>
+            <Link href={confirmationUrl} style={link}>{confirmationUrl}</Link>
+          </Text>
         </Section>
         <Section dir="ltr" style={{ paddingTop: '24px', textAlign: 'left' }}>
         <Heading style={h1}>Confirm your email</Heading>
@@ -56,6 +61,13 @@ export const SignupEmail = ({
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Verify Email
         </Button>
+        <Text style={note}>
+          If you asked for the confirmation link again, use only the latest message; older links stop working.
+        </Text>
+        <Text style={note}>If the button does not work, copy this link into your browser:</Text>
+        <Text style={rawLink}>
+          <Link href={confirmationUrl} style={link}>{confirmationUrl}</Link>
+        </Text>
         <Text style={footer}>
           If you didn't create an account, you can safely ignore this email.
         </Text>
@@ -90,5 +102,14 @@ const button = {
   borderRadius: '8px',
   padding: '12px 20px',
   textDecoration: 'none',
+}
+const note = { fontSize: '12px', color: '#55575d', lineHeight: '1.6', margin: '20px 0 0' }
+const rawLink = {
+  fontSize: '11px',
+  color: '#55575d',
+  lineHeight: '1.5',
+  margin: '6px 0 0',
+  textAlign: 'left' as const,
+  wordBreak: 'break-all' as const,
 }
 const footer = { fontSize: '12px', color: '#999999', margin: '30px 0 0' }
