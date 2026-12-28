@@ -63,6 +63,7 @@
 - Library filters, view and page live in the URL; only admins read the full list.
 
 - Auth emails: managed SDK.
+- Send app emails only from server functions through the scaffolded template helper with an event-derived idempotency key; public triggers must answer identically whatever the account state, so nothing reveals membership.
 
 ## QurtaLots architecture
 - Keep lots in normalized lot/link tables; the security-invoker catalog derives prices and stock from public market inventory, so prices are never copied into a bundle.

@@ -3,6 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronDown, CircleAlert, Eye, EyeOff, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { isDisposableEmail } from "@/lib/membership";
+import { reportSignupAttempt } from "@/lib/signup-notice.functions";
 import { useLang } from "@/lib/i18n";
 import { DEFAULT_DIAL_ISO, dialCodeFor, dialCountries, flagUrl, phoneDigits } from "@/lib/dial-codes";
 import { Button } from "@/components/ui/button";
@@ -158,6 +159,10 @@ export function JoinForm({ footer, onRegistered }: { footer?: ReactNode; onRegis
         await router.navigate({ to: "/my-membership" });
         return;
       }
+      // An address that already has an account gets no new one; its owner is told by email only,
+      // and this screen stays the same either way so it never reveals who is a member.
+      if (data.user?.identities?.length === 0)
+        await reportSignupAttempt({ data: { email: email.trim() } }).catch(() => undefined);
       setDone(true);
       onRegistered?.();
     } catch {
