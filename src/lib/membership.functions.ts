@@ -48,6 +48,7 @@ const couponSchema = z.object({
   discount_type: z.enum(["percent", "amount"]),
   value: z.coerce.number(),
   expires_on: z.string().nullable(),
+  usage_rule: z.enum(["once", "no_excess"]).catch("once"),
 });
 const membersSchema = z.object({ total: z.coerce.number(), rows: z.array(memberRowSchema), counts: z.object({ members: z.number(), pending: z.number(), unconfirmed: z.number() }) });
 export type AdminMember = z.infer<typeof memberRowSchema>;

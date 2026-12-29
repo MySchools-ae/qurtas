@@ -203,7 +203,7 @@ describe("mandatory phone number", () => {
   });
 });
 
-import { checkoutTotals, couponDiscount, deductionLines } from "@/lib/checkout";
+import { checkoutTotals, couponDiscount, couponForfeit, couponShortfall, deductionLines } from "@/lib/checkout";
 
 describe("cart deductions: coupon, Q-Points and Q-Account", () => {
   const none = { coupon: null, points: 0, wallet: 0, pointsBalance: 0, walletBalance: 0 };
@@ -222,6 +222,23 @@ describe("cart deductions: coupon, Q-Points and Q-Account", () => {
     expect(couponDiscount({ discount_type: "amount", value: 500 }, 200)).toBe(200);
     const r = checkoutTotals({ subtotal: 200, coupon: { discount_type: "percent", value: 10 }, points: 100, wallet: 500, pointsBalance: 100, walletBalance: 500 });
     expect(r).toMatchObject({ discount: 20, pointsUsed: 100, walletUsed: 80, net: 0, walletLeft: 420 });
+  });
+  it("single-use amount coupon above the cart deducts only the cart and loses the remainder", () => {
+    const once = { discount_type: "amount", value: 55, usage_rule: "once" } as const;
+    expect(couponDiscount(once, 22.75)).toBe(22.75);
+    expect(couponForfeit(once, 22.75)).toBe(32.25);
+    expect(couponShortfall(once, 22.75)).toBe(0);
+    expect(couponForfeit(once, 60)).toBe(0);
+  });
+  it("blocks a no-excess amount coupon until the cart is worth at least the coupon", () => {
+    const strict = { discount_type: "amount", value: 55, usage_rule: "no_excess" } as const;
+    expect(couponShortfall(strict, 22.75)).toBe(32.25);
+    expect(couponDiscount(strict, 22.75)).toBe(0);
+    expect(couponForfeit(strict, 22.75)).toBe(0);
+    expect(couponShortfall(strict, 55)).toBe(0);
+    expect(couponDiscount(strict, 55)).toBe(55);
+    expect(couponDiscount(strict, 80)).toBe(55);
+    expect(couponShortfall({ discount_type: "percent", value: 50, usage_rule: "no_excess" }, 10)).toBe(0);
   });
   it("lists each deduction and the net amount in the WhatsApp request", () => {
     const lines = deductionLines(

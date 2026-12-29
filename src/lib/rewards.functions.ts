@@ -11,6 +11,7 @@ const couponSchema = z.object({
   discount_type: z.enum(["percent", "amount"]),
   value: z.coerce.number(),
   expires_on: z.string().nullable(),
+  usage_rule: z.enum(["once", "no_excess"]).catch("once"),
 });
 const infoSchema = z
   .object({
@@ -155,7 +156,7 @@ export const getAdminRewards = createServerFn({ method: "GET" })
     const [coupons, orders, ledger] = await Promise.all([
       context.supabase
         .from("coupons")
-        .select("id,code,discount_type,value,for_all,starts_on,expires_on,active,note,coupon_members(profiles(member_no))")
+        .select("id,code,discount_type,value,usage_rule,for_all,starts_on,expires_on,active,note,coupon_members(profiles(member_no))")
         .order("id", { ascending: false })
         .limit(200),
       context.supabase
@@ -204,6 +205,7 @@ export const saveCoupon = createServerFn({ method: "POST" })
         expires_on: isoDate,
         active: z.boolean(),
         note: z.string().trim().max(300),
+        usage_rule: z.enum(["once", "no_excess"]),
       })
       .parse(v),
   )
@@ -220,6 +222,7 @@ export const saveCoupon = createServerFn({ method: "POST" })
       p_expires: data.expires_on as string,
       p_active: data.active,
       p_note: data.note,
+      p_rule: data.usage_rule,
     });
     if (r.error) throw new Error(r.error.message);
     return saveSchema.parse(r.data);

@@ -5,13 +5,33 @@ export type Coupon = {
   discount_type: "percent" | "amount";
   value: number;
   expires_on: string | null;
+  /** "once": spent in one order, any unused amount is lost. "no_excess": refused while worth more than the cart. */
+  usage_rule: CouponRule;
 };
+export type CouponRule = "once" | "no_excess";
+type CouponTerms = Pick<Coupon, "discount_type" | "value"> & { usage_rule?: CouponRule };
 export type CheckoutInfo = { approved: boolean; points: number; wallet: number; coupons: Coupon[] };
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-/** A coupon never takes more than the order is worth; mirrors member_coupon in the database. */
-export function couponDiscount(coupon: Pick<Coupon, "discount_type" | "value">, subtotal: number) {
+/**
+ * AED still missing from the cart before a "no_excess" amount coupon may be used; 0 when it is usable.
+ * A cart equal to the coupon is accepted. Percentage coupons never exceed the cart.
+ */
+export function couponShortfall(coupon: CouponTerms, subtotal: number) {
+  if (coupon.discount_type !== "amount" || coupon.usage_rule !== "no_excess") return 0;
+  return Math.max(0, round2(coupon.value - round2(Math.max(0, subtotal))));
+}
+
+/** AED of a single-use amount coupon that is lost because the cart is worth less than the coupon. */
+export function couponForfeit(coupon: CouponTerms, subtotal: number) {
+  if (coupon.discount_type !== "amount" || couponShortfall(coupon, subtotal) > 0) return 0;
+  return Math.max(0, round2(coupon.value - round2(Math.max(0, subtotal))));
+}
+
+/** A coupon never takes more than the order is worth, and a blocked coupon takes nothing; mirrors member_coupon in the database. */
+export function couponDiscount(coupon: CouponTerms, subtotal: number) {
+  if (couponShortfall(coupon, subtotal) > 0) return 0;
   const raw = coupon.discount_type === "percent" ? (subtotal * coupon.value) / 100 : coupon.value;
   return Math.min(round2(subtotal), round2(Math.max(0, raw)));
 }
@@ -30,7 +50,7 @@ export type CheckoutTotals = {
  */
 export function checkoutTotals(input: {
   subtotal: number;
-  coupon: Pick<Coupon, "discount_type" | "value"> | null;
+  coupon: CouponTerms | null;
   points: number;
   wallet: number;
   pointsBalance: number;

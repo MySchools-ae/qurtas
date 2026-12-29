@@ -248,6 +248,7 @@ export type Database = {
           id: number
           note: string
           starts_on: string | null
+          usage_rule: string
           value: number
         }
         ComputedFields: never
@@ -261,6 +262,7 @@ export type Database = {
           id?: never
           note?: string
           starts_on?: string | null
+          usage_rule?: string
           value: number
         }
         Update: {
@@ -273,6 +275,7 @@ export type Database = {
           id?: never
           note?: string
           starts_on?: string | null
+          usage_rule?: string
           value?: number
         }
         Relationships: []
@@ -1476,6 +1479,7 @@ export type Database = {
           p_id: number
           p_member_nos: string
           p_note: string
+          p_rule?: string
           p_starts: string
           p_type: string
           p_value: number

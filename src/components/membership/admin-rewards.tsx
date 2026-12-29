@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useLang } from "@/lib/i18n";
+import { formatMoney } from "@/lib/currency";
 import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
 import { LEDGER_LABELS } from "@/lib/checkout";
 import { formatDay } from "@/lib/membership";
@@ -34,6 +35,20 @@ function useRewards() {
 type Rewards = NonNullable<ReturnType<typeof useRewards>["data"]>;
 type CouponRow = Rewards["coupons"][number];
 const orderRef = (id: number) => `QO-${String(id).padStart(6, "0")}`;
+const RULES = {
+  once: {
+    ar: "استخدام لمرة واحدة",
+    en: "Single use",
+    hintAr: "يُقبل الكوبون ويُخصم بقدر قيمة السلة، وينبَّه العضو في السلة بأن المبلغ المتبقي لن يُرحَّل.",
+    hintEn: "The coupon is accepted up to the cart value, and the cart warns the member that the remainder is not carried over.",
+  },
+  no_excess: {
+    ar: "منع استخدام كوبون أكبر من قيمة السلة",
+    en: "Block a coupon worth more than the cart",
+    hintAr: "لا يُقبل الكوبون إلا إذا كانت قيمة السلة مساوية لقيمته أو أكبر، ويرى العضو المبلغ الناقص.",
+    hintEn: "The coupon is accepted only when the cart is worth at least as much, and the member sees the missing amount.",
+  },
+} as const;
 const selectClass = "h-9 rounded-md border bg-background px-2 text-sm";
 
 /** Deposits and rewards by membership number, plus the orders that used a balance or a coupon. */
@@ -252,7 +267,7 @@ export function Balances() {
 }
 
 export function Coupons() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { data, isPending } = useRewards();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<CouponRow | "new" | null>(null);
@@ -269,7 +284,7 @@ export function Coupons() {
     <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {t("يُستخدم الكوبون مرة واحدة لكل عضو.", "Each member can use a coupon once.")}
+          {t("يُستخدم الكوبون مرة واحدة لكل عضو. تُدخل المبالغ وتُعرض هنا بالدرهم الإماراتي، ويراها العضو بالعملة التي يختارها.", "Each member can use a coupon once. Amounts are entered and shown here in AED; members see them in their chosen currency.")}
         </p>
         <Button onClick={() => setEditing("new")}>
           <Plus />
@@ -277,11 +292,12 @@ export function Coupons() {
         </Button>
       </div>
       <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full min-w-[820px] text-sm" data-testid="coupons-table">
+        <table className="w-full min-w-[980px] text-sm" data-testid="coupons-table">
           <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="p-3 text-start">{t("الرمز", "Code")}</th>
               <th className="p-3 text-start">{t("الخصم", "Discount")}</th>
+              <th className="p-3 text-start">{t("قاعدة الاستخدام", "Usage rule")}</th>
               <th className="p-3 text-start">{t("لمن", "For")}</th>
               <th className="p-3 text-start">{t("المدة", "Validity")}</th>
               <th className="p-3 text-start">{t("الحالة", "Status")}</th>
@@ -292,7 +308,18 @@ export function Coupons() {
             {data?.coupons.map((c) => (
               <tr key={c.id} className="border-t">
                 <td className="p-3 font-bold tracking-wider" dir="ltr">{c.code}</td>
-                <td className="p-3">{c.discount_type === "percent" ? `${Number(c.value.toFixed(2))}%` : <Money value={c.value} />}</td>
+                <td className="p-3 whitespace-nowrap">
+                  {c.discount_type === "percent" ? `${Number(c.value.toFixed(2))}%` : <bdi dir="ltr">{formatMoney(c.value, "AED", lang)}</bdi>}
+                </td>
+                <td className="p-3">
+                  {c.discount_type === "percent" ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <span className="inline-block rounded-full border px-2 py-0.5 text-xs">
+                      {c.usage_rule === "no_excess" ? t(RULES.no_excess.ar, RULES.no_excess.en) : t(RULES.once.ar, RULES.once.en)}
+                    </span>
+                  )}
+                </td>
                 <td className="p-3">
                   {c.for_all ? t("جميع الأعضاء", "All members") : <bdi dir="ltr" className="break-all">{c.member_nos.join(", ")}</bdi>}
                 </td>
@@ -326,12 +353,12 @@ export function Coupons() {
             ))}
             {data && !data.coupons.length && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-muted-foreground">{t("لا كوبونات بعد.", "No coupons yet.")}</td>
+                <td colSpan={7} className="p-8 text-center text-muted-foreground">{t("لا كوبونات بعد.", "No coupons yet.")}</td>
               </tr>
             )}
             {isPending && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</td>
+                <td colSpan={7} className="p-8 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</td>
               </tr>
             )}
           </tbody>
@@ -348,6 +375,7 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
   const [code, setCode] = useState(coupon?.code ?? "");
   const [type, setType] = useState<"percent" | "amount">(coupon?.discount_type === "amount" ? "amount" : "percent");
   const [value, setValue] = useState(coupon ? String(coupon.value) : "");
+  const [rule, setRule] = useState<"once" | "no_excess">(coupon?.usage_rule === "no_excess" ? "no_excess" : "once");
   const [forAll, setForAll] = useState(coupon?.for_all ?? false);
   const [members, setMembers] = useState(coupon?.member_nos.join(", ") ?? "");
   const [starts, setStarts] = useState(formatIsoToDmy(coupon?.starts_on));
@@ -397,6 +425,7 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
         expires_on: expiresIso,
         active,
         note: note.trim(),
+        usage_rule: type === "amount" ? rule : "once",
       },
     });
   }
@@ -425,6 +454,20 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
             {t("قيمة الخصم", "Discount value")}
             <Input dir="ltr" inputMode="decimal" required value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
+          {type === "amount" && (
+            <fieldset className="grid gap-2 rounded-md border p-3 text-sm sm:col-span-2" data-testid="coupon-rule">
+              <legend className="px-1 text-sm">{t("عند زيادة قيمة الكوبون على قيمة السلة", "When the coupon is worth more than the cart")}</legend>
+              {(["once", "no_excess"] as const).map((key) => (
+                <label key={key} className="flex items-start gap-2">
+                  <input type="radio" name="coupon-rule" className="mt-1" checked={rule === key} onChange={() => setRule(key)} />
+                  <span>
+                    <span className="font-bold">{t(RULES[key].ar, RULES[key].en)}</span>
+                    <span className="block text-xs text-muted-foreground">{t(RULES[key].hintAr, RULES[key].hintEn)}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <label className="flex items-center gap-3 text-sm sm:col-span-2">
             <Switch checked={forAll} onCheckedChange={setForAll} />
             {t("لجميع الأعضاء", "For all members")}

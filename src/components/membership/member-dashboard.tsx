@@ -277,6 +277,13 @@ export function MemberDashboardContent({ data, preview = false }: { data: Awaite
                   <bdi dir="ltr" className="font-bold tracking-wider">{c.code}</bdi>
                   <span>
                     {t("خصم", "Discount")} <b>{couponLabel(c, money)}</b>
+                    {c.discount_type === "amount" && (
+                      <span className="ms-2 text-xs text-muted-foreground">
+                        {c.usage_rule === "no_excess"
+                          ? t("للسلة التي تساوي قيمته أو تزيد", "for carts worth at least its value")
+                          : t("لمرة واحدة، والمتبقي لا يُرحَّل", "single use, unused amount is not carried over")}
+                      </span>
+                    )}
                     {c.expires_on && (
                       <span className="ms-2 text-xs text-muted-foreground">
                         {t("حتى", "until")} {formatDay(c.expires_on)}

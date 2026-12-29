@@ -10,7 +10,9 @@ import { formatMoney, useCurrency } from "@/lib/currency";
 import { Money } from "@/components/storefront/money";
 import {
   checkoutTotals,
+  couponForfeit,
   couponLabel,
+  couponShortfall,
   deductionLines,
   hasDeductions,
   whatsappUrl,
@@ -22,6 +24,7 @@ import { round2 } from "@/lib/checkout";
 
 const FAILURES: Record<string, { ar: string; en: string }> = {
   coupon: { ar: "الكوبون غير صالح أو استُخدم من قبل.", en: "The coupon is not valid or was already used." },
+  coupon_min: { ar: "قيمة الكوبون أكبر من قيمة السلة، فلا يمكن استخدامه في هذا الطلب.", en: "The coupon is worth more than the cart, so it cannot be used on this order." },
   points: { ar: "رصيد مكافآت Q-Points لا يكفي.", en: "Not enough Q-Points rewards." },
   wallet: { ar: "رصيد Q-Account لا يكفي.", en: "Not enough Q-Account balance." },
   empty: { ar: "القطع لم تعد متاحة.", en: "The items are no longer available." },
@@ -59,7 +62,14 @@ export function CartRedeem({
   const queryClient = useQueryClient();
   const checkout = useServerFn(checkoutCart);
   const verify = useServerFn(verifyCart);
-  const coupon = info.coupons.find((c) => c.code === code) ?? null;
+  const picked = info.coupons.find((c) => c.code === code) ?? null;
+  // A coupon chosen earlier stops applying if the cart later drops below its value.
+  const coupon = picked && couponShortfall(picked, subtotal) === 0 ? picked : null;
+  const blocked = info.coupons.flatMap((c) => {
+    const missing = couponShortfall(c, subtotal);
+    return missing > 0 ? [{ code: c.code, value: c.value, missing }] : [];
+  });
+  const forfeit = coupon ? couponForfeit(coupon, subtotal) : 0;
   const totals = checkoutTotals({
     subtotal,
     coupon,
@@ -128,18 +138,36 @@ export function CartRedeem({
           {t("الكوبون", "Coupon")}
           <select
             className="h-9 rounded-md border bg-background px-2 text-sm"
-            value={code}
+            value={coupon ? code : ""}
             onChange={(e) => setCode(e.target.value)}
             data-testid="cart-coupon"
           >
             <option value="">{t("دون كوبون", "No coupon")}</option>
             {info.coupons.map((c) => (
-              <option key={c.code} value={c.code}>
+              <option key={c.code} value={c.code} disabled={couponShortfall(c, subtotal) > 0}>
                 {c.code} — {couponLabel(c, money)}
+                {couponShortfall(c, subtotal) > 0 ? ` (${t("غير متاح لهذه السلة", "not available for this cart")})` : ""}
               </option>
             ))}
           </select>
         </label>
+      )}
+      {blocked.map((b) => (
+        <p key={b.code} className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-testid="cart-coupon-blocked">
+          {t("الكوبون", "Coupon")} <bdi dir="ltr" className="font-bold">{b.code}</bdi>{" "}
+          {t(
+            `بقيمة ${money(b.value)} لا يُستخدم إلا إذا كانت قيمة السلة مساوية له أو أكبر. أضف ما قيمته ${money(b.missing)} لتتمكن من استخدامه.`,
+            `worth ${money(b.value)} can only be used when the cart is worth at least as much. Add ${money(b.missing)} more to use it.`,
+          )}
+        </p>
+      ))}
+      {coupon && forfeit > 0 && (
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs font-bold text-destructive" data-testid="cart-coupon-forfeit">
+          {t(
+            `تنبيه: قيمة الكوبون ${money(coupon.value)} أعلى من قيمة السلة. سيُخصم ${money(totals.discount)} فقط، والمبلغ المتبقي ${money(forfeit)} لن يُرحَّل وينتهي الكوبون باستخدامه في هذا الطلب.`,
+            `Notice: this coupon is worth ${money(coupon.value)}, more than your cart. Only ${money(totals.discount)} will be deducted; the remaining ${money(forfeit)} is not carried over and the coupon ends with this order.`,
+          )}
+        </p>
       )}
       <div className="grid grid-cols-2 gap-3">
         <label className="grid gap-1.5 text-xs">

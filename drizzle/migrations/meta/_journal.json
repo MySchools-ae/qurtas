@@ -267,6 +267,13 @@
       "when": 1798361052038,
       "tag": "0037_login_failures_policy_tuning",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798534358776,
+      "tag": "0038_coupon_usage_rule",
+      "breakpoints": true
     }
   ]
 }
