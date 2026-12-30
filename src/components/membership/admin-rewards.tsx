@@ -49,6 +49,17 @@ const RULES = {
     hintEn: "The coupon is accepted only when the cart is worth at least as much, and the member sees the missing amount.",
   },
 } as const;
+const RULE_EXAMPLES = {
+  once: {
+    ar: "مثال: كوبون 55 على سلة 22.75 ← يُخصم 22.75 وينتهي الكوبون دون ترحيل 32.25.",
+    en: "Example: a 55 coupon on a 22.75 cart → 22.75 is deducted and the coupon ends without carrying over 32.25.",
+  },
+  no_excess: {
+    ar: "مثال: كوبون 55 لا يعمل إلا إذا كانت السلة 55 أو أكثر.",
+    en: "Example: a 55 coupon works only when the cart is 55 or more.",
+  },
+} as const;
+type CouponRule = keyof typeof RULES;
 const selectClass = "h-9 rounded-md border bg-background px-2 text-sm";
 
 /** Deposits and rewards by membership number, plus the orders that used a balance or a coupon. */
@@ -375,7 +386,7 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
   const [code, setCode] = useState(coupon?.code ?? "");
   const [type, setType] = useState<"percent" | "amount">(coupon?.discount_type === "amount" ? "amount" : "percent");
   const [value, setValue] = useState(coupon ? String(coupon.value) : "");
-  const [rule, setRule] = useState<"once" | "no_excess">(coupon?.usage_rule === "no_excess" ? "no_excess" : "once");
+  const [rule, setRule] = useState<CouponRule | "">(coupon ? (coupon.usage_rule === "no_excess" ? "no_excess" : "once") : "");
   const [forAll, setForAll] = useState(coupon?.for_all ?? false);
   const [members, setMembers] = useState(coupon?.member_nos.join(", ") ?? "");
   const [starts, setStarts] = useState(formatIsoToDmy(coupon?.starts_on));
@@ -413,6 +424,10 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
       toast.error(t("تحقق من قيمة الخصم والتواريخ.", "Check the discount value and the dates."));
       return;
     }
+    if (type === "amount" && !rule) {
+      toast.error(t("اختر قاعدة استخدام الكوبون قبل الحفظ.", "Choose a coupon usage rule before saving."));
+      return;
+    }
     mutation.mutate({
       data: {
         id: coupon?.id ?? null,
@@ -425,13 +440,13 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
         expires_on: expiresIso,
         active,
         note: note.trim(),
-        usage_rule: type === "amount" ? rule : "once",
+        usage_rule: type === "amount" && rule ? rule : "once",
       },
     });
   }
   return (
     <Dialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
-      <DialogContent dir={dir} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent dir={dir} className="left-0 right-0 mx-auto max-h-[90vh] max-w-[calc(100vw-1rem)] translate-x-0 overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{coupon ? t("تعديل الكوبون", "Edit coupon") : t("إضافة كوبون", "Add coupon")}</DialogTitle>
           <DialogDescription>
@@ -445,7 +460,7 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
           </label>
           <label className="grid gap-2 text-sm">
             {t("نوع الخصم", "Discount type")}
-            <select className={selectClass} value={type} onChange={(e) => setType(e.target.value === "amount" ? "amount" : "percent")}>
+            <select aria-label={t("نوع الخصم", "Discount type")} className={selectClass} value={type} onChange={(e) => setType(e.target.value === "amount" ? "amount" : "percent")}>
               <option value="percent">{t("نسبة مئوية %", "Percentage %")}</option>
               <option value="amount">{t("مبلغ بالدرهم", "Amount in AED")}</option>
             </select>
@@ -454,20 +469,41 @@ function CouponDialog({ coupon, onClose }: { coupon: CouponRow | null; onClose: 
             {t("قيمة الخصم", "Discount value")}
             <Input dir="ltr" inputMode="decimal" required value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
-          {type === "amount" && (
-            <fieldset className="grid gap-2 rounded-md border p-3 text-sm sm:col-span-2" data-testid="coupon-rule">
-              <legend className="px-1 text-sm">{t("عند زيادة قيمة الكوبون على قيمة السلة", "When the coupon is worth more than the cart")}</legend>
+          <fieldset
+            disabled={type !== "amount"}
+            className={`grid gap-3 rounded-md border p-3 text-sm sm:col-span-2 ${type === "amount" ? "" : "opacity-60"}`}
+            data-testid="coupon-rule"
+          >
+            <legend className="px-1 text-sm font-medium">{t("عند زيادة قيمة الكوبون على قيمة السلة", "When the coupon is worth more than the cart")}</legend>
+            {type === "percent" ? (
+              <p className="text-xs text-muted-foreground">{t("ينطبق على كوبونات المبلغ بالدرهم فقط.", "Applies to amount-in-AED coupons only.")}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("اختر أحد الخيارين؛ هذا الحقل إلزامي لكوبون المبلغ.", "Choose one option; this is required for an amount coupon.")}</p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
               {(["once", "no_excess"] as const).map((key) => (
-                <label key={key} className="flex items-start gap-2">
-                  <input type="radio" name="coupon-rule" className="mt-1" checked={rule === key} onChange={() => setRule(key)} />
-                  <span>
+                <label
+                  key={key}
+                  data-testid={`coupon-rule-${key}`}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${rule === key && type === "amount" ? "border-primary bg-primary/5" : "bg-background"}`}
+                >
+                  <input
+                    type="radio"
+                    name="coupon-rule"
+                    className="mt-1 shrink-0"
+                    checked={rule === key}
+                    required={type === "amount"}
+                    onChange={() => setRule(key)}
+                  />
+                  <span className="min-w-0">
                     <span className="font-bold">{t(RULES[key].ar, RULES[key].en)}</span>
-                    <span className="block text-xs text-muted-foreground">{t(RULES[key].hintAr, RULES[key].hintEn)}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{t(RULES[key].hintAr, RULES[key].hintEn)}</span>
+                    <span className="mt-2 block text-xs leading-5 text-muted-foreground">{t(RULE_EXAMPLES[key].ar, RULE_EXAMPLES[key].en)}</span>
                   </span>
                 </label>
               ))}
-            </fieldset>
-          )}
+            </div>
+          </fieldset>
           <label className="flex items-center gap-3 text-sm sm:col-span-2">
             <Switch checked={forAll} onCheckedChange={setForAll} />
             {t("لجميع الأعضاء", "For all members")}
