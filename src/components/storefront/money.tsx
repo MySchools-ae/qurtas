@@ -7,9 +7,10 @@ export function Money({ value, className = "" }: { value: number; className?: st
   const { lang } = useLang();
   const { currency } = useCurrency();
   return (
-    <span className={`inline-flex items-baseline gap-1 whitespace-nowrap ${value < 0 ? "text-destructive" : ""} ${className}`}>
+    <span dir={value < 0 ? "ltr" : undefined} className={`inline-flex items-baseline gap-1 whitespace-nowrap ${value < 0 ? "text-destructive" : ""} ${className}`}>
+      {value < 0 && <CurrencyMark />}
       <bdi dir="ltr">{formatAmount(value, currency, lang)}</bdi>
-      <CurrencyMark />
+      {value >= 0 && <CurrencyMark />}
     </span>
   );
 }
