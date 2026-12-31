@@ -29,6 +29,7 @@ import {
   yearsText,
 } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
+import { MyOrders } from "./my-orders";
 
 export function MemberDashboard() {
   const { data } = useSuspenseQuery(myMembershipOptions);
@@ -39,7 +40,7 @@ export function MemberDashboardContent({ data, preview = false }: { data: Awaite
   const { lang, t } = useLang();
   const { currency } = useCurrency();
   const money = (value: number) => formatMoney(value, currency, lang);
-  const { profile, totals, tiers, sections, purchases, events, ledger, coupons } = data;
+  const { profile, totals, tiers, sections, purchases, events, ledger, coupons, orders } = data;
   const tier = tiers.find((x) => x.level === profile.tier_level) ?? tiers[0];
   if (!tier) return null;
   const next = tiers.find((x) => x.level === tier.level + 1);
@@ -301,6 +302,8 @@ export function MemberDashboardContent({ data, preview = false }: { data: Awaite
           </p>
         </article>
       </section>
+
+      <MyOrders orders={orders} readOnly={preview} />
 
       <section className="rounded-xl border bg-card p-5">
         <h2 className="font-bold">{t("حركات الرصيد", "Balance movements")}</h2>

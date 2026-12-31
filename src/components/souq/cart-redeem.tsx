@@ -17,8 +17,7 @@ import {
   hasDeductions,
   sortCouponsByExpiry,
   whatsappUrl,
-  type CheckoutInfo,
-} from "@/lib/checkout";
+  type CheckoutInfo, ORDER_HOLD_HOURS } from "@/lib/checkout";
 import { checkoutCart } from "@/lib/rewards.functions";
 import { verifyCart } from "@/lib/qurta-lots.functions";
 import { round2 } from "@/lib/checkout";
@@ -258,8 +257,8 @@ export function CartRedeem({
       {applied && (
         <p className="text-xs text-muted-foreground">
           {t(
-            "يُخصم المبلغ من رصيدك فور الإرسال، ويُعاد إليك إن لم يكتمل الطلب.",
-            "The amount is deducted from your balance on sending and returned if the order is not completed.",
+            `يُحجز الكوبون ويُخصم الرصيد فور الإرسال. يمكنك التراجع من صفحة «عضويتي»، وإن لم يُؤكَّد البيع خلال ${ORDER_HOLD_HOURS} ساعة يُلغى الطلب تلقائياً ويعود إليك الكوبون والرصيد.`,
+            `The coupon is held and the balance deducted on sending. You can withdraw from “My membership”; if the sale is not confirmed within ${ORDER_HOLD_HOURS} hours the request is cancelled automatically and your coupon and balance return.`,
           )}
         </p>
       )}

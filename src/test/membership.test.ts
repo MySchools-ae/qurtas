@@ -259,3 +259,25 @@ describe("cart deductions: coupon, Q-Points and Q-Account", () => {
     expect(lines).toEqual(["رقم الطلب: QO-000007", "كوبون EID10: -20 AED", "مكافآت Q-Points: -100 AED", "الصافي المطلوب: 80 AED"]);
   });
 });
+
+import { ORDER_HOLD_HOURS, orderExpiresAt, orderIsStale, orderState } from "@/lib/checkout";
+
+describe("purchase request hold", () => {
+  const created_at = "2026-12-29T09:00:00.000Z";
+  it("cancels an unconfirmed request automatically after 14 hours", () => {
+    expect(ORDER_HOLD_HOURS).toBe(14);
+    expect(orderExpiresAt(created_at).toISOString()).toBe("2026-12-29T23:00:00.000Z");
+    const pending = { status: "requested", confirmed_at: null, created_at };
+    expect(orderIsStale(pending, new Date("2026-12-29T22:59:59.000Z"))).toBe(false);
+    expect(orderIsStale(pending, new Date("2026-12-29T23:00:00.000Z"))).toBe(true);
+  });
+  it("keeps a confirmed sale and never revives a cancelled one", () => {
+    const later = new Date("2026-12-31T00:00:00.000Z");
+    const confirmed = { status: "requested", confirmed_at: "2026-12-29T10:00:00.000Z", created_at };
+    expect(orderState(confirmed)).toBe("completed");
+    expect(orderIsStale(confirmed, later)).toBe(false);
+    const cancelled = { status: "cancelled", confirmed_at: "2026-12-29T10:00:00.000Z", created_at };
+    expect(orderState(cancelled)).toBe("cancelled");
+    expect(orderIsStale(cancelled, later)).toBe(false);
+  });
+});

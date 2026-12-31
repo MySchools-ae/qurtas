@@ -6,6 +6,7 @@ import { hasPhone } from "./dial-codes";
 import { loginOutcome, publicOutcome, type LoginOutcome } from "./login-attempts";
 import { classifyLoginFailure, findLoginProfile, recordLoginFailure } from "./login-attempts.server";
 import { publicClient } from "./supabase-public.server";
+import { expireStaleOrders } from "./orders.server";
 
 const requiredPhone = z.string().trim().max(30).refine(hasPhone);
 import { getRequest } from "@tanstack/react-start/server";
@@ -123,12 +124,16 @@ export const getMembershipTiers = createServerFn({ method: "GET" }).handler(asyn
 });
 
 /** The signed-in member's own record; opening it counts as activity. */
+const MEMBER_ORDER_COLUMNS =
+  "id,subtotal,coupon_code,coupon_discount,points_used,wallet_used,net_due,status,created_at,confirmed_at,cancel_reason";
+
 export const getMyMembership = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await expireStaleOrders();
     const totals = await context.supabase.rpc("my_membership");
     if (totals.error) throw new Error(totals.error.message);
-    const [profile, tiers, sections, purchases, events, ledger, info] = await Promise.all([
+    const [profile, tiers, sections, purchases, events, ledger, info, orders] = await Promise.all([
       context.supabase
         .from("profiles")
         .select(
@@ -160,8 +165,15 @@ export const getMyMembership = createServerFn({ method: "GET" })
         .order("id", { ascending: false })
         .limit(30),
       context.supabase.rpc("my_checkout_info"),
+      context.supabase
+        .from("member_orders")
+        .select(MEMBER_ORDER_COLUMNS)
+        .eq("member_id", context.userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(10),
     ]);
-    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error)
+    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error || orders.error)
       throw new Error("تعذر قراءة بيانات العضوية");
     return {
       profile: profile.data,
@@ -171,6 +183,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
       purchases: purchases.data,
       events: events.data,
       ledger: ledger.data,
+      orders: orders.data,
       coupons: z
         .object({ coupons: z.array(couponSchema) })
         .catch({ coupons: [] })
@@ -214,6 +227,7 @@ export const getAdminMembers = createServerFn({ method: "GET" })
       .parse(v),
   )
   .handler(async ({ data, context }) => {
+    await expireStaleOrders();
     const r = await context.supabase.rpc("admin_member_directory", {
       p_group: data.group ?? "members",
       p_search: data.search,
@@ -513,7 +527,7 @@ export const getAdminMemberPreview = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const totals = await context.supabase.rpc("admin_member_preview_totals", { p_member: data.member });
     if (totals.error) throw new Error("Could not load totals");
-    const [profile, tiers, sections, purchases, events, ledger, info] = await Promise.all([
+    const [profile, tiers, sections, purchases, events, ledger, info, orders] = await Promise.all([
       supabaseAdmin
         .from("profiles")
         .select(
@@ -545,8 +559,15 @@ export const getAdminMemberPreview = createServerFn({ method: "GET" })
         .order("id", { ascending: false })
         .limit(30),
       Promise.resolve(totals),
+      supabaseAdmin
+        .from("member_orders")
+        .select(MEMBER_ORDER_COLUMNS)
+        .eq("member_id", data.member)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(10),
     ]);
-    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error)
+    if (profile.error || tiers.error || sections.error || purchases.error || events.error || ledger.error || orders.error)
       throw new Error("تعذر قراءة بيانات العضوية");
     return {
       profile: profile.data,
@@ -556,6 +577,7 @@ export const getAdminMemberPreview = createServerFn({ method: "GET" })
       purchases: purchases.data,
       events: events.data,
       ledger: ledger.data,
+      orders: orders.data,
       coupons: z.object({ coupons: z.array(couponSchema) }).parse(info.data).coupons,
     };
   });

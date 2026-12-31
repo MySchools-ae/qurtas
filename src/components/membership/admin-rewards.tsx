@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,10 +22,11 @@ import {
 import { useLang } from "@/lib/i18n";
 import { formatMoney } from "@/lib/currency";
 import { formatIsoToDmy, parseDmyToIso } from "@/lib/date";
-import { LEDGER_LABELS } from "@/lib/checkout";
+import { LEDGER_LABELS, ORDER_HOLD_HOURS, orderRef, orderState } from "@/lib/checkout";
+import { OrderStateBadge } from "./order-state";
 import { formatDay } from "@/lib/membership";
 import { Money } from "@/components/storefront/money";
-import { cancelOrder, creditMember, deleteCoupon, getAdminRewards, saveCoupon } from "@/lib/rewards.functions";
+import { cancelOrder, confirmOrder, creditMember, deleteCoupon, getAdminRewards, saveCoupon } from "@/lib/rewards.functions";
 
 const KEY = ["membership", "rewards"];
 function useRewards() {
@@ -34,7 +35,6 @@ function useRewards() {
 }
 type Rewards = NonNullable<ReturnType<typeof useRewards>["data"]>;
 type CouponRow = Rewards["coupons"][number];
-const orderRef = (id: number) => `QO-${String(id).padStart(6, "0")}`;
 const RULES = {
   once: {
     ar: "استخدام لمرة واحدة",
@@ -107,6 +107,15 @@ export function Balances() {
     },
     onError: () => toast.error(t("تعذر إلغاء الطلب", "Could not cancel the order")),
   });
+  const confirm = useServerFn(confirmOrder);
+  const confirmMutation = useMutation({
+    mutationFn: confirm,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["membership"] });
+      toast.success(t("تم تأكيد البيع", "Sale confirmed"));
+    },
+    onError: () => toast.error(t("تعذر تأكيد البيع، قد يكون الطلب أُلغي.", "Could not confirm the sale; the order may have been cancelled.")),
+  });
   function submit(e: FormEvent) {
     e.preventDefault();
     const value = Number(amount.replace(",", "."));
@@ -155,9 +164,15 @@ export function Balances() {
       </form>
 
       <section>
-        <h2 className="mb-3 font-bold">{t("طلبات استُخدم فيها رصيد أو كوبون", "Orders that used a balance or coupon")}</h2>
+        <h2 className="font-bold">{t("طلبات استُخدم فيها رصيد أو كوبون", "Orders that used a balance or coupon")}</h2>
+        <p className="mb-3 mt-1 text-xs text-muted-foreground">
+          {t(
+            `أكّد البيع عند إتمامه، أو ارفض الطلب ليعود الكوبون والرصيد للعضو. الطلب الذي لا يُؤكَّد خلال ${ORDER_HOLD_HOURS} ساعة يُلغى تلقائياً.`,
+            `Confirm the sale once it is done, or reject the request to return the coupon and balance. A request not confirmed within ${ORDER_HOLD_HOURS} hours is cancelled automatically.`,
+          )}
+        </p>
         <div className="overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-[900px] text-sm" data-testid="orders-table">
+          <table className="w-full min-w-[940px] text-sm" data-testid="orders-table">
             <thead className="bg-muted text-xs text-muted-foreground">
               <tr>
                 <th className="p-3 text-start">{t("رقم الطلب", "Order ref")}</th>
@@ -168,13 +183,14 @@ export function Balances() {
                 <th className="p-3 text-start">Q-Account</th>
                 <th className="p-3 text-start">{t("الصافي", "Net due")}</th>
                 <th className="p-3 text-start">{t("التاريخ", "Date")}</th>
+                <th className="p-3 text-start">{t("حالة الطلب", "Order status")}</th>
                 <th className="p-3 text-start">{t("الإجراء", "Action")}</th>
               </tr>
             </thead>
             <tbody>
               {data?.orders.map((o) => (
                 <tr key={o.id} className="border-t">
-                  <td className="p-3 font-bold" dir="ltr">{orderRef(o.id)}</td>
+                  <td className="whitespace-nowrap p-3 font-bold" dir="ltr">{orderRef(o.id)}</td>
                   <td className="p-3">
                     <bdi dir="ltr" className="font-semibold">{o.profiles.member_no}</bdi>
                     <span className="block text-xs text-muted-foreground">{o.profiles.full_name}</span>
@@ -193,26 +209,35 @@ export function Balances() {
                   <td className="p-3">{o.wallet_used > 0 ? <Money value={o.wallet_used} /> : "—"}</td>
                   <td className="p-3 font-bold"><Money value={o.net_due} /></td>
                   <td className="p-3">{formatDay(o.created_at)}</td>
+                  <td className="p-3"><OrderStateBadge order={o} /></td>
                   <td className="p-3">
-                    {o.status === "cancelled" ? (
-                      <span className="text-xs text-muted-foreground">{t("ملغى", "Cancelled")}</span>
+                    {orderState(o) === "cancelled" ? (
+                      <span className="text-xs text-muted-foreground">—</span>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => setCancelling(o)}>
-                        <Undo2 />
-                        {t("إلغاء وإرجاع الرصيد", "Cancel and refund")}
-                      </Button>
+                      <div className="flex flex-col items-start gap-1.5">
+                        {orderState(o) === "pending" && (
+                          <Button size="sm" disabled={confirmMutation.isPending} onClick={() => confirmMutation.mutate({ data: { id: o.id } })}>
+                            <Check />
+                            {t("تأكيد البيع", "Confirm sale")}
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => setCancelling(o)}>
+                          <Undo2 />
+                          {orderState(o) === "pending" ? t("رفض وإرجاع الرصيد", "Reject and refund") : t("إلغاء وإرجاع الرصيد", "Cancel and refund")}
+                        </Button>
+                      </div>
                     )}
                   </td>
                 </tr>
               ))}
               {data && !data.orders.length && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground">{t("لا طلبات بعد.", "No orders yet.")}</td>
+                  <td colSpan={10} className="p-8 text-center text-muted-foreground">{t("لا طلبات بعد.", "No orders yet.")}</td>
                 </tr>
               )}
               {isPending && (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</td>
+                  <td colSpan={10} className="p-8 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</td>
                 </tr>
               )}
             </tbody>
@@ -250,11 +275,25 @@ export function Balances() {
         <AlertDialog open onOpenChange={(open) => !open && !cancelMutation.isPending && setCancelling(null)}>
           <AlertDialogContent className="text-start">
             <AlertDialogHeader className="text-start sm:text-start">
-              <AlertDialogTitle>{t(`إلغاء الطلب ${orderRef(cancelling.id)}؟`, `Cancel order ${orderRef(cancelling.id)}?`)}</AlertDialogTitle>
+              <AlertDialogTitle>
+                {orderState(cancelling) === "pending"
+                  ? t(`رفض الطلب ${orderRef(cancelling.id)}؟`, `Reject order ${orderRef(cancelling.id)}?`)
+                  : t(`إلغاء الطلب المكتمل ${orderRef(cancelling.id)}؟`, `Cancel completed order ${orderRef(cancelling.id)}?`)}
+              </AlertDialogTitle>
               <AlertDialogDescription>
                 {t(
-                  "يُعاد للعضو ما خُصم من Q-Points و Q-Account، ويعود الكوبون متاحاً له.",
-                  "The member gets back the Q-Points and Q-Account amounts, and the coupon becomes available again.",
+                  "يُعاد للعضو ما خُصم من Q-Points و Q-Account.",
+                  "The member gets back the Q-Points and Q-Account amounts.",
+                )}
+                {cancelling.coupon_code && (
+                  <>
+                    {" "}
+                    {t("يعود الكوبون", "Coupon")} <bdi dir="ltr" className="font-bold">{cancelling.coupon_code}</bdi>{" "}
+                    {t(
+                      "متاحاً له فقط إذا كان مفعّلاً ولم ينتهِ تاريخ صلاحيته.",
+                      "becomes available again only if it is still active and has not expired.",
+                    )}
+                  </>
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -267,7 +306,7 @@ export function Balances() {
                   cancelMutation.mutate({ data: { id: cancelling.id } });
                 }}
               >
-                {t("إلغاء الطلب", "Cancel order")}
+                {orderState(cancelling) === "pending" ? t("رفض الطلب", "Reject order") : t("إلغاء الطلب", "Cancel order")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

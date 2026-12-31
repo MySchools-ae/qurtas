@@ -9,6 +9,8 @@ export const Route = createFileRoute("/api/public/jobs/membership-daily")({
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const expired = await supabaseAdmin.rpc("expire_stale_orders");
+        if (expired.error) console.error(expired.error);
         const r = await supabaseAdmin.rpc("run_membership_daily");
         if (r.error) {
           console.error(r.error);

@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cartQuantity, salePrice } from "./souq";
 import { round2 } from "./checkout";
 import { readLots } from "./qurta-lots.server";
+import { expireStaleOrders } from "./orders.server";
 import { lotSummary, cartStockFits } from "./qurta-lots";
 
 const couponSchema = z.object({
@@ -26,6 +27,7 @@ const infoSchema = z
 export const getCheckoutInfo = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    await expireStaleOrders();
     const r = await context.supabase.rpc("my_checkout_info");
     if (r.error) throw new Error(r.error.message);
     return infoSchema.parse(r.data);
@@ -153,6 +155,7 @@ export const getAdminRewards = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (!role.data) throw new Error("Forbidden");
+    await expireStaleOrders();
     const [coupons, orders, ledger] = await Promise.all([
       context.supabase
         .from("coupons")
@@ -162,7 +165,7 @@ export const getAdminRewards = createServerFn({ method: "GET" })
       context.supabase
         .from("member_orders")
         .select(
-          "id,subtotal,coupon_code,coupon_discount,points_used,wallet_used,net_due,status,created_at,profiles(member_no,full_name)",
+          "id,subtotal,coupon_code,coupon_discount,points_used,wallet_used,net_due,status,created_at,confirmed_at,cancel_reason,profiles(member_no,full_name)",
         )
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
@@ -245,4 +248,28 @@ export const cancelOrder = createServerFn({ method: "POST" })
     const r = await context.supabase.rpc("admin_cancel_order", { p_order: data.id });
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
+  });
+
+/** Marks the sale as completed, so the order is no longer cancelled automatically. The database checks the admin role. */
+export const confirmOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ id: z.number().int().positive() }).parse(v))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("admin_confirm_order", { p_order: data.id });
+    if (r.error) throw new Error(r.error.message);
+    return { ok: true };
+  });
+
+const withdrawSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), reason: z.string() }),
+]);
+/** A member withdraws their own unconfirmed request; the database checks ownership and returns the coupon and balances. */
+export const withdrawMyOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v: unknown) => z.object({ id: z.number().int().positive() }).parse(v))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("member_cancel_order", { p_order: data.id });
+    if (r.error) throw new Error(r.error.message);
+    return withdrawSchema.parse(r.data);
   });

@@ -17,7 +17,9 @@
 - Registration fields live in the shared JoinForm used by the home dialog and /join; both paths must send dial_code and phone_national metadata.
 - member_ledger, member_orders and coupons are written only by database functions; cart deductions go through the checkoutCart server function, which prices the cart from inventory and calls the service-role-only member_checkout, so the browser never supplies a subtotal.
 - src/lib/checkout.ts mirrors member_checkout and member_coupon for display only; change both together and keep the tests.
-- Undo a deduction by cancelling its order (admin_cancel_order), which writes refund ledger rows; never delete ledger rows.
+- Undo a deduction by cancelling its order through cancel_member_order (reached by the admin, member and expiry functions), which writes refund ledger rows; never delete ledger rows.
+- An order stays status 'requested' while pending and after confirmation; confirmed_at marks the completed sale, so every coupon-in-use check keeps reading status = 'requested'.
+- Unconfirmed orders expire lazily: expireStaleOrders runs before reads that show coupons, balances or orders and in the daily job, so the hold ends on time without a frequent schedule; src/lib/checkout.ts mirrors the hold period for display.
 
 ## Membership administration
 - Directory groups are filtered and paginated in the admin-only database RPC before totals and sorting; unconfirmed and pending accounts never enter the approved member list.

@@ -415,7 +415,9 @@ export type Database = {
       }
       member_orders: {
         Row: {
+          cancel_reason: string
           cancelled_at: string | null
+          confirmed_at: string | null
           coupon_code: string
           coupon_discount: number
           coupon_id: number | null
@@ -431,7 +433,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancel_reason?: string
           cancelled_at?: string | null
+          confirmed_at?: string | null
           coupon_code?: string
           coupon_discount?: number
           coupon_id?: number | null
@@ -446,7 +450,9 @@ export type Database = {
           wallet_used?: number
         }
         Update: {
+          cancel_reason?: string
           cancelled_at?: string | null
+          confirmed_at?: string | null
           coupon_code?: string
           coupon_discount?: number
           coupon_id?: number | null
@@ -1435,6 +1441,7 @@ export type Database = {
     Functions: {
       admin_approve_member: { Args: { p_member: string }; Returns: undefined }
       admin_cancel_order: { Args: { p_order: number }; Returns: undefined }
+      admin_confirm_order: { Args: { p_order: number }; Returns: undefined }
       admin_credit_member: {
         Args: {
           p_account: string
@@ -1519,7 +1526,12 @@ export type Database = {
         Returns: undefined
       }
       archive_qurta_lot: { Args: { p_id: number }; Returns: undefined }
+      cancel_member_order: {
+        Args: { p_by: string; p_order: number; p_reason: string }
+        Returns: boolean
+      }
       cancel_qurta_lot_sale: { Args: { p_id: number }; Returns: undefined }
+      expire_stale_orders: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1532,6 +1544,7 @@ export type Database = {
         Args: { p_account: string; p_member: string }
         Returns: number
       }
+      member_cancel_order: { Args: { p_order: number }; Returns: Json }
       member_checkout: {
         Args: {
           p_coupon: string

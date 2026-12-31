@@ -125,6 +125,33 @@ export function deductionLines(
   ];
 }
 
+/** Hours a purchase request holds its coupon and balances while waiting for the sale to be confirmed; mirrors expire_stale_orders. */
+export const ORDER_HOLD_HOURS = 14;
+export type OrderState = "pending" | "completed" | "cancelled";
+type OrderStatus = { status: string; confirmed_at: string | null };
+/** Pending until an administrator confirms the sale; a cancelled order stays cancelled. */
+export function orderState(order: OrderStatus): OrderState {
+  if (order.status === "cancelled") return "cancelled";
+  return order.confirmed_at ? "completed" : "pending";
+}
+/** When an unconfirmed request is cancelled automatically. */
+export const orderExpiresAt = (createdAt: string) => new Date(Date.parse(createdAt) + ORDER_HOLD_HOURS * 3_600_000);
+/** Only a pending request past its hold period is cancelled automatically; confirmed sales are kept. */
+export const orderIsStale = (order: OrderStatus & { created_at: string }, now: Date) =>
+  orderState(order) === "pending" && now.getTime() >= orderExpiresAt(order.created_at).getTime();
+
+export const ORDER_STATE_LABELS: Record<OrderState, { ar: string; en: string }> = {
+  pending: { ar: "بانتظار التأكيد", en: "Awaiting confirmation" },
+  completed: { ar: "مكتمل", en: "Completed" },
+  cancelled: { ar: "ملغى", en: "Cancelled" },
+};
+export const CANCEL_REASON_LABELS: Record<string, { ar: string; en: string }> = {
+  admin: { ar: "من إدارة قرطاس", en: "by Qurtas administration" },
+  member: { ar: "تراجع العضو", en: "withdrawn by the member" },
+  expired: { ar: `تلقائياً بعد ${ORDER_HOLD_HOURS} ساعة`, en: `automatically after ${ORDER_HOLD_HOURS} hours` },
+};
+export const orderRef = (id: number) => `QO-${String(id).padStart(6, "0")}`;
+
 export const QURTAS_WHATSAPP = "971555222050";
 export const whatsappUrl = (text: string) =>
   `https://wa.me/${QURTAS_WHATSAPP}?text=${encodeURIComponent(text)}`;
