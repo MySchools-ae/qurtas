@@ -76,6 +76,26 @@ export function checkoutTotals(input: {
 export const hasDeductions = (t: Pick<CheckoutTotals, "discount" | "pointsUsed" | "walletUsed">) =>
   t.discount + t.pointsUsed + t.walletUsed > 0;
 
+/** Earliest expiry first; coupons without an expiry stay at the end without changing their relative order. */
+export function sortCouponsByExpiry<T extends Pick<Coupon, "expires_on">>(coupons: readonly T[]): T[] {
+  const expiryTime = (value: string | null) => {
+    if (!value) return null;
+    const time = Date.parse(value);
+    return Number.isFinite(time) ? time : null;
+  };
+  return coupons
+    .map((coupon, index) => ({ coupon, index }))
+    .sort((a, b) => {
+      const aTime = expiryTime(a.coupon.expires_on);
+      const bTime = expiryTime(b.coupon.expires_on);
+      if (aTime === null && bTime === null) return a.index - b.index;
+      if (aTime === null) return 1;
+      if (bTime === null) return -1;
+      return aTime - bTime || a.index - b.index;
+    })
+    .map(({ coupon }) => coupon);
+}
+
 /** Deduction lines of the WhatsApp purchase request, so the owner sees the net amount due. */
 export function deductionLines(
   order: {

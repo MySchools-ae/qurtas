@@ -203,7 +203,7 @@ describe("mandatory phone number", () => {
   });
 });
 
-import { checkoutTotals, couponDiscount, couponForfeit, couponShortfall, deductionLines } from "@/lib/checkout";
+import { checkoutTotals, couponDiscount, couponForfeit, couponShortfall, deductionLines, sortCouponsByExpiry } from "@/lib/checkout";
 
 describe("cart deductions: coupon, Q-Points and Q-Account", () => {
   const none = { coupon: null, points: 0, wallet: 0, pointsBalance: 0, walletBalance: 0 };
@@ -239,6 +239,16 @@ describe("cart deductions: coupon, Q-Points and Q-Account", () => {
     expect(couponDiscount(strict, 55)).toBe(55);
     expect(couponDiscount(strict, 80)).toBe(55);
     expect(couponShortfall({ discount_type: "percent", value: 50, usage_rule: "no_excess" }, 10)).toBe(0);
+  });
+  it("puts the soonest-expiring coupon first and leaves coupons without an expiry last", () => {
+    const coupons = [
+      { code: "NO-EXPIRY", expires_on: null },
+      { code: "LATER", expires_on: "2027-02-01" },
+      { code: "SOON", expires_on: "2027-01-01" },
+      { code: "SAME-DAY", expires_on: "2027-01-01" },
+    ];
+    expect(sortCouponsByExpiry(coupons).map((coupon) => coupon.code)).toEqual(["SOON", "SAME-DAY", "LATER", "NO-EXPIRY"]);
+    expect(coupons.map((coupon) => coupon.code)).toEqual(["NO-EXPIRY", "LATER", "SOON", "SAME-DAY"]);
   });
   it("lists each deduction and the net amount in the WhatsApp request", () => {
     const lines = deductionLines(

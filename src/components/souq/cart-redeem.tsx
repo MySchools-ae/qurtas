@@ -8,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { useLang } from "@/lib/i18n";
 import { formatMoney, useCurrency } from "@/lib/currency";
 import { Money } from "@/components/storefront/money";
+import { CouponSelect } from "@/components/souq/coupon-select";
 import {
   checkoutTotals,
   couponForfeit,
-  couponLabel,
   couponShortfall,
   deductionLines,
   hasDeductions,
+  sortCouponsByExpiry,
   whatsappUrl,
   type CheckoutInfo,
 } from "@/lib/checkout";
@@ -62,10 +63,11 @@ export function CartRedeem({
   const queryClient = useQueryClient();
   const checkout = useServerFn(checkoutCart);
   const verify = useServerFn(verifyCart);
-  const picked = info.coupons.find((c) => c.code === code) ?? null;
+  const coupons = sortCouponsByExpiry(info.coupons);
+  const picked = coupons.find((c) => c.code === code) ?? null;
   // A coupon chosen earlier stops applying if the cart later drops below its value.
   const coupon = picked && couponShortfall(picked, subtotal) === 0 ? picked : null;
-  const blocked = info.coupons.flatMap((c) => {
+  const blocked = coupons.flatMap((c) => {
     const missing = couponShortfall(c, subtotal);
     return missing > 0 ? [{ code: c.code, value: c.value, missing }] : [];
   });
@@ -133,24 +135,17 @@ export function CartRedeem({
   return (
     <div className="space-y-3" data-testid="cart-redeem">
       <p className="text-sm font-bold">{t("خصومات عضويتك", "Your member deductions")}</p>
-      {info.coupons.length > 0 && (
-        <label className="grid gap-1.5 text-xs">
-          {t("الكوبون", "Coupon")}
-          <select
-            className="h-9 rounded-md border bg-background px-2 text-sm"
-            value={coupon ? code : ""}
-            onChange={(e) => setCode(e.target.value)}
-            data-testid="cart-coupon"
-          >
-            <option value="">{t("دون كوبون", "No coupon")}</option>
-            {info.coupons.map((c) => (
-              <option key={c.code} value={c.code} disabled={couponShortfall(c, subtotal) > 0}>
-                {c.code} — {couponLabel(c, money)}
-                {couponShortfall(c, subtotal) > 0 ? ` (${t("غير متاح لهذه السلة", "not available for this cart")})` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+      {coupons.length > 0 && (
+        <div className="grid gap-1.5 text-xs">
+          <span>{t("الكوبون", "Coupon")}</span>
+          <CouponSelect
+            coupons={coupons}
+            value={coupon?.code ?? ""}
+            subtotal={subtotal}
+            money={money}
+            onChange={setCode}
+          />
+        </div>
       )}
       {blocked.map((b) => (
         <p key={b.code} className="rounded-md border border-dashed p-2 text-xs text-muted-foreground" data-testid="cart-coupon-blocked">
