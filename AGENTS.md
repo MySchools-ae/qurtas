@@ -49,7 +49,7 @@
 ## Navigation and theme
 
 - The shell reads separate visitor and admin tab lists; visitors get an off-canvas drawer, admins a gold sidebar. /admin redirects to the first admin tab, so audiences never share navigation.
-- The root cart provider owns the cart and its drawer; headers share its button, and storage-helper writes reach it by the change event.
+- The root cart provider owns the cart and its drawer and sets the storage helper's owner from the auth session; every read and write goes through that helper's per-account key, and its writes reach the provider by the change event, so one account never reads another's cart.
 - Day/night is the `dark` class on `<html>` set by the head boot script; section backgrounds use `paper-surface` because `paper`/`ink` stay fixed.
 - Use the shared primary-continent and country search-name helpers on every filter; continent-before-group must not vary.
 

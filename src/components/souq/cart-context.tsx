@@ -5,7 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { cartQuantity, type StoredCartEntry } from "@/lib/souq";
-import { CART_CHANGE_EVENT, readStoredCart, writeStoredCart } from "@/lib/souq-cart";
+import { CART_CHANGE_EVENT, readStoredCart, setCartOwner, writeStoredCart } from "@/lib/souq-cart";
 import { getSouqAccess } from "@/lib/souq.functions";
 import { getCheckoutInfo } from "@/lib/rewards.functions";
 import { publicSouqOptions } from "@/lib/souq.queries";
@@ -63,6 +63,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(CART_CHANGE_EVENT, sync);
       window.removeEventListener("storage", sync);
     };
+  }, []);
+  // Each account has its own cart: follow sign-in and sign-out, starting from the saved session.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setCartOwner(session?.user.id ?? null);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
   const setEntries = useCallback((next: StoredCartEntry[]) => {
     setState(next);
