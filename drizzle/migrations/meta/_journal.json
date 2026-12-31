@@ -281,6 +281,13 @@
       "when": 1798745563776,
       "tag": "0039_member_order_states_and_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798745981723,
+      "tag": "0040_order_hold_24_hours",
+      "breakpoints": true
     }
   ]
 }

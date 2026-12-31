@@ -126,7 +126,7 @@ export function deductionLines(
 }
 
 /** Hours a purchase request holds its coupon and balances while waiting for the sale to be confirmed; mirrors expire_stale_orders. */
-export const ORDER_HOLD_HOURS = 14;
+export const ORDER_HOLD_HOURS = 24;
 export type OrderState = "pending" | "completed" | "cancelled";
 type OrderStatus = { status: string; confirmed_at: string | null };
 /** Pending until an administrator confirms the sale; a cancelled order stays cancelled. */
