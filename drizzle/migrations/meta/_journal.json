@@ -288,6 +288,13 @@
       "when": 1798745981723,
       "tag": "0040_order_hold_24_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798779770100,
+      "tag": "0041_member_album",
+      "breakpoints": true
     }
   ]
 }

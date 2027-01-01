@@ -20,6 +20,8 @@ import { SafeArticle } from "@/components/qurtapedia/safe-article";
 import { hasDisplayContent } from "@/lib/display-content";
 import { publicLotsOptions } from "@/lib/qurta-lots.queries";
 import { LotCard } from "@/components/qurta-lots/lot-card";
+import { AlbumToggle } from "@/components/album/album-toggle";
+import { useAlbumIds } from "@/lib/album.queries";
 export const Route = createFileRoute("/qurtapedia/$slug")({
   validateSearch: (search): { from?: "souq" | "home" | "lots"; lot?: number } => {
     const from = search["from"];
@@ -78,6 +80,7 @@ function Page() {
     toast.success(t("أضيفت القطعة إلى العربة", "Added to your cart"));
   }
   const [selected, setSelected] = useState<number | null>(null);
+  const album = useAlbumIds();
   const country = geography.countries.find((c) => c.id === n.country_id);
   const countryNotesCount = country
     ? notes.filter((item) => item.country_id === country.id).length
@@ -117,6 +120,7 @@ function Page() {
               {n.q_id}
             </span>
           </p>
+          <AlbumToggle noteId={n.id} className="mt-3 text-sm" />
         </div>
         {country && pick(country.political_name_ar, country.political_name_en) && (
           <p className="col-span-2 row-start-2 text-center text-3xl font-bold text-gold lg:col-span-1 lg:col-start-2 lg:row-start-1"
@@ -238,6 +242,7 @@ function Page() {
                 grades={market.grades}
                 conditions={market.conditions}
                 detailsTarget="souq"
+                inAlbum={album.ids.has(n.id)}
                 onAdd={() => addToCart(item)}
                 onVisit={() => recordSouqVisit(item.id)}
               />

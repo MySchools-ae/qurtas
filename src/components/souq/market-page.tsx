@@ -21,6 +21,7 @@ import { noteDisplayName } from "@/lib/home";
 import { countriesForContinent } from "@/lib/home";
 import { pageItems } from "@/lib/geography";
 import { MarketCard } from "./market-card";
+import { useAlbumIds } from "@/lib/album.queries";
 import { useCart, useSouqAccess } from "./cart-context";
 import { ConditionGuideDialog } from "./condition-guide";
 export function MarketPage() {
@@ -28,6 +29,7 @@ export function MarketPage() {
     { data: notes } = useSuspenseQuery(publicNotesOptions),
     { data: geography } = useSuspenseQuery(publicGeographyOptions);
   const { t, pick, dir } = useLang();
+  const album = useAlbumIds();
   const { currency } = useCurrency();
   const { note: noteFilter } = useSearch({ from: "/souq" });
   const focusedNote = noteFilter ? notes.find((n) => n.id === noteFilter) : undefined;
@@ -265,6 +267,7 @@ export function MarketPage() {
               grades={market.grades}
               conditions={market.conditions}
               admin={access?.admin ?? false}
+              inAlbum={album.ids.has(note.id)}
               {...(access?.admin
                 ? { views: access.views.find((v) => v.item_id === item.id)?.views_count ?? 0 }
                 : {})}

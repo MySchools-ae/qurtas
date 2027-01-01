@@ -30,13 +30,14 @@ import {
 } from "@/lib/membership";
 import { TierBadge, TierTable } from "./tier-table";
 import { MyOrders } from "./my-orders";
+import { AlbumSummaryCard } from "@/components/album/album-summary-card";
 
 export function MemberDashboard() {
   const { data } = useSuspenseQuery(myMembershipOptions);
   return <MemberDashboardContent data={data} />;
 }
 
-export function MemberDashboardContent({ data, preview = false }: { data: Awaited<ReturnType<typeof getMyMembership>>; preview?: boolean }) {
+export function MemberDashboardContent({ data, preview = false, albumMember }: { data: Awaited<ReturnType<typeof getMyMembership>>; preview?: boolean; /** Member whose album the administrator preview links to. */ albumMember?: string }) {
   const { lang, t } = useLang();
   const { currency } = useCurrency();
   const money = (value: number) => formatMoney(value, currency, lang);
@@ -108,6 +109,8 @@ export function MemberDashboardContent({ data, preview = false }: { data: Awaite
           </div>
         </dl>
       </section>
+
+      {!pending && (!preview || albumMember) && <AlbumSummaryCard {...(albumMember ? { member: albumMember } : {})} />}
 
       <section className="grid gap-5 md:grid-cols-2">
         <article className="rounded-xl border bg-card p-5">

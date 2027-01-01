@@ -322,6 +322,49 @@ export type Database = {
           },
         ]
       }
+      member_album_items: {
+        Row: {
+          condition: string
+          created_at: string
+          member_id: string
+          note: string
+          note_id: number
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          condition?: string
+          created_at?: string
+          member_id: string
+          note?: string
+          note_id: number
+          quantity?: number
+        }
+        Update: {
+          condition?: string
+          created_at?: string
+          member_id?: string
+          note?: string
+          note_id?: number
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_album_items_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_album_items_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "qurtapedias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_events: {
         Row: {
           created_at: string
@@ -1439,6 +1482,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_album_summary: {
+        Args: {
+          p_limit: number
+          p_note: number
+          p_offset: number
+          p_search: string
+        }
+        Returns: Json
+      }
       admin_approve_member: { Args: { p_member: string }; Returns: undefined }
       admin_cancel_order: { Args: { p_order: number }; Returns: undefined }
       admin_confirm_order: { Args: { p_order: number }; Returns: undefined }

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
-import { ShoppingCart } from "lucide-react";
+import { BookOpen, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CountryFlag } from "@/components/geography/country-select";
@@ -41,6 +41,7 @@ export function MarketCard({
   from = "souq",
   lotId,
   detailsTarget = "qurtapedia",
+  inAlbum = false,
   onAdd,
   onVisit,
 }: {
@@ -57,6 +58,8 @@ export function MarketCard({
   lotId?: number;
   /** Where the secondary button leads: the encyclopedia record or this note's market listing. */
   detailsTarget?: "qurtapedia" | "souq";
+  /** The signed-in member already keeps this banknote in «ألبوم عملاتي». */
+  inAlbum?: boolean;
   onAdd: () => void;
   onVisit: () => void;
 }) {
@@ -82,6 +85,12 @@ export function MarketCard({
         <h2 className="text-sm font-bold text-destructive">
           {headline ? pick(headline.name_ar, headline.name_en) : name}
         </h2>
+        {inAlbum && (
+          <span data-testid="in-album-badge" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gold/60 bg-gold/10 px-2 py-0.5 text-[11px] font-medium text-gold">
+            <BookOpen className="size-3" />
+            {t("في ألبومك", "In your album")}
+          </span>
+        )}
       </div>
       <MarketImage
         images={images}

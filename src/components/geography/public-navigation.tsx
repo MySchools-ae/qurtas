@@ -228,6 +228,12 @@ export function PublicNavigation() {
                   {t("عضويتي والترقيات", "My membership")}
                 </Link>
               </Button>
+              <Button asChild variant="outline" className="w-full border-gold/60">
+                <Link to="/my-album" onClick={() => setOpen(false)}>
+                  <BookOpen />
+                  {t("ألبوم عملاتي", "My Album")}
+                </Link>
+              </Button>
               {isAdmin && (
                 <Button asChild variant="outline" className="w-full">
                   <Link to="/admin" onClick={() => setOpen(false)}>

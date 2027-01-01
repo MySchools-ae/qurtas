@@ -21,10 +21,12 @@ import { Route as QurtapediaRouteImport } from './routes/qurtapedia'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SouqRouteImport } from './routes/souq'
+import { Route as AuthenticatedAlbumPrintRouteImport } from './routes/_authenticated/album-print'
 import { Route as AuthenticatedContinentsRouteImport } from './routes/_authenticated/continents'
 import { Route as AuthenticatedCountriesRouteImport } from './routes/_authenticated/countries'
 import { Route as AuthenticatedMediaLibraryRouteImport } from './routes/_authenticated/media-library'
 import { Route as AuthenticatedMembershipsAdminRouteImport } from './routes/_authenticated/memberships-admin'
+import { Route as AuthenticatedMyAlbumRouteImport } from './routes/_authenticated/my-album'
 import { Route as AuthenticatedMyMembershipRouteImport } from './routes/_authenticated/my-membership'
 import { Route as AuthenticatedQurtalotsAdminRouteImport } from './routes/_authenticated/qurtalots-admin'
 import { Route as AuthenticatedQurtapediaAdminRouteImport } from './routes/_authenticated/qurtapedia-admin'
@@ -106,6 +108,11 @@ const SouqRoute = SouqRouteImport.update({
   path: '/souq',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAlbumPrintRoute = AuthenticatedAlbumPrintRouteImport.update({
+  id: '/album-print',
+  path: '/album-print',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedContinentsRoute = AuthenticatedContinentsRouteImport.update({
   id: '/continents',
   path: '/continents',
@@ -128,6 +135,11 @@ const AuthenticatedMembershipsAdminRoute =
     path: '/memberships-admin',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMyAlbumRoute = AuthenticatedMyAlbumRouteImport.update({
+  id: '/my-album',
+  path: '/my-album',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyMembershipRoute =
   AuthenticatedMyMembershipRouteImport.update({
     id: '/my-membership',
@@ -253,10 +265,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
+  '/album-print': typeof AuthenticatedAlbumPrintRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
   '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
+  '/my-album': typeof AuthenticatedMyAlbumRoute
   '/my-membership': typeof AuthenticatedMyMembershipRoute
   '/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
@@ -289,10 +303,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
+  '/album-print': typeof AuthenticatedAlbumPrintRoute
   '/continents': typeof AuthenticatedContinentsRoute
   '/countries': typeof AuthenticatedCountriesRoute
   '/media-library': typeof AuthenticatedMediaLibraryRoute
   '/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
+  '/my-album': typeof AuthenticatedMyAlbumRoute
   '/my-membership': typeof AuthenticatedMyMembershipRoute
   '/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
@@ -329,10 +345,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/souq': typeof SouqRoute
+  '/_authenticated/album-print': typeof AuthenticatedAlbumPrintRoute
   '/_authenticated/continents': typeof AuthenticatedContinentsRoute
   '/_authenticated/countries': typeof AuthenticatedCountriesRoute
   '/_authenticated/media-library': typeof AuthenticatedMediaLibraryRoute
   '/_authenticated/memberships-admin': typeof AuthenticatedMembershipsAdminRoute
+  '/_authenticated/my-album': typeof AuthenticatedMyAlbumRoute
   '/_authenticated/my-membership': typeof AuthenticatedMyMembershipRoute
   '/_authenticated/qurtalots-admin': typeof AuthenticatedQurtalotsAdminRoute
   '/_authenticated/qurtapedia-admin': typeof AuthenticatedQurtapediaAdminRoute
@@ -369,10 +387,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/souq'
+    | '/album-print'
     | '/continents'
     | '/countries'
     | '/media-library'
     | '/memberships-admin'
+    | '/my-album'
     | '/my-membership'
     | '/qurtalots-admin'
     | '/qurtapedia-admin'
@@ -405,10 +425,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/souq'
+    | '/album-print'
     | '/continents'
     | '/countries'
     | '/media-library'
     | '/memberships-admin'
+    | '/my-album'
     | '/my-membership'
     | '/qurtalots-admin'
     | '/qurtapedia-admin'
@@ -444,10 +466,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/souq'
+    | '/_authenticated/album-print'
     | '/_authenticated/continents'
     | '/_authenticated/countries'
     | '/_authenticated/media-library'
     | '/_authenticated/memberships-admin'
+    | '/_authenticated/my-album'
     | '/_authenticated/my-membership'
     | '/_authenticated/qurtalots-admin'
     | '/_authenticated/qurtapedia-admin'
@@ -582,6 +606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SouqRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/album-print': {
+      id: '/_authenticated/album-print'
+      path: '/album-print'
+      fullPath: '/album-print'
+      preLoaderRoute: typeof AuthenticatedAlbumPrintRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/continents': {
       id: '/_authenticated/continents'
       path: '/continents'
@@ -608,6 +639,13 @@ declare module '@tanstack/react-router' {
       path: '/memberships-admin'
       fullPath: '/memberships-admin'
       preLoaderRoute: typeof AuthenticatedMembershipsAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/my-album': {
+      id: '/_authenticated/my-album'
+      path: '/my-album'
+      fullPath: '/my-album'
+      preLoaderRoute: typeof AuthenticatedMyAlbumRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/my-membership': {
@@ -761,10 +799,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAlbumPrintRoute: typeof AuthenticatedAlbumPrintRoute
   AuthenticatedContinentsRoute: typeof AuthenticatedContinentsRoute
   AuthenticatedCountriesRoute: typeof AuthenticatedCountriesRoute
   AuthenticatedMediaLibraryRoute: typeof AuthenticatedMediaLibraryRoute
   AuthenticatedMembershipsAdminRoute: typeof AuthenticatedMembershipsAdminRoute
+  AuthenticatedMyAlbumRoute: typeof AuthenticatedMyAlbumRoute
   AuthenticatedMyMembershipRoute: typeof AuthenticatedMyMembershipRoute
   AuthenticatedQurtalotsAdminRoute: typeof AuthenticatedQurtalotsAdminRoute
   AuthenticatedQurtapediaAdminRoute: typeof AuthenticatedQurtapediaAdminRoute
@@ -775,10 +815,12 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAlbumPrintRoute: AuthenticatedAlbumPrintRoute,
   AuthenticatedContinentsRoute: AuthenticatedContinentsRoute,
   AuthenticatedCountriesRoute: AuthenticatedCountriesRoute,
   AuthenticatedMediaLibraryRoute: AuthenticatedMediaLibraryRoute,
   AuthenticatedMembershipsAdminRoute: AuthenticatedMembershipsAdminRoute,
+  AuthenticatedMyAlbumRoute: AuthenticatedMyAlbumRoute,
   AuthenticatedMyMembershipRoute: AuthenticatedMyMembershipRoute,
   AuthenticatedQurtalotsAdminRoute: AuthenticatedQurtalotsAdminRoute,
   AuthenticatedQurtapediaAdminRoute: AuthenticatedQurtapediaAdminRoute,

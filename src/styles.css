@@ -1096,3 +1096,70 @@ button.condition-badge:hover {
     opacity: 0.3;
   }
 }
+
+/* «ألبوم عملاتي» printable sheets: fixed light paper in day and night mode, one A4 page each. */
+:root {
+  --album-paper: oklch(1 0 0);
+  --album-ink: oklch(0.22 0.02 165);
+  --album-muted: oklch(0.5 0.015 165);
+  --album-line: oklch(0.88 0.02 85);
+}
+.album-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 14mm 14mm 10mm;
+  background: var(--album-paper);
+  color: var(--album-ink);
+  border: 1px solid var(--album-line);
+  box-shadow: 0 6px 24px oklch(0 0 0 / 0.12);
+  break-after: page;
+  break-inside: avoid;
+  print-color-adjust: exact;
+}
+.album-sheet .album-muted {
+  color: var(--album-muted);
+}
+.album-sheet .album-rule {
+  border-color: var(--album-line);
+}
+.album-sheet-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4mm;
+  border-top: 1px solid var(--gold);
+  padding-top: 3mm;
+  font-size: 9pt;
+  color: var(--album-muted);
+}
+.album-sheet .prose-qurtas {
+  font-size: 9.5pt;
+  line-height: 1.7;
+}
+@media print {
+  .album-print-root {
+    min-height: 0;
+    background: var(--album-paper);
+  }
+  .album-print-root .album-sheets {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+  .album-sheet {
+    /* Slightly under the page height so rounding never spills a blank page. */
+    height: 296mm;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+  }
+  .album-sheet:last-child {
+    break-after: auto;
+  }
+}

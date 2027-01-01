@@ -32,6 +32,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
 import { CardImages } from "@/components/qurtapedia/card-images";
+import { AlbumToggle } from "@/components/album/album-toggle";
+import { useAlbumIds } from "@/lib/album.queries";
 function optionalPositiveInteger(value: unknown): number | undefined {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -72,6 +74,7 @@ function Page() {
     { data: market } = useSuspenseQuery(publicSouqOptions);
   const { lang, t, pick } = useLang();
   const inMarket = purchasableNoteIds(market.items);
+  const { usable: albumUsable } = useAlbumIds();
   const initialSearch = Route.useSearch();
   const navigate = useNavigate({ from: "/qurtapedia/" });
   // A country always shows its continent; a group is used only when it has no continent.
@@ -314,6 +317,7 @@ function Page() {
                   <TableHead>Pick</TableHead>
                   <TableHead>Q-ID</TableHead>
                   <TableHead className="text-center">{t("السوق", "Market")}</TableHead>
+                  {albumUsable && <TableHead>{t("ألبوم عملاتي", "My Album")}</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -373,6 +377,11 @@ function Page() {
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
+                      {albumUsable && (
+                        <TableCell>
+                          <AlbumToggle noteId={n.id} compact />
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })}
@@ -417,6 +426,7 @@ function Page() {
                   </p>
                 </div>
               </Link>
+              <AlbumToggle noteId={n.id} className="absolute bottom-4 end-4" />
             </article>
           ))}
         </div>

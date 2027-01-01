@@ -166,6 +166,7 @@ function RootComponent() {
         queryClient.removeQueries({ queryKey: ["souq", "admin"] });
         queryClient.removeQueries({ queryKey: ["souq", "access"] });
         queryClient.removeQueries({ queryKey: ["membership"] });
+        queryClient.removeQueries({ queryKey: ["album"] });
         queryClient.setQueryData(["session"], null);
         queryClient.removeQueries({ queryKey: ["session", "admin"] });
       }
