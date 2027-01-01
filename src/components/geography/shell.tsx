@@ -32,7 +32,7 @@ const ADMIN_NAV: NavEntry[] = [
   { key: "continents", to: "/continents", icon: Map, ar: "القارات والتجمعات", en: "Continents & Groups" },
   { key: "countries", to: "/countries", icon: Globe2, ar: "البلدان", en: "Countries" },
   { key: "qurtapedia", to: "/qurtapedia-admin", icon: BookOpen, ar: "موسوعة قرطاس", en: "QurtaPedia" },
-  { key: "souq", to: "/souq-admin", icon: Store, ar: "سوق قرطاس", en: "Souq Qurtas" },
+  { key: "souq", to: "/souq-admin", icon: Store, ar: "سوق قرطاس", en: "QurtaShop" },
   { key: "lots", to: "/qurtalots-admin", icon: PackageOpen, ar: "مجموعة قرطاس", en: "QurtaLots" },
   { key: "memberships", to: "/memberships-admin", icon: IdCard, ar: "العضويات", en: "Memberships" },
   { key: "media", to: "/media-library", icon: Images, ar: "مكتبة الوسائط والهوية", en: "Media & Assets" },

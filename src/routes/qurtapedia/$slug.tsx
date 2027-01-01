@@ -97,7 +97,7 @@ function Page() {
         {from === "lots" && lot ? (
           <Link to="/qurtalots/$id" params={{ id: String(lot) }}>{t("العودة إلى المجموعة", "Back to lot")}</Link>
         ) : from === "souq" ? (
-          <Link to="/souq">{t("العودة إلى سوق قرطاس", "Back to Souq Qurtas")}</Link>
+          <Link to="/souq">{t("العودة إلى سوق قرطاس", "Back to QurtaShop")}</Link>
         ) : from === "home" ? (
           <Link to="/">{t("العودة إلى الصفحة الرئيسية", "Back to home")}</Link>
         ) : (
@@ -219,11 +219,11 @@ function Page() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-xl font-bold">
               <ShoppingCart className="size-5 text-primary" />
-              {t("متوفرة في سوق قرطاس", "Available in Souq Qurtas")}
+              {t("متوفرة في سوق قرطاس", "Available in QurtaShop")}
             </h2>
             <Button asChild variant="outline">
               <Link to="/souq" search={{ note: n.id }}>
-                {t("فتحها في سوق قرطاس", "Open in Souq Qurtas")}
+                {t("فتحها في سوق قرطاس", "Open in QurtaShop")}
               </Link>
             </Button>
           </div>

@@ -64,7 +64,7 @@ export function AdminMarket() {
             <div>
               <span className="text-xs text-gold">{t("لوحة الإدارة", "ADMINISTRATION")}</span>
               <h1 className="mt-2 text-3xl font-bold">
-                {t("سوق قرطاس", "Souq Qurtas")}
+                {t("سوق قرطاس", "QurtaShop")}
               </h1>
             </div>
             <Button onClick={() => setEditing(null)}>
@@ -83,7 +83,7 @@ export function AdminMarket() {
               <Link to="/souq-conditions">{t("رموز الحالة", "Condition tags")}</Link>
             </Button>
             <Button asChild variant="ghost">
-              <Link to="/souq">{t("عرض سوق قرطاس", "View Souq Qurtas")}</Link>
+              <Link to="/souq">{t("عرض سوق قرطاس", "View QurtaShop")}</Link>
             </Button>
           </nav>
           <div className="flex items-center gap-3 border-y py-4">

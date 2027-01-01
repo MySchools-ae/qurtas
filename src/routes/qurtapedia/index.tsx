@@ -126,7 +126,7 @@ function Page() {
     continent ? Number(continent) : null,
   );
   const view = initialSearch.view === "table" ? "table" : "grid";
-  const marketLabel = t("متوفرة للبيع في سوق قرطاس", "Available for sale in Souq Qurtas");
+  const marketLabel = t("متوفرة للبيع في سوق قرطاس", "Available for sale in QurtaShop");
   function syncRouteSearch(
     nextCountry: string,
     nextContinent: string,

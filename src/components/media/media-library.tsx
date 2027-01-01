@@ -283,7 +283,7 @@ export function MediaLibrary() {
     row.source_table === "qurtapedias"
       ? t("موسوعة قرطاس", "QurtaPedia")
       : row.source_table === "souq_items"
-        ? t("سوق قرطاس", "Qurtas market")
+        ? t("سوق قرطاس", "QurtaShop")
         : row.source_table === "continents"
           ? t("قارة", "Continent")
           : row.source_table === "countries"

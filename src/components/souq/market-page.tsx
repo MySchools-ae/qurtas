@@ -121,7 +121,7 @@ export function MarketPage() {
                 {t("عملات ومقتنيات", "BANKNOTES & COLLECTIBLES")}
               </span>
             </div>
-            <h1 className="text-3xl font-extrabold md:text-4xl">{t("سوق قرطاس", "Souq Qurtas")}</h1>
+            <h1 className="text-3xl font-extrabold md:text-4xl">{t("سوق قرطاس", "QurtaShop")}</h1>
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setGuideOpen(true)}>

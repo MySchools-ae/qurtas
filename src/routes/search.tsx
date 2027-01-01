@@ -163,7 +163,7 @@ function SearchPage() {
   const tabs: { value: Section | undefined; label: string; total: number }[] = [
     { value: undefined, label: t("الكل", "All"), total: hits.length },
     { value: "qurtapedia", label: t("موسوعة قرطاس", "QurtaPedia"), total: count("qurtapedia") },
-    { value: "souq", label: t("سوق قرطاس", "Souq Qurtas"), total: count("souq") },
+    { value: "souq", label: t("سوق قرطاس", "QurtaShop"), total: count("souq") },
   ];
   const sectionBadge = (s: Section) => (
     <span
@@ -175,7 +175,7 @@ function SearchPage() {
       )}
     >
       {s === "souq" ? <Store className="size-3.5" /> : <BookOpen className="size-3.5" />}
-      {s === "souq" ? t("سوق قرطاس", "Souq Qurtas") : t("موسوعة قرطاس", "QurtaPedia")}
+      {s === "souq" ? t("سوق قرطاس", "QurtaShop") : t("موسوعة قرطاس", "QurtaPedia")}
     </span>
   );
   const statusCell = (hit: Hit) => {
@@ -221,7 +221,7 @@ function SearchPage() {
               {q
                 ? t(
                     `${hits.length} نتيجة: ${count("qurtapedia")} في موسوعة قرطاس و${count("souq")} في سوق قرطاس`,
-                    `${hits.length} results: ${count("qurtapedia")} in QurtaPedia and ${count("souq")} in Souq Qurtas`,
+                    `${hits.length} results: ${count("qurtapedia")} in QurtaPedia and ${count("souq")} in QurtaShop`,
                   )
                 : t(
                     "اكتب كلمة مثل: صقر، قلعة، درهم، ثم اعرض مواضعها في الموسوعة والسوق.",
@@ -296,7 +296,7 @@ function SearchPage() {
                     {t("تصفح موسوعة قرطاس", "Browse QurtaPedia")}
                   </Link>
                   <Link to="/souq" className="text-link underline">
-                    {t("تصفح سوق قرطاس", "Browse Souq Qurtas")}
+                    {t("تصفح سوق قرطاس", "Browse QurtaShop")}
                   </Link>
                 </div>
               </div>
@@ -372,7 +372,7 @@ function SearchPage() {
                               search={{ note: hit.noteId }}
                               className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-gold px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-gold/90"
                             >
-                              {t("افتح في السوق", "Open in Souq")}
+                              {t("افتح في السوق", "Open in QurtaShop")}
                               <Arrow className="size-4" />
                             </Link>
                           ) : (

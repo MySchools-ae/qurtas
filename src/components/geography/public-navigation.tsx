@@ -55,7 +55,7 @@ export const visitorNavigation = [
     path: "/souq",
     icon: Store,
     ar: "سوق قرطاس",
-    en: "Souq Qurtas",
+    en: "QurtaShop",
     link: linkOptions({ to: "/souq" }),
   },
   {

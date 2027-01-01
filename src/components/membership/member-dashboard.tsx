@@ -369,7 +369,7 @@ export function MemberDashboardContent({ data, preview = false }: { data: Awaite
                 "No purchases recorded yet. Quote your membership number when you buy.",
               )}{" "}
               <Link to="/souq" className="font-semibold text-gold underline">
-                {t("تصفح سوق قرطاس", "Browse Souq Qurtas")}
+                {t("تصفح سوق قرطاس", "Browse QurtaShop")}
               </Link>
             </p>
           )}

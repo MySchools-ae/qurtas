@@ -5,7 +5,7 @@ import {
 } from "@/components/geography/public-navigation";
 
 describe("visitor navigation", () => {
-  it("places QurtaLots after Souq Qurtas followed by the guides", () => {
+  it("places QurtaLots after QurtaShop followed by the guides", () => {
     expect(visitorNavigation.map((item) => item.key)).toEqual([
       "home",
       "public-qurtapedia",

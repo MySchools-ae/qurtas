@@ -55,7 +55,7 @@ export function MarketCart({
     );
   }
   const headLines = [
-    t("طلب شراء من سوق قرطاس", "Souq Qurtas purchase request"),
+    t("طلب شراء من سوق قرطاس", "QurtaShop purchase request"),
     ...rows.map(
       (r) =>
         `${r.item.order_code} × ${r.quantity} — ${formatMoney(salePrice(r.item) * r.quantity, currency, lang)}`,

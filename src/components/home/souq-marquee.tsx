@@ -54,7 +54,7 @@ export function SouqMarquee({
     <section aria-label={title} data-testid="souq-marquee">
       <div className="home-section-heading">
         <div>
-          <span className="home-kicker">{t("جديد سوق قرطاس", "New in Souq Qurtas")}</span>
+          <span className="home-kicker">{t("جديد سوق قرطاس", "New in QurtaShop")}</span>
           <h2>{title}</h2>
         </div>
         <div className="flex flex-wrap justify-end gap-2">

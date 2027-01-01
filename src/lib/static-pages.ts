@@ -42,7 +42,7 @@ export const policyPages: Record<string, StaticPage> = {
     titleAr: "سياسة الإرجاع",
     titleEn: "Return Policy",
     descriptionAr: "كيفية التعامل مع طلبات الإرجاع عند تفعيل سوق قرطاس.",
-    descriptionEn: "How return requests will work when Qurtas Market launches.",
+    descriptionEn: "How return requests will work when QurtaShop launches.",
     sections: [
       {
         titleAr: "قبل إطلاق السوق",
