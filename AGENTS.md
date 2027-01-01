@@ -73,3 +73,8 @@
 
 ## Guides architecture
 - Membership and rewards guide pages read tier tables live from membership tiers and keep only editable bilingual text in guide storage; one source prevents the pages drifting from the Tiers tab.
+
+## Album architecture
+- A member album stores only member–banknote links with quantity and personal remarks; details and images are joined live from published encyclopedia records, so nothing is duplicated and hidden records drop out.
+- Album writes run as the member under row-level rules; another member's album and the all-members summary are administrator-only reads checked in the server function and the database function.
+- The album PDF is a print-preview route of fixed A4 sheets, never a stored file; its images are medium copies re-encoded in the browser, so a large album stays a small file and Arabic text stays real text.

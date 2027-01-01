@@ -283,7 +283,8 @@ export function AlbumPage() {
               })}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-md border bg-card">
+            <div className="relative overflow-x-auto rounded-md border bg-card">
+              {/* `relative` keeps screen-reader-only labels inside the scroll area, so the page never scrolls sideways on phones. */}
               <table className="w-full min-w-[860px] text-sm" data-testid="album-table">
                 <thead className="border-b bg-muted/50 text-muted-foreground">
                   <tr>
