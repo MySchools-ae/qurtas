@@ -34,6 +34,8 @@ import { useLang } from "@/lib/i18n";
 import { CardImages } from "@/components/qurtapedia/card-images";
 import { AlbumToggle } from "@/components/album/album-toggle";
 import { useAlbumIds } from "@/lib/album.queries";
+import { NoteRating } from "@/components/qurtapedia/note-rating";
+import { useNoteRatings } from "@/lib/note-ratings.queries";
 function optionalPositiveInteger(value: unknown): number | undefined {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -123,6 +125,9 @@ function Page() {
   );
   const rows = selectedCountry ? sortNotesByPickId(filteredRows) : filteredRows;
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 25)));
+  const visibleNotes = pageItems(rows, current);
+  const noteRatings = useNoteRatings(visibleNotes.map((n) => n.id));
+  const ratingsById = new Map((noteRatings.data ?? []).map((rating) => [rating.note_id, rating] as const));
   const filteredCountries = countriesForContinent(
     geography.countries,
     geography.links,
@@ -321,7 +326,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pageItems(rows, current).map((n) => {
+                {visibleNotes.map((n) => {
                   const c = countryById.get(n.country_id);
                   return (
                     <TableRow key={n.id}>
@@ -391,7 +396,7 @@ function Page() {
         )
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {pageItems(rows, current).map((n) => (
+          {visibleNotes.map((n) => (
             <article key={n.id} className="relative overflow-hidden rounded-md border bg-card">
               {inMarket.has(n.id) && (
                 <Link
@@ -426,7 +431,15 @@ function Page() {
                   </p>
                 </div>
               </Link>
-              <AlbumToggle noteId={n.id} className="absolute bottom-4 end-4" />
+              <div className="flex flex-col items-start gap-2 px-4 pb-4">
+                <NoteRating
+                  noteId={n.id}
+                  rating={ratingsById.get(n.id)}
+                  deviceId={noteRatings.deviceId}
+                  compact
+                />
+                <AlbumToggle noteId={n.id} />
+              </div>
             </article>
           ))}
         </div>

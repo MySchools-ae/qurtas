@@ -1,0 +1,1 @@
+CREATE INDEX qurtapedia_ratings_member_idx ON public.qurtapedia_ratings (member_id);

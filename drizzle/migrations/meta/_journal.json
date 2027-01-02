@@ -295,6 +295,20 @@
       "when": 1798779770100,
       "tag": "0041_member_album",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798858459780,
+      "tag": "0042_qurtapedia_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798858469817,
+      "tag": "0043_qurtapedia_ratings_member_index",
+      "breakpoints": true
     }
   ]
 }

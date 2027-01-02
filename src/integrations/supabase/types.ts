@@ -854,6 +854,49 @@ export type Database = {
         }
         Relationships: []
       }
+      qurtapedia_ratings: {
+        Row: {
+          created_at: string
+          device_id: string
+          id: string
+          member_id: string | null
+          note_id: number
+          stars: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id: string
+          id?: string
+          member_id?: string | null
+          note_id: number
+          stars: number
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          id?: string
+          member_id?: string | null
+          note_id?: number
+          stars?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qurtapedia_ratings_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qurtapedia_ratings_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "qurtapedias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qurtapedias: {
         Row: {
           added_by: string
@@ -1633,6 +1676,17 @@ export type Database = {
       my_membership: { Args: Record<PropertyKey, never>; Returns: Json }
       next_member_no: { Args: Record<PropertyKey, never>; Returns: string }
       qurta_lot_sort_key: { Args: { v: string }; Returns: string }
+      qurtapedia_rating_overview: {
+        Args: { p_device: string; p_member: string; p_notes: number[] }
+        Returns: {
+          average: number
+          device_rated: boolean
+          member_rated: boolean
+          my_stars: number
+          note_id: number
+          ratings: number
+        }[]
+      }
       record_login_failure: {
         Args: {
           p_identifier: string

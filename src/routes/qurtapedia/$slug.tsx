@@ -22,6 +22,8 @@ import { publicLotsOptions } from "@/lib/qurta-lots.queries";
 import { LotCard } from "@/components/qurta-lots/lot-card";
 import { AlbumToggle } from "@/components/album/album-toggle";
 import { useAlbumIds } from "@/lib/album.queries";
+import { NoteRating } from "@/components/qurtapedia/note-rating";
+import { useNoteRatings } from "@/lib/note-ratings.queries";
 export const Route = createFileRoute("/qurtapedia/$slug")({
   validateSearch: (search): { from?: "souq" | "home" | "lots"; lot?: number } => {
     const from = search["from"];
@@ -81,6 +83,7 @@ function Page() {
   }
   const [selected, setSelected] = useState<number | null>(null);
   const album = useAlbumIds();
+  const noteRatings = useNoteRatings([n.id]);
   const country = geography.countries.find((c) => c.id === n.country_id);
   const countryNotesCount = country
     ? notes.filter((item) => item.country_id === country.id).length
@@ -120,6 +123,12 @@ function Page() {
               {n.q_id}
             </span>
           </p>
+          <NoteRating
+            noteId={n.id}
+            rating={noteRatings.data?.[0]}
+            deviceId={noteRatings.deviceId}
+            className="mt-4"
+          />
           <AlbumToggle noteId={n.id} className="mt-3 text-sm" />
         </div>
         {country && pick(country.political_name_ar, country.political_name_en) && (
